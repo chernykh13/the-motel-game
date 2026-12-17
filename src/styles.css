@@ -222,3 +222,16 @@
 @keyframes interaction-appear{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:390px){.scene-interaction{width:min(205px,68%);padding:10px}.scene-interaction p{font-size:9px}.scene-interaction-window{left:29%;top:4%}.scene-interaction-guest{left:29%;top:35%}.scene-interaction-phone{left:15%;top:51%}}
 @media(prefers-reduced-motion:reduce){.scene-interaction{animation:none}}
+
+
+/* Physical motel exits replace the app-style bottom tab bar. */
+.world-exits{margin:12px 0 2px;padding:10px 0 0;border-top:1px solid #554b39}
+.world-exits-label{display:block;margin:0 0 8px;color:#87795f;font:8px 'DM Mono';letter-spacing:1.5px}
+.world-exits>div{display:flex;flex-wrap:wrap;gap:7px}
+.world-exit{min-height:40px;display:flex;align-items:center;gap:8px;padding:8px 10px;background:linear-gradient(180deg,#29261f,#1d1b17);border:1px solid #5b4e38;color:#c9b58e;text-align:left;box-shadow:inset 0 1px #ffffff08;transition:background .16s,border-color .16s,transform .16s}
+.world-exit:active{transform:translateY(1px);background:#383023}
+.world-exit svg{flex:none;color:#b79a69}
+.world-exit span{font:8px 'DM Mono';letter-spacing:.65px}
+.world-exit i{font-style:normal;color:#77684d;font-size:12px;margin-left:2px}
+.world-exit.exit-forward{border-color:#806b47;background:linear-gradient(180deg,#393022,#211d16)}
+@media(max-width:390px){.world-exits>div{gap:6px}.world-exit{min-height:38px;padding:7px 8px;gap:6px}.world-exit span{font-size:7px;letter-spacing:.4px}}

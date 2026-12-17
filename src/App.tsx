@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BedDouble, BookOpen, Camera, ClipboardList, DoorOpen, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X } from 'lucide-react';
+import { BookOpen, Camera, DoorOpen, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import {
   STORAGE_KEY, advanceShift, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest,
   loadGame, resolveGuest, resolveNightEvent, serializeGame, verifyGuestDocuments,
@@ -234,6 +234,38 @@ function GuestRoomScene({ game, roomId, onBack, onClean, onNotice }: { game: Gam
   </section>;
 }
 
+function WorldExits({ screen, onNavigate }: { screen: string; onNavigate: (target: string) => void }) {
+  const routes: Record<string, { id: string; label: string; direction: 'left'|'right'|'forward' }[]> = {
+    desk: [
+      { id:'rooms', label:'ГОСТЕВОЙ КОРИДОР', direction:'left' },
+      { id:'parking', label:'ВЫХОД · ПАРКОВКА', direction:'right' },
+      { id:'cameras', label:'КОМНАТА НАБЛЮДЕНИЯ', direction:'forward' }
+    ],
+    rooms: [
+      { id:'desk', label:'РЕСЕПШЕН', direction:'left' },
+      { id:'parking', label:'НАРУЖУ · ПАРКОВКА', direction:'right' }
+    ],
+    'guest-room': [{ id:'rooms', label:'ВЫЙТИ В КОРИДОР', direction:'left' }],
+    parking: [{ id:'desk', label:'ВОЙТИ В МОТЕЛЬ', direction:'left' }],
+    cameras: [
+      { id:'desk', label:'К РЕСЕПШЕНУ', direction:'left' },
+      { id:'parking', label:'КАМЕРА · ПАРКОВКА', direction:'right' }
+    ],
+    phone: [{ id:'desk', label:'ВЕРНУТЬСЯ К СТОЙКЕ', direction:'left' }],
+    journal: [{ id:'desk', label:'ЗАКРЫТЬ КНИГУ', direction:'left' }],
+    plan: [{ id:'desk', label:'НАЗАД К РЕСЕПШЕНУ', direction:'left' }]
+  };
+  const exits = routes[screen] ?? [];
+  if (!exits.length) return null;
+  return <div className="world-exits" aria-label="Переходы между помещениями">
+    <span className="world-exits-label">ПРОХОДЫ · ROUTE 9</span>
+    <div>{exits.map(exit => <button key={exit.id} className={`world-exit exit-${exit.direction}`} onClick={() => onNavigate(exit.id)}>
+      {exit.direction === 'left' ? <ArrowLeft size={15}/> : exit.direction === 'right' ? <ArrowRight size={15}/> : <ArrowUpRight size={15}/>}
+      <span>{exit.label}</span><i>↗</i>
+    </button>)}</div>
+  </div>;
+}
+
 export default function App() {
   const [game, setGame] = useState<GameState>(() => loadGame(localStorage.getItem(STORAGE_KEY), localStorage.getItem('the-motel-save-v03')));
   const [screen, setScreen] = useState('desk');
@@ -306,15 +338,14 @@ export default function App() {
     }
   };
   const enterRoom = (id: string) => { setSelectedRoom(id); setScreen('guest-room'); setNotice(''); };
-  const nav = [
-    { id:'desk', label:'Ресепшен', Icon:ClipboardList }, { id:'rooms', label:'Номера', Icon:BedDouble },
-    { id:'cameras', label:'Камеры', Icon:Camera }, { id:'phone', label:'Телефон', Icon:Phone },
-    { id:'journal', label:'Журнал', Icon:BookOpen }, { id:'plan', label:'План', Icon:DoorOpen }
-  ];
+  const locationTitles: Record<string,string> = {
+    desk:'Ресепшен', rooms:'Гостевой коридор', 'guest-room':'Номер '+selectedRoom,
+    parking:'Парковка', cameras:'Комната наблюдения', phone:'Телефон', journal:'Книга регистрации'
+  };
 
   return <main className="shell">
     <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></header>
-    <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{screen === 'guest-room' ? 'Номер ' + selectedRoom : nav.find(n => n.id === screen)?.label}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
+    <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
       {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div></>}
       {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom}/>}
       {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onBack={()=>setScreen('rooms')} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice}/>}
@@ -323,9 +354,9 @@ export default function App() {
       {screen === 'phone' && <section className="phone-room"><div className="phone-heading"><small>МЕЖДУГОРОДНЯЯ ЛИНИЯ · 01</small><span className={game.activeEvent === 'phone-whisper' ? 'phone-led ringing' : 'phone-led'}>{game.activeEvent === 'phone-whisper' ? 'INCOMING' : 'STANDBY'}</span></div><div className="phone-table"><div className="phone-shadow"/><div className="phone-handset"><i/><b/><i/></div><div className="phone-base"><div className="phone-speaker"/><div className="phone-dial"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>*</span><span>0</span><span>#</span></div><div className="phone-label">BELL SYSTEM · 1989</div></div></div><div className="phone-status"><b>{game.activeEvent === 'phone-whisper' ? 'ЛИНИЯ ЗАНЯТА' : 'НЕТ ВХОДЯЩИХ ЗВОНКОВ'}</b><p>{game.activeEvent === 'phone-whisper' ? 'Телефон звонит, хотя никто не набирал номер. Трубка слегка дрожит на рычаге.' : 'В трубке слышен ровный гудок. На корпусе пожелтела наклейка с номером мотеля.'}</p><button className="primary wide" onClick={() => setNotice(game.activeEvent === 'phone-whisper' ? 'Звонок ещё не закончился. Решение нужно принять в появившемся окне.' : 'Гудок обрывается. На линии никого нет.')}>Проверить линию</button></div><p className="phone-footnote">НЕ ОСТАВЛЯЙ ТРУБКУ СНЯТОЙ НА НОЧЬ.</p></section>}
       {screen === 'journal' && <div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div>}
       {screen === 'plan' && <div className="plan">{['РЕСЕПШЕН|Стойка, книга, телефон','ГОСТЕВЫЕ НОМЕРА|Коридор и восемь комнат','ПРАЧЕЧНАЯ|Служебное помещение','КОМНАТА НАБЛЮДЕНИЯ|Мониторы камер','КОМНАТА ВЛАДЕЛЬЦА|Личные вещи прежнего хозяина','ПАРКОВКА|Въезд с трассы 9'].map((v, i) => <button key={v} className="plan-place" onClick={()=>{if(i===0)setScreen('desk');else if(i===1)setScreen('rooms');else if(i===3)setScreen('cameras');else if(i===5)setScreen('parking');else setNotice('Эта локация появится в следующем этапе разработки.')}}><b>0{i+1}</b><strong>{v.split('|')[0]}</strong><small>{v.split('|')[1]}</small></button>)}</div>}
+      <WorldExits screen={screen} onNavigate={(target) => { setScreen(target); setModal(null); setNotice(''); }}/>
       <div className="shift"><div><b>{game.night ? 'НОЧНАЯ СМЕНА' : 'ВЕЧЕРНЯЯ СМЕНА'}</b><small>{game.night ? 'До рассвета' : 'До закрытия мотеля'}</small></div><button className="primary" disabled={game.night && (game.nightMinute < 29 * 60 + 59 || !!game.activeEvent)} onClick={nextShift}>{game.night ? <Sun size={16}/> : <Moon size={16}/>} {game.night ? (game.nightMinute < 29 * 60 + 59 ? 'Дождаться рассвета' : 'Закончить смену') : 'Закончить день'}</button></div>
     </section>
-    <nav className="bottom">{nav.map(({id,label,Icon}) => <button key={id} className={screen === id ? 'active' : ''} onClick={() => { setScreen(id); setModal(null); }}><Icon size={19}/><small>{label}</small></button>)}</nav>
     {notice && <button className="toast" onClick={() => setNotice('')}>{notice}<X size={14}/></button>}
     {modal && <div className="backdrop" onClick={closeModal}><div className="modal" onClick={e => e.stopPropagation()}><button className="close" onClick={closeModal}><X/></button>
       {modal === 'guest' && game.guest && <><small className="eyebrow">РЕГИСТРАЦИЯ · НОМЕР {game.guest.room}</small><h2>{game.guest.name}</h2><p>{game.guest.detail}</p><blockquote>«{game.guest.line}»</blockquote><div className="document"><FileText/><span><b>Документ</b><small>{game.docs ? game.guest.document : 'Документ ещё не проверен'}</small></span><button onClick={checkDocs}>Проверить</button></div>{game.inspected && <p className="note">Ты внимательно осмотрел гостя. Некоторые детали не сходятся.</p>}<div className="modal-actions"><button onClick={inspect}>Осмотреть</button><button onClick={refuse}>Отказать</button><button className="primary" onClick={accept}>Заселить</button></div></>}
