@@ -66,6 +66,21 @@ describe('THE MOTEL game loop', () => {
     expect(restored.evidence[0].id).toBe('room-card-warning');
   });
 
+  it('lets the warning card change the phone choice and alters the later parking event', () => {
+    let state = advanceShift(createInitialState());
+    state = takeInventoryItem(state, { id:'warning-card', title:'Карточка с предупреждением', detail:'Не отвечай, если позвонят изнутри.', source:'Номер 04 · тумбочка' });
+    state = { ...state, nightMinute: 23 * 60 + 15 };
+    state = advanceNightTime(state, 5).state;
+    expect(state.activeEvent).toBe('phone-whisper');
+    state = resolvePhoneWhisper(state, 'follow-note');
+    expect(state.flags).toContain('followed-warning');
+    expect(state.activeEvent).toBeNull();
+    state = { ...state, nightMinute: 25 * 60 + 35 };
+    const later = advanceNightTime(state, 10);
+    expect(later.event?.id).toBe('parking-figure');
+    expect(later.event?.description).toMatch(/спиной к мотелю/i);
+  });
+
   it('does not repeat the same night incident', () => {
     const night = advanceShift(createInitialState());
     const first = triggerParkingEvent(night);

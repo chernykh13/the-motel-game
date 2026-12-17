@@ -173,17 +173,33 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
   const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
+  const event = due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
+    ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
+    : due.event;
   const nextState: GameState = {
-    ...state, nightMinute: due.minute, activeEvent: due.event.id, eventSeen: true,
-    flags: due.event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : state.flags,
-    journal: [{ time: due.event.time, text: due.event.description, kind: due.event.kind }, ...state.journal].slice(0, 40)
+    ...state, nightMinute: due.minute, activeEvent: event.id, eventSeen: true,
+    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : state.flags,
+    journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
   };
-  return { state: nextState, event: due.event };
+  return { state: nextState, event };
 }
 
 export function resolveNightEvent(state: GameState): GameState {
   if (!state.activeEvent) return state;
   return { ...state, activeEvent: null, resolvedEvents: state.resolvedEvents.includes(state.activeEvent) ? state.resolvedEvents : [...state.resolvedEvents, state.activeEvent] };
+}
+
+export function resolvePhoneWhisper(state: GameState, decision: 'answer' | 'ignore' | 'follow-note'): GameState {
+  if (state.activeEvent !== 'phone-whisper') return state;
+  if (decision === 'follow-note' && !state.inventory.some(item => item.id === 'warning-card')) return state;
+  const messages = {
+    answer: 'Вы подняли трубку. Женский голос предупредил не открывать дверь, если на парковке появится женщина.',
+    ignore: 'Телефон продолжал звонить. Вы не ответили. Через несколько секунд звонок прекратился.',
+    'follow-note': 'Вы вспомнили предупреждение на карточке и не прикоснулись к трубке. Звонок оборвался сам собой.'
+  };
+  const flag = decision === 'answer' ? 'answered-phone' : decision === 'ignore' ? 'ignored-phone' : 'followed-warning';
+  const next = { ...state, flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag] };
+  return resolveNightEvent(appendJournal(next, messages[decision], 'warning'));
 }
 
 export function triggerParkingEvent(state: GameState): GameState {
