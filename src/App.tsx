@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Camera, DoorOpen, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import {
   STORAGE_KEY, advanceShift, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest,
   loadGame, resolveGuest, resolveNightEvent, serializeGame, verifyGuestDocuments,
@@ -192,7 +192,7 @@ function ParkingScene({ game, onNotice }: { game: GameState; onNotice: (message:
   </section>;
 }
 
-function GuestRoomScene({ game, roomId, onBack, onClean, onNotice }: { game: GameState; roomId: string; onBack: () => void; onClean: () => void; onNotice: (message: string) => void }) {
+function GuestRoomScene({ game, roomId, onClean, onNotice }: { game: GameState; roomId: string; onClean: () => void; onNotice: (message: string) => void }) {
   const status = game.rooms[roomId];
   const [inspected, setInspected] = useState<string[]>([]);
   const lateNight = game.night && game.nightMinute >= 26 * 60;
@@ -210,7 +210,7 @@ function GuestRoomScene({ game, roomId, onBack, onClean, onNotice }: { game: Gam
     onNotice(item.detail);
   };
   return <section className="guest-room">
-    <div className="guest-room-top"><button className="secondary-action" onClick={onBack}><DoorOpen size={15}/> В коридор</button><span>ROOM {roomId} · {game.night ? 'NIGHT' : 'EVENING'}</span></div>
+    <div className="guest-room-top"><span>ВНУТРИ НОМЕРА · ROOM {roomId}</span><span>{game.night ? 'NIGHT' : 'EVENING'}</span></div>
     <div className={'room-interior '+status+(anomaly?' room-anomaly':'')} role="img" aria-label="Интерьер гостевого номера мотеля">
       <div className="room-ceiling"/><div className="room-wall"/>
       <div className="room-window"><i/><b>{anomaly?'?':'ROUTE 9'}</b></div>
@@ -348,7 +348,7 @@ export default function App() {
     <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
       {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div></>}
       {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom}/>}
-      {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onBack={()=>setScreen('rooms')} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice}/>}
+      {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice}/>}
       {screen === 'parking' && <ParkingScene game={game} onNotice={setNotice}/>}
       {screen === 'cameras' && <CameraRoom game={game} time={time} onAdvance={triggerEvent} onNotice={setNotice}/>}
       {screen === 'phone' && <section className="phone-room"><div className="phone-heading"><small>МЕЖДУГОРОДНЯЯ ЛИНИЯ · 01</small><span className={game.activeEvent === 'phone-whisper' ? 'phone-led ringing' : 'phone-led'}>{game.activeEvent === 'phone-whisper' ? 'INCOMING' : 'STANDBY'}</span></div><div className="phone-table"><div className="phone-shadow"/><div className="phone-handset"><i/><b/><i/></div><div className="phone-base"><div className="phone-speaker"/><div className="phone-dial"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>*</span><span>0</span><span>#</span></div><div className="phone-label">BELL SYSTEM · 1989</div></div></div><div className="phone-status"><b>{game.activeEvent === 'phone-whisper' ? 'ЛИНИЯ ЗАНЯТА' : 'НЕТ ВХОДЯЩИХ ЗВОНКОВ'}</b><p>{game.activeEvent === 'phone-whisper' ? 'Телефон звонит, хотя никто не набирал номер. Трубка слегка дрожит на рычаге.' : 'В трубке слышен ровный гудок. На корпусе пожелтела наклейка с номером мотеля.'}</p><button className="primary wide" onClick={() => setNotice(game.activeEvent === 'phone-whisper' ? 'Звонок ещё не закончился. Решение нужно принять в появившемся окне.' : 'Гудок обрывается. На линии никого нет.')}>Проверить линию</button></div><p className="phone-footnote">НЕ ОСТАВЛЯЙ ТРУБКУ СНЯТОЙ НА НОЧЬ.</p></section>}
