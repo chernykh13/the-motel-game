@@ -8,6 +8,23 @@ import {
 
 
 function LobbyScene({ time, night, hasGuest, onNotice, onGuest, onPhone, onBook }: { time: string; night: boolean; hasGuest: boolean; onNotice: (message: string) => void; onGuest: () => void; onPhone: () => void; onBook: () => void }) {
+  const [activeObject, setActiveObject] = useState<string | null>(null);
+  const objectInfo: Record<string, { title: string; hint: string; action: string }> = {
+    window: { title: 'ОКНО', hint: night ? 'Дождь стучит по стеклу. За парковкой почти ничего не разобрать.' : 'Старая трасса 9 теряется за дождём.', action: 'Вглядеться наружу' },
+    book: { title: 'КНИГА РЕГИСТРАЦИИ', hint: 'Потёртая книга учёта постояльцев лежит раскрытой на стойке.', action: 'Открыть книгу' },
+    keys: { title: 'КЛЮЧИ ОТ НОМЕРОВ', hint: 'На крючках висят ключи от свободных комнат. Один крючок пуст.', action: 'Осмотреть ключи' },
+    guest: { title: hasGuest ? 'ПОСТОЯЛЕЦ' : 'ПУСТАЯ СТОЙКА', hint: hasGuest ? 'Человек ждёт, пока ты закончишь свои дела.' : 'В холле никого нет. Слышен только дождь.', action: hasGuest ? 'Начать разговор' : 'Осмотреть холл' },
+    phone: { title: 'ТЕЛЕФОН', hint: 'Старый аппарат соединён с междугородней линией.', action: 'Подойти к телефону' }
+  };
+  const interact = (id: string) => {
+    setActiveObject(null);
+    if (id === 'window') onNotice(night ? 'За стеклом только дождь. На парковке никого не видно.' : 'Старая трасса 9 почти пуста. Дождь скрывает дальний поворот.');
+    else if (id === 'book') onBook();
+    else if (id === 'keys') onNotice('На крючках висят ключи от свободных номеров. Один крючок пуст.');
+    else if (id === 'guest') { if (hasGuest) onGuest(); else onNotice('У стойки никого нет. В мотеле тихо.'); }
+    else if (id === 'phone') onPhone();
+  };
+  const selectedObject = activeObject ? objectInfo[activeObject] : null;
   return <div className="lobby-scene">
     <svg viewBox="0 0 900 520" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid slice">
       <defs>
@@ -51,11 +68,12 @@ function LobbyScene({ time, night, hasGuest, onNotice, onGuest, onPhone, onBook 
       </g>
       <rect width="900" height="520" fill={night ? "#0a141a" : "#c28b4b"} opacity={night ? ".16" : ".05"}/><path d="M0 0H900V520H0Z" fill="none" stroke="#080806" strokeWidth="36" opacity=".38"/>
     </svg>
-    <button className="scene-hotspot hotspot-window" aria-label="Осмотреть окно" onClick={() => onNotice(night ? 'За стеклом только дождь. На парковке никого не видно.' : 'Старая трасса 9 почти пуста. Дождь скрывает дальний поворот.')}/>
-    <button className="scene-hotspot hotspot-book" aria-label="Открыть книгу регистрации" onClick={onBook}/>
-    <button className="scene-hotspot hotspot-keys" aria-label="Осмотреть ключи" onClick={() => onNotice('На крючках висят ключи от свободных номеров. Один крючок пуст.')}/>
-    <button className="scene-hotspot hotspot-guest" aria-label="Поговорить с гостем" onClick={onGuest}/>
-    <button className="scene-hotspot hotspot-phone" aria-label="Взять телефон" onClick={onPhone}/>
+    {(['window','book','keys','guest','phone'] as const).map(id => <button key={id} className={`scene-hotspot hotspot-${id}${activeObject === id ? ' selected' : ''}`} aria-label={objectInfo[id].title} aria-expanded={activeObject === id} onClick={() => setActiveObject(activeObject === id ? null : id)}><span className="hotspot-pip"/>{activeObject === id && <span className="hotspot-tag">{objectInfo[id].title}</span>}</button>)}
+    {selectedObject && activeObject && <div className={`scene-interaction scene-interaction-${activeObject}`} role="group" aria-label={selectedObject.title}>
+      <button className="scene-interaction-close" aria-label="Закрыть" onClick={() => setActiveObject(null)}>×</button>
+      <small>{selectedObject.title}</small><p>{selectedObject.hint}</p>
+      <button className="scene-interaction-action" onClick={() => interact(activeObject)}>{selectedObject.action} <span>→</span></button>
+    </div>}
   </div>;
 }
 
