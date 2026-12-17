@@ -122,7 +122,7 @@ function CorridorScene({ game, onRoom, onNotice, onEnter }: { game: GameState; o
       <p>{status==='free'?'Номер готов к заселению. Ключ висит на стойке.':status==='occupied'?'Постоялец ещё не покидал номер. В коридоре никого не видно.':'Номер закрыт для новых гостей, пока ты не наведёшь порядок.'}</p>
       <div className="corridor-actions">
         <button className="secondary-action" onClick={inspectRoom}><DoorOpen size={15}/> Осмотреть дверь</button>
-        {status==='dirty' ? <button className="primary" onClick={()=>onRoom(selected,status)}> <BedDouble size={15}/> Убрать номер</button> : status==='occupied' ? <button className="primary" onClick={()=>onNotice('Ты прислушиваешься к двери номера '+selected+'. Внутри тихо, затем раздаётся короткий скрип кровати. Не стоит беспокоить гостя.')}>Прислушаться</button> : <button className="primary" onClick={()=>onEnter(selected)}><DoorOpen size={15}/> Войти в номер</button>}
+        {status==='dirty' ? <button className="primary" onClick={()=>onEnter(selected)}><DoorOpen size={15}/> Осмотреть номер</button> : status==='occupied' ? <button className="primary" onClick={()=>onEnter(selected)}><DoorOpen size={15}/> Осмотреть с порога</button> : <button className="primary" onClick={()=>onEnter(selected)}><DoorOpen size={15}/> Войти в номер</button>}
       </div>
     </div>
     <div className="corridor-legend"><span><i className="free-dot"/> Свободен</span><span><i className="busy-dot"/> Занят</span><span><i className="dirty-dot"/> Нужна уборка</span></div>
