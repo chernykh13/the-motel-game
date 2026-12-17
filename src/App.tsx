@@ -159,6 +159,7 @@ function CorridorScene({ game, onEnter }: { game: GameState; onEnter: (id: strin
 
 function ParkingScene({ game, onNotice }: { game: GameState; onNotice: (message: string) => void }) {
   const [checked, setChecked] = useState<string[]>([]);
+  const [activeSpot, setActiveSpot] = useState<string | null>(null);
   const isNight = game.night;
   const figure = isNight && game.flags.includes('parking-figure');
   const spots = [
@@ -169,7 +170,8 @@ function ParkingScene({ game, onNotice }: { game: GameState; onNotice: (message:
     {id:'drain',label:'Водосток',detail:'У решётки лежит свежая сигарета. Бумага ещё сухая, хотя вокруг всё залито дождём.'},
     {id:'figure',label:'Тёмный силуэт',detail:figure?'Между двумя фонарями стоит человек. Ты моргаешь — и видишь только пустое место. На мокром асфальте нет следов.':'Между фонарями никого нет. Только тень от дорожного знака вытянулась слишком далеко.'}
   ];
-  const inspect = (item: typeof spots[number]) => { setChecked(p=>p.includes(item.id)?p:[...p,item.id]); onNotice(item.detail); };
+  const inspect = (item: typeof spots[number]) => { setChecked(p=>p.includes(item.id)?p:[...p,item.id]); onNotice(item.detail); setActiveSpot(null); };
+  const selectedSpot = spots.find(item => item.id === activeSpot);
   return <section className="parking-scene-wrap">
     <div className="parking-heading"><div><small>OUTSIDE · ROUTE 9</small><h2>Парковка мотеля</h2></div><span>{isNight?'НОЧЬ · ДОЖДЬ':'ВЕЧЕР · ДОЖДЬ'}</span></div>
     <div className={'parking-art '+(isNight?'night':'day')+(figure?' figure-seen':'')}>
@@ -184,7 +186,12 @@ function ParkingScene({ game, onNotice }: { game: GameState; onNotice: (message:
       <div className="parking-figure-shadow"/>
       <div className="parking-rain"/>
       <div className="parking-grain"/>
-      {spots.map(item=><button key={item.id} className={'parking-hotspot spot-'+item.id+(checked.includes(item.id)?' checked':'')} aria-label={'Осмотреть: '+item.label} onClick={()=>inspect(item)}><span>{checked.includes(item.id)?'✓':'+'}</span></button>)}
+      {spots.map(item=><button key={item.id} className={'parking-hotspot spot-'+item.id+(checked.includes(item.id)?' checked':'')+(activeSpot===item.id?' selected':'')} aria-label={'Выбрать: '+item.label} aria-expanded={activeSpot===item.id} onClick={()=>setActiveSpot(activeSpot===item.id?null:item.id)}><span>{checked.includes(item.id)?'✓':'+'}</span></button>)}
+      {selectedSpot && <div className={'world-object-card parking-object-card spot-card-'+selectedSpot.id} role="group" aria-label={selectedSpot.label}>
+        <button className="world-object-close" aria-label="Закрыть" onClick={()=>setActiveSpot(null)}>×</button>
+        <small>ОБЪЕКТ · OUTSIDE</small><b>{selectedSpot.label}</b><p>{selectedSpot.detail}</p>
+        <button className="world-object-action" onClick={()=>inspect(selectedSpot)}>{checked.includes(selectedSpot.id)?'Осмотреть ещё раз':'Осмотреть'} <span>→</span></button>
+      </div>}
     </div>
     <div className="parking-caption"><span><i/> КАМЕРА 01 · НАРУЖНОЕ НАБЛЮДЕНИЕ</span><span>{isNight?'IR / 03:17':'NATURAL LIGHT'}</span></div>
     <p className="parking-intro">Коснись предмета в окружении, чтобы осмотреть его. За пределами света фонарей начинается непроглядная темнота.</p>
@@ -195,6 +202,7 @@ function ParkingScene({ game, onNotice }: { game: GameState; onNotice: (message:
 function GuestRoomScene({ game, roomId, onClean, onNotice }: { game: GameState; roomId: string; onClean: () => void; onNotice: (message: string) => void }) {
   const status = game.rooms[roomId];
   const [inspected, setInspected] = useState<string[]>([]);
+  const [activeObject, setActiveObject] = useState<string | null>(null);
   const lateNight = game.night && game.nightMinute >= 26 * 60;
   const anomaly = lateNight && roomId === '04' && game.flags.includes('parking-figure');
   const objects = [
@@ -208,7 +216,9 @@ function GuestRoomScene({ game, roomId, onClean, onNotice }: { game: GameState; 
   const inspectObject = (item: typeof objects[number]) => {
     setInspected(prev => prev.includes(item.id) ? prev : [...prev, item.id]);
     onNotice(item.detail);
+    setActiveObject(null);
   };
+  const selectedObject = objects.find(item => item.id === activeObject);
   return <section className="guest-room">
     <div className="guest-room-top"><span>ВНУТРИ НОМЕРА · ROOM {roomId}</span><span>{game.night ? 'NIGHT' : 'EVENING'}</span></div>
     <div className={'room-interior '+status+(anomaly?' room-anomaly':'')} role="img" aria-label="Интерьер гостевого номера мотеля">
@@ -225,8 +235,13 @@ function GuestRoomScene({ game, roomId, onClean, onNotice }: { game: GameState; 
       {status==='occupied' && <div className="room-suitcase"/>}
       {anomaly && <div className="room-reflection"/>}
       <div className="room-vignette"/>
-      {objects.map(item=><button key={item.id} className={'room-hotspot object-'+item.id+(inspected.includes(item.id)?' inspected':'')} aria-label={'Осмотреть: '+item.label} onClick={()=>inspectObject(item)}><span>{inspected.includes(item.id)?'✓':''}</span></button>)}
+      {objects.map(item=><button key={item.id} className={'room-hotspot object-'+item.id+(inspected.includes(item.id)?' inspected':'')+(activeObject===item.id?' selected':'')} aria-label={'Выбрать: '+item.label} aria-expanded={activeObject===item.id} onClick={()=>setActiveObject(activeObject===item.id?null:item.id)}><span>{inspected.includes(item.id)?'✓':''}</span></button>)}
       {status==='dirty' && <button className="room-hotspot object-clean" aria-label="Убрать номер" onClick={onClean}><span>УБРАТЬ</span></button>}
+      {selectedObject && <div className={'world-object-card room-object-card object-card-'+selectedObject.id} role="group" aria-label={selectedObject.label}>
+        <button className="world-object-close" aria-label="Закрыть" onClick={()=>setActiveObject(null)}>×</button>
+        <small>ОБЪЕКТ · ROOM {roomId}</small><b>{selectedObject.label}</b><p>{selectedObject.detail}</p>
+        <button className="world-object-action" onClick={()=>inspectObject(selectedObject)}>{inspected.includes(selectedObject.id)?'Осмотреть ещё раз':'Осмотреть'} <span>→</span></button>
+      </div>}
     </div>
     <div className="room-inspection-heading"><div><small>GUEST ROOM · КОСНИСЬ ПРЕДМЕТА</small><b>НОМЕР {roomId}</b></div><span className={'room-state '+status}>{status==='free'?'ПОДГОТОВЛЕН':status==='occupied'?'ЗАНЯТ':'НЕ УБРАН'}</span></div>
     <p className="room-description">{status==='occupied'?'Гость находится внутри. Можно осмотреть только то, что видно с порога.':status==='dirty'?'После выезда остались следы пребывания. Номер закрыт для новых постояльцев.':'Номер пуст. Всё выглядит привычно, но тишина здесь кажется неестественной.'}</p>
