@@ -297,6 +297,8 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const time = game.night ? formatNightTime(game.nightMinute) : '18:40';
   const log = (text: string, kind: Entry['kind'] = 'normal') => setGame(g => appendJournal(g, text, kind));
+  // Ordinary work takes a little time during the night; scheduled incidents can interrupt it.
+  const timed = (state: GameState, minutes = 5) => advanceNightTime(state, minutes).state;
   const closeModal = () => { if (modal === 'event' && game.activeEvent === 'phone-whisper') { setNotice('Сначала реши, отвечать на звонок или нет.'); return; } if (modal === 'event') setGame(g => resolveNightEvent(g)); setModal(null); };
 
   useEffect(() => { localStorage.setItem(STORAGE_KEY, serializeGame(game)); }, [game]);
@@ -308,13 +310,13 @@ export default function App() {
   };
   const inspect = () => {
     if (!game.guest) return;
-    setGame(g => inspectGuest(g));
+    setGame(g => timed(inspectGuest(g), 5));
     log('Вы внимательно осмотрели гостя: ' + game.guest.detail, 'warning');
   };
   const checkDocs = () => {
     const guest = game.guest;
     if (!guest) return;
-    setGame(g => verifyGuestDocuments(g));
+    setGame(g => timed(verifyGuestDocuments(g), 5));
     log('Проверены документы: ' + guest.document, guest.suspicious ? 'warning' : 'good');
     setNotice(guest.suspicious ? 'Документ не подтверждает личность. Решение остаётся за тобой.' : 'Документы выглядят подлинными.');
   };
@@ -353,14 +355,14 @@ export default function App() {
   };
   const handleRoom = (id: string, status: string) => {
     if (status === 'dirty') {
-      setGame(g => cleanRoom(g, id));
+      setGame(g => timed(cleanRoom(g, id), 10));
       log('Вы убрали номер ' + id + '. Теперь он снова готов к заселению.', 'good');
       setNotice('Номер ' + id + ' убран и готов.');
     } else {
       setNotice('Номер ' + id + ': ' + (status === 'free' ? 'свободен' : 'гость внутри'));
     }
   };
-  const enterRoom = (id: string) => { setSelectedRoom(id); setScreen('guest-room'); setNotice(''); };
+  const enterRoom = (id: string) => { setGame(g => timed(g, 5)); setSelectedRoom(id); setScreen('guest-room'); setNotice(''); };
   const locationTitles: Record<string,string> = {
     desk:'Ресепшен', rooms:'Гостевой коридор', 'guest-room':'Номер '+selectedRoom,
     parking:'Парковка', cameras:'Комната наблюдения', phone:'Телефон', journal:'Книга регистрации'

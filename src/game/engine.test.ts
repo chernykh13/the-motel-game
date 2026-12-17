@@ -41,6 +41,22 @@ describe('THE MOTEL game loop', () => {
     expect(state.day).toBe(2);
   });
 
+
+  it('advances the night clock while routine actions are performed', () => {
+    const night = advanceShift(createInitialState());
+    const result = advanceNightTime(night, 5);
+    expect(result.state.nightMinute).toBe(22 * 60 + 5);
+    expect(result.event).toBeNull();
+  });
+
+  it('interrupts routine actions when they cross a scheduled incident', () => {
+    const night = { ...advanceShift(createInitialState()), nightMinute: 23 * 60 + 15 };
+    const result = advanceNightTime(night, 5);
+    expect(result.state.nightMinute).toBe(23 * 60 + 17);
+    expect(result.state.activeEvent).toBe('phone-whisper');
+    expect(result.event?.id).toBe('phone-whisper');
+  });
+
   it('does not repeat the same night incident', () => {
     const night = advanceShift(createInitialState());
     const first = triggerParkingEvent(night);
