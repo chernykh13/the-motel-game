@@ -6,6 +6,43 @@ import {
   type Entry, type GameState
 } from './game/engine';
 
+
+function LobbyScene({ time, night, onNotice }: { time: string; night: boolean; onNotice: (message: string) => void }) {
+  return <div className="lobby-scene">
+    <svg viewBox="0 0 900 520" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="wall" x2="0" y2="1"><stop stopColor="#38372f"/><stop offset="1" stopColor="#201f1a"/></linearGradient>
+        <linearGradient id="windowNight" x2="0" y2="1"><stop stopColor="#111d24"/><stop offset=".62" stopColor="#29383a"/><stop offset="1" stopColor="#171d1b"/></linearGradient>
+        <linearGradient id="counterWood" x2="0" y2="1"><stop stopColor="#76563a"/><stop offset=".16" stopColor="#4a3527"/><stop offset="1" stopColor="#211b16"/></linearGradient>
+        <radialGradient id="lampGlow"><stop stopColor="#f4c778" stopOpacity=".46"/><stop offset="1" stopColor="#e9b55b" stopOpacity="0"/></radialGradient>
+        <pattern id="wallpaper" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M19 0V38M0 19H38" stroke="#b09a70" strokeOpacity=".07" strokeWidth="1"/><circle cx="19" cy="19" r="2" fill="#b09a70" fillOpacity=".08"/></pattern>
+        <filter id="softGlow"><feGaussianBlur stdDeviation="13"/></filter>
+      </defs>
+      <rect width="900" height="520" fill="url(#wall)"/><rect width="900" height="520" fill="url(#wallpaper)"/>
+      <path d="M0 0H900V42H0Z" fill="#171713"/><path d="M0 43H900" stroke="#8e7853" strokeOpacity=".4"/>
+      <rect x="162" y="75" width="575" height="267" rx="3" fill="#171714" stroke="#8d7650" strokeWidth="15"/>
+      <rect x="178" y="91" width="543" height="235" fill="url(#windowNight)"/>
+      <path d="M178 253Q270 213 365 250T550 246T721 236V326H178Z" fill="#151d1b"/>
+      <path d="M178 286L721 265M178 300L721 279" stroke="#a8b7b1" strokeOpacity=".1" strokeWidth="2"/>
+      <path d="M430 91V326M178 208H721" stroke="#7d735e" strokeWidth="5" opacity=".8"/>
+      <g opacity=".38" stroke="#b9c9c4" strokeWidth="2"><path d="M240 94L208 198M298 92L265 214M372 94L344 188M505 95L474 214M606 93L579 211M680 95L649 212"/><path d="M228 220L201 298M320 217L291 309M557 217L529 310M684 216L655 306"/></g>
+      <g transform="translate(550 108)"><rect width="132" height="58" rx="2" fill="#18201d" stroke="#b49b69" strokeWidth="2"/><text x="66" y="22" textAnchor="middle" fill="#d9c397" fontSize="12" fontFamily="monospace" letterSpacing="3">MOTEL</text><text x="66" y="45" textAnchor="middle" fill="#d9c397" fontSize="23" fontFamily="Georgia">VACANCY</text></g>
+      <rect x="0" y="354" width="900" height="166" fill="#191713"/><path d="M0 356H900" stroke="#9d8053" strokeWidth="8"/><path d="M0 374L900 374V520H0Z" fill="url(#counterWood)"/><path d="M0 389H900M0 502H900" stroke="#bd9360" strokeOpacity=".2" strokeWidth="3"/>
+      <ellipse cx="145" cy="358" rx="150" ry="105" fill="url(#lampGlow)" filter="url(#softGlow)"/>
+      <g transform="translate(126 250)"><path d="M0 80L-23 4H43L21 80Z" fill="#b49a6c"/><path d="M-23 4Q10 -15 43 4" fill="#d0b77e"/><path d="M10 80V115" stroke="#a58a5b" strokeWidth="7"/><ellipse cx="10" cy="116" rx="36" ry="8" fill="#3c3022"/></g>
+      <g transform="translate(350 385)"><rect width="195" height="84" rx="3" fill="#2a251e" stroke="#9b7a4d" strokeWidth="3"/><rect x="10" y="10" width="175" height="64" fill="#171613"/><text x="97" y="39" fill="#c6a878" textAnchor="middle" fontSize="18" fontFamily="Georgia" letterSpacing="4">THE MOTEL</text><text x="97" y="58" fill="#84745a" textAnchor="middle" fontSize="9" fontFamily="monospace" letterSpacing="3">OFFICE · ROUTE 9</text></g>
+      <g transform="translate(608 372)"><rect width="110" height="12" rx="2" fill="#a77c4d"/><rect x="7" y="-25" width="96" height="25" fill="#30271e" stroke="#8f7048"/><path d="M17 -25V-47H93V-25" fill="#493522" stroke="#9d7c50"/><circle cx="55" cy="-36" r="5" fill="#c8a36a"/></g>
+      <g transform="translate(754 287)"><rect width="83" height="68" fill="#31271e" stroke="#8b714d" strokeWidth="3"/><rect x="8" y="8" width="67" height="52" fill="#171916"/><circle cx="41" cy="34" r="3" fill="#c9aa70"/><text x="41" y="81" textAnchor="middle" fill="#a58c64" fontSize="9" fontFamily="monospace">ROOM KEYS</text></g>
+      <g transform="translate(42 310)"><rect x="0" y="0" width="67" height="44" rx="3" fill="#29241c" stroke="#92764e" strokeWidth="2"/><path d="M12 9H55M12 17H48M12 25H52" stroke="#bba477" strokeWidth="2" opacity=".7"/><text x="33" y="57" textAnchor="middle" fill="#a58c64" fontSize="8" fontFamily="monospace">GUEST BOOK</text></g>
+      <g transform="translate(770 24)"><rect width="94" height="38" rx="2" fill="#171714" stroke="#806a49"/><text x="47" y="24" textAnchor="middle" fill="#c4a878" fontSize="17" fontFamily="monospace">{time}</text></g>
+      <rect width="900" height="520" fill={night ? "#0a141a" : "#c28b4b"} opacity={night ? ".16" : ".05"}/><path d="M0 0H900V520H0Z" fill="none" stroke="#080806" strokeWidth="36" opacity=".38"/>
+    </svg>
+    <button className="scene-hotspot hotspot-window" aria-label="Осмотреть окно" onClick={() => onNotice(night ? 'За стеклом только дождь. На парковке никого не видно.' : 'Старая трасса 9 почти пуста. Дождь скрывает дальний поворот.')}/>
+    <button className="scene-hotspot hotspot-book" aria-label="Осмотреть книгу регистрации" onClick={() => onNotice('Книга регистрации лежит раскрытой. Последняя запись сделана прежним владельцем.')}/>
+    <button className="scene-hotspot hotspot-keys" aria-label="Осмотреть ключи" onClick={() => onNotice('На крючках висят ключи от свободных номеров. Один крючок пуст.')}/>
+  </div>;
+}
+
 export default function App() {
   const [game, setGame] = useState<GameState>(() => loadGame(localStorage.getItem(STORAGE_KEY), localStorage.getItem('the-motel-save-v03')));
   const [screen, setScreen] = useState('desk');
@@ -51,6 +88,7 @@ export default function App() {
     setModal(null);
   };
   const nextShift = () => {
+    if (game.night && (game.nightMinute < 29 * 60 + 59 || game.activeEvent)) return;
     setGame(g => advanceShift(g));
     if (!game.night) {
       log('Наступила ночь. Вы закрыли входную дверь и включили мониторы.');
@@ -84,7 +122,7 @@ export default function App() {
   return <main className="shell">
     <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></header>
     <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{nav.find(n => n.id === screen)?.label}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
-      {screen === 'desk' && <><div className="lobby"><div className="window"><span>VACANCY<br/><b>NO</b></span></div><div className="clock">{time}</div><div className="lamp">◉</div><div className="counter"><b>THE MOTEL</b><small>OFFICE</small></div><div className="caption">{game.night ? 'Лампа над стойкой мерцает. Где-то работает телевизор.' : 'Дождь стучит по крыше. За окном пустая трасса.'}</div></div><div className="actions">
+      {screen === 'desk' && <><LobbyScene time={time} night={game.night} onNotice={setNotice}/><div className="actions">
         <button onClick={() => game.guest ? setModal('guest') : setNotice('Пока никто не подошёл к стойке.')}><ClipboardList/><span><b>{game.guest ? 'Гость: ' + game.guest.name : 'К стойке никто не подошёл'}</b><small>{game.guest ? 'Начать регистрацию' : 'На сегодня все гости обработаны'}</small></span></button>
         <button onClick={() => { setScreen('phone'); setModal('phone'); }}><Phone/><span><b>Старый телефон</b><small>Линия иногда шипит</small></span></button>
         <button onClick={() => setScreen('journal')}><BookOpen/><span><b>Книга регистрации</b><small>Последние записи и события</small></span></button>
@@ -94,7 +132,7 @@ export default function App() {
       {screen === 'phone' && <div className="panel"><Phone size={42}/><div><small>ЛИНИЯ 01</small><h2>Настольный телефон</h2><p>Иногда он звонит без предупреждения. Иногда на другом конце никто не отвечает.</p><button className="primary" onClick={() => setModal('phone')}>Снять трубку</button></div></div>}
       {screen === 'journal' && <div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div>}
       {screen === 'plan' && <div className="plan">{['РЕСЕПШЕН|Стойка, книга, телефон','ГОСТЕВЫЕ НОМЕРА|Коридор и восемь комнат','ПРАЧЕЧНАЯ|Служебное помещение','КОМНАТА НАБЛЮДЕНИЯ|Мониторы камер','КОМНАТА ВЛАДЕЛЬЦА|Личные вещи прежнего хозяина','ПАРКОВКА|Въезд с трассы 9'].map((v, i) => <div key={v}><b>0{i+1}</b><strong>{v.split('|')[0]}</strong><small>{v.split('|')[1]}</small></div>)}</div>}
-      <div className="shift"><div><b>{game.night ? 'НОЧНАЯ СМЕНА' : 'ВЕЧЕРНЯЯ СМЕНА'}</b><small>{game.night ? 'До рассвета' : 'До закрытия мотеля'}</small></div><button className="primary" onClick={nextShift}>{game.night ? <Sun size={16}/> : <Moon size={16}/>} {game.night ? 'Дождаться утра' : 'Закончить день'}</button></div>
+      <div className="shift"><div><b>{game.night ? 'НОЧНАЯ СМЕНА' : 'ВЕЧЕРНЯЯ СМЕНА'}</b><small>{game.night ? 'До рассвета' : 'До закрытия мотеля'}</small></div><button className="primary" disabled={game.night && (game.nightMinute < 29 * 60 + 59 || !!game.activeEvent)} onClick={nextShift}>{game.night ? <Sun size={16}/> : <Moon size={16}/>} {game.night ? (game.nightMinute < 29 * 60 + 59 ? 'Дождаться рассвета' : 'Закончить смену') : 'Закончить день'}</button></div>
     </section>
     <nav className="bottom">{nav.map(({id,label,Icon}) => <button key={id} className={screen === id ? 'active' : ''} onClick={() => { setScreen(id); setModal(null); }}><Icon size={19}/><small>{label}</small></button>)}</nav>
     {notice && <button className="toast" onClick={() => setNotice('')}>{notice}<X size={14}/></button>}
