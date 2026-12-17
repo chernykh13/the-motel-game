@@ -16,6 +16,7 @@ export default function App() {
   const closeModal = () => { if (modal === 'event') setGame(g => resolveNightEvent(g)); setModal(null); };
 
   useEffect(() => { localStorage.setItem(STORAGE_KEY, serializeGame(game)); }, [game]);
+  useEffect(() => { if (game.activeEvent) setModal('event'); }, [game.activeEvent]);
 
   const save = () => {
     localStorage.setItem(STORAGE_KEY, serializeGame(game));
@@ -82,7 +83,7 @@ export default function App() {
 
   return <main className="shell">
     <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></header>
-    <section className="content"><div className="heading"><div><small>{game.night ? 'ПОСЛЕ ПОЛУНОЧИ' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{nav.find(n => n.id === screen)?.label}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
+    <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{nav.find(n => n.id === screen)?.label}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
       {screen === 'desk' && <><div className="lobby"><div className="window"><span>VACANCY<br/><b>NO</b></span></div><div className="clock">{time}</div><div className="lamp">◉</div><div className="counter"><b>THE MOTEL</b><small>OFFICE</small></div><div className="caption">{game.night ? 'Лампа над стойкой мерцает. Где-то работает телевизор.' : 'Дождь стучит по крыше. За окном пустая трасса.'}</div></div><div className="actions">
         <button onClick={() => game.guest ? setModal('guest') : setNotice('Пока никто не подошёл к стойке.')}><ClipboardList/><span><b>{game.guest ? 'Гость: ' + game.guest.name : 'К стойке никто не подошёл'}</b><small>{game.guest ? 'Начать регистрацию' : 'На сегодня все гости обработаны'}</small></span></button>
         <button onClick={() => { setScreen('phone'); setModal('phone'); }}><Phone/><span><b>Старый телефон</b><small>Линия иногда шипит</small></span></button>

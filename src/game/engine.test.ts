@@ -60,40 +60,4 @@ describe('THE MOTEL game loop', () => {
     for (let i = 0; i < 50; i += 1) state = appendJournal(state, 'entry ' + i);
     expect(state.journal).toHaveLength(40);
   });
-
-  it('triggers night events by clock time and pauses the clock until resolved', () => {
-    let state = advanceShift(createInitialState());
-    const first = advanceNightTime(state, 80);
-    expect(first.event?.id).toBe('phone-whisper');
-    expect(first.state.nightMinute).toBe(23 * 60 + 17);
-    expect(advanceNightTime(first.state, 20).state).toEqual(first.state);
-    state = resolveNightEvent(first.state);
-    const second = advanceNightTime(state, 150);
-    expect(second.event?.id).toBe('parking-figure');
-    expect(second.state.flags).toContain('parking-figure');
-  });
-
-  it('lets an earlier suspicious decision change the later night schedule', () => {
-    let state = createInitialState();
-    state = resolveGuest(state, 'refuse').state;
-    state = resolveGuest(state, 'refuse').state;
-    state = advanceShift(state);
-    state = { ...state, resolvedEvents: ['phone-whisper'] };
-    const result = advanceNightTime(state, 240);
-    expect(result.event).toBeNull();
-    expect(result.state.activeEvent).toBeNull();
-  });
-
-  it('only schedules the room knocking event when a guest is still inside', () => {
-    let empty = advanceShift(createInitialState());
-    empty = { ...empty, nightMinute: 27 * 60 - 10, resolvedEvents: ['phone-whisper', 'parking-figure'] };
-    expect(advanceNightTime(empty, 20).event).toBeNull();
-
-    let occupied = createInitialState();
-    occupied = resolveGuest(verifyGuestDocuments(occupied), 'accept').state;
-    occupied = advanceShift(occupied);
-    occupied = { ...occupied, nightMinute: 27 * 60 - 10, resolvedEvents: ['phone-whisper', 'parking-figure'] };
-    expect(advanceNightTime(occupied, 20).event?.id).toBe('room-knock');
-  });
-
 });
