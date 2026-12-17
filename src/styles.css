@@ -268,3 +268,18 @@
 .room-hotspot.selected,.parking-hotspot.selected{background:#e5c88e24;outline:1px solid #d5b77c;outline-offset:2px}
 .room-hotspot,.parking-hotspot{touch-action:manipulation}
 @media(max-width:390px){.world-object-card{width:min(210px,74%);padding:10px}.world-object-card p{font-size:9px}.room-object-card,.parking-object-card{bottom:3%}}
+
+
+/* Scene-embedded doorways: movement controls live inside the artwork. */
+.scene-portals{position:absolute;z-index:7;left:0;right:0;bottom:5%;display:flex;justify-content:space-between;align-items:end;padding:0 2.5%;pointer-events:none}
+.scene-portal{pointer-events:auto;display:flex;align-items:center;gap:7px;min-height:37px;padding:8px 10px;background:linear-gradient(180deg,#2c281fF2,#171612F5);border:1px solid #806b49;color:#d4bd91;box-shadow:0 4px 14px #0009,inset 0 1px #ffffff12}
+.scene-portal span{font:8px 'DM Mono';letter-spacing:.8px}
+.scene-portal svg{color:#c3a16e;flex:none}
+.scene-portal:active{transform:translateY(1px);background:#403626}
+.scene-portal.portal-left{margin-right:auto}
+.scene-portal.portal-right{margin-left:auto}
+.lobby-scene>.scene-portals{bottom:4%}
+.corridor-scene>.scene-portals{bottom:7%}
+.room-interior>.scene-portals{bottom:3%}
+.parking-art>.scene-portals{bottom:3%}
+@media(max-width:390px){.scene-portal{min-height:34px;padding:7px 8px;gap:5px}.scene-portal span{font-size:7px;letter-spacing:.5px}}
