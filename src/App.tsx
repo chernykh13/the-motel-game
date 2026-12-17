@@ -43,6 +43,52 @@ function LobbyScene({ time, night, onNotice }: { time: string; night: boolean; o
   </div>;
 }
 
+
+function CameraRoom({ game, time, onAdvance, onNotice }: { game: GameState; time: string; onAdvance: () => void; onNotice: (message: string) => void }) {
+  const cameras = [
+    { id: 'parking', label: 'PARKING', place: 'ВЪЕЗД С ТРАССЫ 9', status: 'OUTDOOR' },
+    { id: 'hall', label: 'HALLWAY', place: 'ГОСТЕВОЙ КОРИДОР', status: 'INDOOR' },
+    { id: 'laundry', label: 'LAUNDRY', place: 'ПРАЧЕЧНАЯ', status: 'SERVICE' },
+    { id: 'stairs', label: 'BACK DOOR', place: 'ЧЁРНЫЙ ВЫХОД', status: 'REAR' }
+  ] as const;
+  const [active, setActive] = useState('parking');
+  const [scanned, setScanned] = useState<string[]>([]);
+  const selected = cameras.find(c => c.id === active)!;
+  const anomaly = game.night && game.flags.includes('parking-figure') && active === 'parking';
+  const inspect = () => {
+    setScanned(prev => prev.includes(active) ? prev : [...prev, active]);
+    const messages: Record<string,string> = {
+      parking: anomaly ? 'На парковке неподвижно стоит человек. Камера не фиксирует ни одного движения.' : 'Мокрый асфальт отражает вывеску мотеля. У обочины никого нет.',
+      hall: 'Коридор пуст. Свет у номера 04 иногда мерцает.',
+      laundry: 'Сушильная машина остановилась. Дверца медленно покачивается.',
+      stairs: 'Запасная дверь закрыта. На полу виден мокрый след.'
+    };
+    onNotice(messages[active]);
+  };
+  return <section className="camera-room">
+    <div className="cctv-header"><div><span className="rec-dot"/><b>SECURITY MONITOR</b><small>ANALOG SYSTEM · 1991</small></div><strong>{time}<small>LOCAL TIME</small></strong></div>
+    <div className="cctv-main">
+      <div className={'cctv-picture scene-'+active+(anomaly?' anomaly':'')} role="img" aria-label={'Изображение камеры '+selected.place}>
+        <div className="cctv-scene">
+          {active === 'parking' && <><div className="cctv-sky"/><div className="cctv-motel"><i/><i/><i/><b>VACANCY</b></div><div className="cctv-road"/><div className="cctv-puddle"/></>}
+          {active === 'hall' && <><div className="hall-wall"/><div className="hall-floor"/><div className="hall-doors"><i>02</i><i>03</i><i>04</i><i>05</i></div><div className="hall-light"/></>}
+          {active === 'laundry' && <><div className="laundry-wall"/><div className="washer"><i/><i/></div><div className="laundry-sink"/></>}
+          {active === 'stairs' && <><div className="exit-door"><b>EXIT</b></div><div className="exit-floor"/><div className="exit-shadow"/></>}
+          {anomaly && <div className="parking-figure"><i/><b/></div>}
+        </div>
+        <div className="cctv-scanlines"/><div className="cctv-noise"/>
+        <div className="cctv-overlay"><span>CAM 0{cameras.findIndex(c=>c.id===active)+1} / {selected.status}</span><span>{time}:43</span></div>
+        <div className="cctv-crosshair">+</div>
+        {anomaly && <div className="signal-warning">MOTION DETECTED</div>}
+      </div>
+      <div className="camera-meta"><b>{selected.place}</b><span>{scanned.includes(active) ? 'ПРОВЕРЕНО' : 'ОЖИДАЕТ ПРОВЕРКИ'} · {game.night ? 'LIVE' : 'STANDBY'}</span></div>
+    </div>
+    <div className="camera-selector">{cameras.map((camera,i)=><button key={camera.id} className={active===camera.id?'selected':''} onClick={()=>setActive(camera.id)}><span>0{i+1}</span><b>{camera.label}</b><small>{scanned.includes(camera.id)?'VIEWED':'SIGNAL OK'}</small></button>)}</div>
+    <div className="camera-actions"><button className="secondary-action" onClick={inspect}> <Camera size={15}/> Осмотреть кадр</button><button className="primary" disabled={!game.night || !!game.activeEvent || game.nightMinute >= 29 * 60 + 59} onClick={onAdvance}><ShieldAlert size={16}/>{game.activeEvent ? 'Разберись с событием' : game.night ? 'Сканировать · +20 мин.' : 'Ожидание ночной смены'}</button></div>
+    <p className="camera-footnote">Камеры записывают изображение с задержкой. Иногда запись показывает то, чего нет перед глазами.</p>
+  </section>;
+}
+
 export default function App() {
   const [game, setGame] = useState<GameState>(() => loadGame(localStorage.getItem(STORAGE_KEY), localStorage.getItem('the-motel-save-v03')));
   const [screen, setScreen] = useState('desk');
@@ -128,7 +174,7 @@ export default function App() {
         <button onClick={() => setScreen('journal')}><BookOpen/><span><b>Книга регистрации</b><small>Последние записи и события</small></span></button>
       </div></>}
       {screen === 'rooms' && <div className="room-grid">{Object.entries(game.rooms).map(([id, state]) => <button className={'room ' + state} key={id} onClick={() => handleRoom(id, state)}><b>{id}</b><span>ROOM {id}<small>{state === 'free' ? 'Свободен' : state === 'occupied' ? 'Гость внутри' : 'Убрать номер'}</small></span></button>)}</div>}
-      {screen === 'cameras' && <><div className="feeds">{['PARKING','HALL','LAUNDRY','STAIRS'].map((name, i) => <div className="feed" key={name}><small>CAM 0{i+1} · {name}</small><span>{i === 0 && game.night && game.flags.includes('parking-figure') ? '●' : '—'}</span><time>{time}:43</time></div>)}</div><button className="primary wide" disabled={!game.night || !!game.activeEvent || game.nightMinute >= 29 * 60 + 59} onClick={triggerEvent}><ShieldAlert size={16}/>{game.activeEvent ? 'Сначала разберись с событием' : game.night ? 'Проверить камеры · +20 минут' : 'Ночью камеры покажут больше'}</button></>}
+      {screen === 'cameras' && <CameraRoom game={game} time={time} onAdvance={triggerEvent} onNotice={setNotice}/ >}
       {screen === 'phone' && <div className="panel"><Phone size={42}/><div><small>ЛИНИЯ 01</small><h2>Настольный телефон</h2><p>Иногда он звонит без предупреждения. Иногда на другом конце никто не отвечает.</p><button className="primary" onClick={() => setModal('phone')}>Снять трубку</button></div></div>}
       {screen === 'journal' && <div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div>}
       {screen === 'plan' && <div className="plan">{['РЕСЕПШЕН|Стойка, книга, телефон','ГОСТЕВЫЕ НОМЕРА|Коридор и восемь комнат','ПРАЧЕЧНАЯ|Служебное помещение','КОМНАТА НАБЛЮДЕНИЯ|Мониторы камер','КОМНАТА ВЛАДЕЛЬЦА|Личные вещи прежнего хозяина','ПАРКОВКА|Въезд с трассы 9'].map((v, i) => <div key={v}><b>0{i+1}</b><strong>{v.split('|')[0]}</strong><small>{v.split('|')[1]}</small></div>)}</div>}
