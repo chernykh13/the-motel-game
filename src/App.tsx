@@ -219,7 +219,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const time = game.night ? formatNightTime(game.nightMinute) : '18:40';
   const log = (text: string, kind: Entry['kind'] = 'normal') => setGame(g => appendJournal(g, text, kind));
-  const closeModal = () => { if (modal === 'event') setGame(g => resolveNightEvent(g)); setModal(null); };
+  const closeModal = () => { if (modal === 'event' && game.activeEvent === 'phone-whisper') { setNotice('Сначала реши, отвечать на звонок или нет.'); return; } if (modal === 'event') setGame(g => resolveNightEvent(g)); setModal(null); };
 
   useEffect(() => { localStorage.setItem(STORAGE_KEY, serializeGame(game)); }, [game]);
   useEffect(() => { if (game.activeEvent) setModal('event'); }, [game.activeEvent]);
