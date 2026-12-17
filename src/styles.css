@@ -11,3 +11,9 @@
 .lobby-scene:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#090a0b30,transparent 22%,transparent 78%,#090a0b44),linear-gradient(0deg,#07070655,transparent 35%);mix-blend-mode:multiply}
 @media(min-width:650px){.lobby-scene{height:420px}}
 @media(max-width:390px){.lobby-scene{height:315px}}
+
+.lobby-scene .rain-streaks{animation:rain-drift 5.5s linear infinite}
+.lobby-scene .lamp-aura{transform-origin:145px 358px;animation:lamp-breathe 4.8s ease-in-out infinite}
+@keyframes rain-drift{0%{transform:translateY(-8px);opacity:.2}50%{opacity:.48}100%{transform:translateY(12px);opacity:.22}}
+@keyframes lamp-breathe{0%,100%{opacity:.72}46%{opacity:1}52%{opacity:.58}58%{opacity:.9}}
+@media(prefers-reduced-motion:reduce){.lobby-scene .rain-streaks,.lobby-scene .lamp-aura{animation:none}}
