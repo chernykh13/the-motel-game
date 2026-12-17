@@ -90,7 +90,7 @@ function CameraRoom({ game, time, onAdvance, onNotice }: { game: GameState; time
 }
 
 
-function CorridorScene({ game, onRoom, onNotice }: { game: GameState; onRoom: (id: string, status: string) => void; onNotice: (message: string) => void }) {
+function CorridorScene({ game, onRoom, onNotice, onEnter }: { game: GameState; onRoom: (id: string, status: string) => void; onNotice: (message: string) => void; onEnter: (id: string) => void }) {
   const [selected, setSelected] = useState('04');
   const status = game.rooms[selected];
   const inspectRoom = () => {
@@ -122,7 +122,7 @@ function CorridorScene({ game, onRoom, onNotice }: { game: GameState; onRoom: (i
       <p>{status==='free'?'Номер готов к заселению. Ключ висит на стойке.':status==='occupied'?'Постоялец ещё не покидал номер. В коридоре никого не видно.':'Номер закрыт для новых гостей, пока ты не наведёшь порядок.'}</p>
       <div className="corridor-actions">
         <button className="secondary-action" onClick={inspectRoom}><DoorOpen size={15}/> Осмотреть дверь</button>
-        {status==='dirty' ? <button className="primary" onClick={()=>onRoom(selected,status)}> <BedDouble size={15}/> Убрать номер</button> : <button className="primary" onClick={()=>onNotice(status==='occupied'?'Не стоит беспокоить гостя без причины.':'Номер '+selected+' готов к заселению.')}>{status==='occupied'?'Прислушаться':'Проверить номер'}</button>}
+        {status==='dirty' ? <button className="primary" onClick={()=>onRoom(selected,status)}> <BedDouble size={15}/> Убрать номер</button> : status==='occupied' ? <button className="primary" onClick={()=>onNotice('Ты прислушиваешься к двери номера '+selected+'. Внутри тихо, затем раздаётся короткий скрип кровати. Не стоит беспокоить гостя.')}>Прислушаться</button> : <button className="primary" onClick={()=>onEnter(selected)}><DoorOpen size={15}/> Войти в номер</button>}
       </div>
     </div>
     <div className="corridor-legend"><span><i className="free-dot"/> Свободен</span><span><i className="busy-dot"/> Занят</span><span><i className="dirty-dot"/> Нужна уборка</span></div>
@@ -130,9 +130,53 @@ function CorridorScene({ game, onRoom, onNotice }: { game: GameState; onRoom: (i
   </section>;
 }
 
+
+function GuestRoomScene({ game, roomId, onBack, onClean, onNotice }: { game: GameState; roomId: string; onBack: () => void; onClean: () => void; onNotice: (message: string) => void }) {
+  const status = game.rooms[roomId];
+  const [inspected, setInspected] = useState<string[]>([]);
+  const lateNight = game.night && game.nightMinute >= 26 * 60;
+  const anomaly = lateNight && roomId === '04' && game.flags.includes('parking-figure');
+  const objects = [
+    { id:'bed', label:'Кровать', detail: status === 'occupied' ? 'Покрывало смято. Гость, похоже, не спит.' : status === 'dirty' ? 'Простыни сбиты, на краю матраса темнеет влажное пятно.' : 'Постель аккуратно застелена. На подушке осталась едва заметная вмятина.' },
+    { id:'phone', label:'Телефон', detail: 'Старый телефонный аппарат. Провод уходит в стену; на корпусе нет номера службы приёма.' },
+    { id:'closet', label:'Шкаф', detail: status === 'occupied' ? 'За дверцей виднеется одежда постояльца. Ты не станешь трогать чужие вещи.' : 'Пустой шкаф пахнет древесиной и средством от моли.' },
+    { id:'window', label:'Окно', detail: anomaly ? 'В стекле отражается силуэт у двери. Ты оборачиваешься — комната пуста.' : 'За окном парковка и мокрая трасса. В стекле отражается только тусклая лампа.' },
+    { id:'bath', label:'Ванная', detail: status === 'dirty' ? 'Кран капает. На плитке тянется грязный след к сливу.' : 'В ванной холодно. Зеркало запотело по краям, хотя вода выключена.' },
+    { id:'table', label:'Тумбочка', detail: 'На тумбочке лежит рекламная карточка мотеля. На обороте карандашом выведено: «Не отвечай, если позвонят изнутри».' }
+  ];
+  const inspectObject = (item: typeof objects[number]) => {
+    setInspected(prev => prev.includes(item.id) ? prev : [...prev, item.id]);
+    onNotice(item.detail);
+  };
+  return <section className="guest-room">
+    <div className="guest-room-top"><button className="secondary-action" onClick={onBack}><DoorOpen size={15}/> В коридор</button><span>ROOM {roomId} · {game.night ? 'NIGHT' : 'EVENING'}</span></div>
+    <div className={'room-interior '+status+(anomaly?' room-anomaly':'')} role="img" aria-label="Интерьер гостевого номера мотеля">
+      <div className="room-ceiling"/><div className="room-wall"/>
+      <div className="room-window"><i/><b>{anomaly?'?':'ROUTE 9'}</b></div>
+      <div className="room-curtain left"/><div className="room-curtain right"/>
+      <div className="room-picture"><span>THE</span><b>MOTEL</b></div>
+      <div className="room-bed"><div className="room-headboard"/><div className="room-pillow"/><div className="room-blanket"/></div>
+      <div className="room-nightstand"><i/><b/></div>
+      <div className="room-lamp"><i/></div>
+      <div className="room-closet"><i/><b/></div>
+      <div className="room-bathdoor"><span>BATH</span></div>
+      {status==='dirty' && <div className="room-stain"/>}
+      {status==='occupied' && <div className="room-suitcase"/>}
+      {anomaly && <div className="room-reflection"/>}
+      <div className="room-vignette"/>
+    </div>
+    <div className="room-inspection-heading"><div><small>GUEST ROOM</small><b>НОМЕР {roomId}</b></div><span className={'room-state '+status}>{status==='free'?'ПОДГОТОВЛЕН':status==='occupied'?'ЗАНЯТ':'НЕ УБРАН'}</span></div>
+    <p className="room-description">{status==='occupied'?'Гость находится внутри. Можно осмотреть только то, что видно с порога.':status==='dirty'?'После выезда остались следы пребывания. Номер закрыт для новых постояльцев.':'Номер пуст. Всё выглядит привычно, но тишина здесь кажется неестественной.'}</p>
+    <div className="room-object-grid">{objects.map(item=><button key={item.id} className={inspected.includes(item.id)?'inspected':''} onClick={()=>inspectObject(item)}><span>{item.label}</span><small>{inspected.includes(item.id)?'ОСМОТРЕНО':'ОСМОТРЕТЬ'}</small></button>)}</div>
+    <div className="room-bottom-actions">{status==='dirty' ? <button className="primary" onClick={onClean}><BedDouble size={15}/> Убрать номер</button> : <button className="secondary-action" onClick={()=>onNotice(status==='occupied'?'Ты не станешь входить без разрешения. За дверью слышно спокойное дыхание.':'Ты ещё раз осматриваешь комнату. Ничего не изменилось.')}>{status==='occupied'?'Постучать':'Осмотреть комнату'}</button>}</div>
+    <p className="corridor-note">Некоторые детали выглядят иначе, если задержать на них взгляд.</p>
+  </section>;
+}
+
 export default function App() {
   const [game, setGame] = useState<GameState>(() => loadGame(localStorage.getItem(STORAGE_KEY), localStorage.getItem('the-motel-save-v03')));
   const [screen, setScreen] = useState('desk');
+  const [selectedRoom, setSelectedRoom] = useState('04');
   const [modal, setModal] = useState<'guest'|'phone'|'event'|null>(null);
   const [notice, setNotice] = useState('');
   const time = game.night ? formatNightTime(game.nightMinute) : '18:40';
@@ -200,6 +244,7 @@ export default function App() {
       setNotice('Номер ' + id + ': ' + (status === 'free' ? 'свободен' : 'гость внутри'));
     }
   };
+  const enterRoom = (id: string) => { setSelectedRoom(id); setScreen('guest-room'); setNotice(''); };
   const nav = [
     { id:'desk', label:'Ресепшен', Icon:ClipboardList }, { id:'rooms', label:'Номера', Icon:BedDouble },
     { id:'cameras', label:'Камеры', Icon:Camera }, { id:'phone', label:'Телефон', Icon:Phone },
@@ -208,13 +253,14 @@ export default function App() {
 
   return <main className="shell">
     <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></header>
-    <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{nav.find(n => n.id === screen)?.label}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
+    <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{screen === 'guest-room' ? 'Номер ' + selectedRoom : nav.find(n => n.id === screen)?.label}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
       {screen === 'desk' && <><LobbyScene time={time} night={game.night} onNotice={setNotice}/><div className="actions">
         <button onClick={() => game.guest ? setModal('guest') : setNotice('Пока никто не подошёл к стойке.')}><ClipboardList/><span><b>{game.guest ? 'Гость: ' + game.guest.name : 'К стойке никто не подошёл'}</b><small>{game.guest ? 'Начать регистрацию' : 'На сегодня все гости обработаны'}</small></span></button>
         <button onClick={() => { setScreen('phone'); setModal('phone'); }}><Phone/><span><b>Старый телефон</b><small>Линия иногда шипит</small></span></button>
         <button onClick={() => setScreen('journal')}><BookOpen/><span><b>Книга регистрации</b><small>Последние записи и события</small></span></button>
       </div></>}
-      {screen === 'rooms' && <CorridorScene game={game} onRoom={handleRoom} onNotice={setNotice}/>}
+      {screen === 'rooms' && <CorridorScene game={game} onRoom={handleRoom} onNotice={setNotice} onEnter={enterRoom}/>}
+      {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onBack={()=>setScreen('rooms')} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice}/>}
       {screen === 'cameras' && <CameraRoom game={game} time={time} onAdvance={triggerEvent} onNotice={setNotice}/>}
       {screen === 'phone' && <div className="panel"><Phone size={42}/><div><small>ЛИНИЯ 01</small><h2>Настольный телефон</h2><p>Иногда он звонит без предупреждения. Иногда на другом конце никто не отвечает.</p><button className="primary" onClick={() => setModal('phone')}>Снять трубку</button></div></div>}
       {screen === 'journal' && <div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div>}
