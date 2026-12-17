@@ -1,6 +1,7 @@
 export type RoomState = 'free' | 'occupied' | 'dirty';
 export type Guest = { id: string; name: string; room: string; detail: string; document: string; suspicious: boolean; price: number; line: string };
 export type Entry = { time: string; text: string; kind: 'normal' | 'warning' | 'good' };
+export type Evidence = { id: string; title: string; detail: string; location: string };
 export type GameState = {
   day: number;
   night: boolean;
@@ -16,6 +17,7 @@ export type GameState = {
   resolvedEvents: string[];
   journal: Entry[];
   flags: string[];
+  evidence: Evidence[];
 };
 
 export const guests: Guest[] = [
@@ -39,7 +41,7 @@ export function createInitialState(): GameState {
     guestIndex: 0, guest: guestForShift(1, 0), inspected: false, docs: false, eventSeen: false,
     nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
     journal: [{ time:'18:40', text:'Вы открыли мотель и приняли ключи от стойки. В книге остались записи прежнего владельца.', kind:'normal' }],
-    flags: []
+    flags: [], evidence: []
   };
 }
 
@@ -54,6 +56,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
       rooms: { ...fallback.rooms, ...(parsed.rooms ?? {}) },
       journal: Array.isArray(parsed.journal) ? parsed.journal.slice(0, 40) : fallback.journal,
       flags: Array.isArray(parsed.flags) ? parsed.flags : [],
+      evidence: Array.isArray(parsed.evidence) ? parsed.evidence.filter((item): item is Evidence => !!item && typeof item.id === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && typeof item.location === 'string') : [],
       nightMinute: Number.isFinite(parsed.nightMinute) ? Math.min(29 * 60 + 59, Math.max(22 * 60, Number(parsed.nightMinute))) : 22 * 60,
       activeEvent: typeof parsed.activeEvent === 'string' ? parsed.activeEvent : null,
       resolvedEvents: Array.isArray(parsed.resolvedEvents) ? parsed.resolvedEvents : []
@@ -69,6 +72,11 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
   } catch {
     return fallback;
   }
+}
+
+export function discoverEvidence(state: GameState, evidence: Evidence): GameState {
+  if (state.evidence.some(item => item.id === evidence.id)) return state;
+  return { ...state, evidence: [evidence, ...state.evidence] };
 }
 
 export function serializeGame(state: GameState): string {

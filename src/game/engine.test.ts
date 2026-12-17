@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, loadGame,
+  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, loadGame,
   resolveGuest, resolveNightEvent, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -55,6 +55,15 @@ describe('THE MOTEL game loop', () => {
     expect(result.state.nightMinute).toBe(23 * 60 + 17);
     expect(result.state.activeEvent).toBe('phone-whisper');
     expect(result.event?.id).toBe('phone-whisper');
+  });
+
+  it('stores discovered clues once and keeps them in saved games', () => {
+    const clue = { id:'room-card-warning', title:'Записка', detail:'Не отвечай, если позвонят изнутри.', location:'Номер 04 · тумбочка' };
+    let state = discoverEvidence(createInitialState(), clue);
+    state = discoverEvidence(state, clue);
+    expect(state.evidence).toHaveLength(1);
+    const restored = loadGame(JSON.stringify(state));
+    expect(restored.evidence[0].id).toBe('room-card-warning');
   });
 
   it('does not repeat the same night incident', () => {
