@@ -80,6 +80,30 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
   }
 }
 
+export function inspectCamera(state: GameState, cameraId: string): GameState {
+  const valid = ['parking', 'hall', 'laundry', 'stairs'];
+  if (!valid.includes(cameraId)) return state;
+  const flag = 'camera-viewed-' + cameraId;
+  if (state.flags.includes(flag)) return state;
+  return { ...state, flags: [...state.flags, flag] };
+}
+
+export function recordCameraFigure(state: GameState): GameState {
+  if (!state.night || !state.flags.includes('parking-figure') || !state.flags.includes('camera-viewed-parking') || state.flags.includes('camera-recorded-figure')) return state;
+  const evidence: Evidence = {
+    id: 'camera-parking-figure',
+    title: 'Фигура на записи камеры',
+    detail: 'На записи парковки стоит неподвижный человек. В журнале наблюдения нет соответствующего события, а на следующем кадре место уже пусто.',
+    location: 'Комната наблюдения · камера 01'
+  };
+  return {
+    ...state,
+    flags: [...state.flags, 'camera-recorded-figure'],
+    evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
+    journal: [{ time: formatNightTime(state.nightMinute), text: 'Сохранена запись с камеры 01: фигура на парковке.', kind: 'warning' }, ...state.journal].slice(0, 40)
+  };
+}
+
 export function discoverEvidence(state: GameState, evidence: Evidence): GameState {
   if (state.evidence.some(item => item.id === evidence.id)) return state;
   return { ...state, evidence: [evidence, ...state.evidence] };
