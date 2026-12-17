@@ -131,6 +131,44 @@ function CorridorScene({ game, onRoom, onNotice, onEnter }: { game: GameState; o
 }
 
 
+
+
+function ParkingScene({ game, onNotice }: { game: GameState; onNotice: (message: string) => void }) {
+  const [checked, setChecked] = useState<string[]>([]);
+  const isNight = game.night;
+  const figure = isNight && game.flags.includes('parking-figure');
+  const spots = [
+    {id:'car',label:'Машина у въезда', detail:'Старый седан стоит у самого края парковки. Двигатель холодный, но на лобовом стекле нет ни капли дождя — будто кто-то только что вытер его изнутри.'},
+    {id:'sign',label:'Вывеска мотеля',detail:'Неоновая буква «M» мигает через раз. На секунду кажется, что вывеска складывается в другое слово, но свет снова выравнивается.'},
+    {id:'road',label:'Трасса 9',detail:'Мокрая дорога уходит в темноту. Машин не видно. Шум дождя иногда напоминает далёкий работающий мотор.'},
+    {id:'booth',label:'Служебный щиток',detail:'Металлическая дверца заперта. Внутри щёлкает реле, хотя наружный свет работает без перебоев.'},
+    {id:'drain',label:'Водосток',detail:'У решётки лежит свежая сигарета. Бумага ещё сухая, хотя вокруг всё залито дождём.'},
+    {id:'figure',label:'Тёмный силуэт',detail:figure?'Между двумя фонарями стоит человек. Ты моргаешь — и видишь только пустое место. На мокром асфальте нет следов.':'Между фонарями никого нет. Только тень от дорожного знака вытянулась слишком далеко.'}
+  ];
+  const inspect = (item: typeof spots[number]) => { setChecked(p=>p.includes(item.id)?p:[...p,item.id]); onNotice(item.detail); };
+  return <section className="parking-scene-wrap">
+    <div className="parking-heading"><div><small>OUTSIDE · ROUTE 9</small><h2>Парковка мотеля</h2></div><span>{isNight?'НОЧЬ · ДОЖДЬ':'ВЕЧЕР · ДОЖДЬ'}</span></div>
+    <div className={'parking-art '+(isNight?'night':'day')+(figure?' figure-seen':'')}>
+      <div className="parking-sky"/><div className="parking-horizon"/>
+      <div className="parking-motel"><div className="parking-roof"/><div className="parking-windows"><i/><i/><i/><i/></div><b>THE MOTEL</b><small>VACANCY</small></div>
+      <div className="parking-sign"><b>M</b><span>VACANCY</span></div>
+      <div className="parking-lamp lamp-one"><i/></div><div className="parking-lamp lamp-two"><i/></div>
+      <div className="parking-pavement"/>
+      <div className="parking-car"><i/><b/><span/></div>
+      <div className="parking-road"/>
+      <div className="parking-drain"/>
+      <div className="parking-figure-shadow"/>
+      <div className="parking-rain"/>
+      <div className="parking-grain"/>
+    </div>
+    <div className="parking-caption"><span><i/> КАМЕРА 01 · НАРУЖНОЕ НАБЛЮДЕНИЕ</span><span>{isNight?'IR / 03:17':'NATURAL LIGHT'}</span></div>
+    <p className="parking-intro">Парковка соединяет мотель с трассой. Отсюда хорошо виден въезд, но за пределами света фонарей начинается непроглядная темнота.</p>
+    <div className="parking-inspect-title">ОСМОТРЕТЬ МЕСТО</div>
+    <div className="parking-inspect-grid">{spots.map(item=><button key={item.id} className={checked.includes(item.id)?'checked':''} onClick={()=>inspect(item)}><span>{item.label}</span><small>{checked.includes(item.id)?'ПРОВЕРЕНО':'ОСМОТРЕТЬ'}</small></button>)}</div>
+    <div className="parking-footnote">Дверь обратно в мотель не заперта. Если снаружи станет не по себе, лучше вернуться внутрь.</div>
+  </section>;
+}
+
 function GuestRoomScene({ game, roomId, onBack, onClean, onNotice }: { game: GameState; roomId: string; onBack: () => void; onClean: () => void; onNotice: (message: string) => void }) {
   const status = game.rooms[roomId];
   const [inspected, setInspected] = useState<string[]>([]);
@@ -261,10 +299,11 @@ export default function App() {
       </div></>}
       {screen === 'rooms' && <CorridorScene game={game} onRoom={handleRoom} onNotice={setNotice} onEnter={enterRoom}/>}
       {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onBack={()=>setScreen('rooms')} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice}/>}
+      {screen === 'parking' && <ParkingScene game={game} onNotice={setNotice}/>}
       {screen === 'cameras' && <CameraRoom game={game} time={time} onAdvance={triggerEvent} onNotice={setNotice}/>}
       {screen === 'phone' && <div className="panel"><Phone size={42}/><div><small>ЛИНИЯ 01</small><h2>Настольный телефон</h2><p>Иногда он звонит без предупреждения. Иногда на другом конце никто не отвечает.</p><button className="primary" onClick={() => setModal('phone')}>Снять трубку</button></div></div>}
       {screen === 'journal' && <div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div>}
-      {screen === 'plan' && <div className="plan">{['РЕСЕПШЕН|Стойка, книга, телефон','ГОСТЕВЫЕ НОМЕРА|Коридор и восемь комнат','ПРАЧЕЧНАЯ|Служебное помещение','КОМНАТА НАБЛЮДЕНИЯ|Мониторы камер','КОМНАТА ВЛАДЕЛЬЦА|Личные вещи прежнего хозяина','ПАРКОВКА|Въезд с трассы 9'].map((v, i) => <div key={v}><b>0{i+1}</b><strong>{v.split('|')[0]}</strong><small>{v.split('|')[1]}</small></div>)}</div>}
+      {screen === 'plan' && <div className="plan">{['РЕСЕПШЕН|Стойка, книга, телефон','ГОСТЕВЫЕ НОМЕРА|Коридор и восемь комнат','ПРАЧЕЧНАЯ|Служебное помещение','КОМНАТА НАБЛЮДЕНИЯ|Мониторы камер','КОМНАТА ВЛАДЕЛЬЦА|Личные вещи прежнего хозяина','ПАРКОВКА|Въезд с трассы 9'].map((v, i) => <button key={v} className="plan-place" onClick={()=>{if(i===0)setScreen('desk');else if(i===1)setScreen('rooms');else if(i===3)setScreen('cameras');else if(i===5)setScreen('parking');else setNotice('Эта локация появится в следующем этапе разработки.')}}><b>0{i+1}</b><strong>{v.split('|')[0]}</strong><small>{v.split('|')[1]}</small></button>)}</div>}
       <div className="shift"><div><b>{game.night ? 'НОЧНАЯ СМЕНА' : 'ВЕЧЕРНЯЯ СМЕНА'}</b><small>{game.night ? 'До рассвета' : 'До закрытия мотеля'}</small></div><button className="primary" disabled={game.night && (game.nightMinute < 29 * 60 + 59 || !!game.activeEvent)} onClick={nextShift}>{game.night ? <Sun size={16}/> : <Moon size={16}/>} {game.night ? (game.nightMinute < 29 * 60 + 59 ? 'Дождаться рассвета' : 'Закончить смену') : 'Закончить день'}</button></div>
     </section>
     <nav className="bottom">{nav.map(({id,label,Icon}) => <button key={id} className={screen === id ? 'active' : ''} onClick={() => { setScreen(id); setModal(null); }}><Icon size={19}/><small>{label}</small></button>)}</nav>
