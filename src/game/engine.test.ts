@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, loadGame, takeInventoryItem, useInventoryItem,
+  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, guestGreeting, loadGame, takeInventoryItem, useInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -29,6 +29,16 @@ describe('THE MOTEL game loop', () => {
     state = resolveGuest(verifyGuestDocuments(state), 'accept').state;
     expect(state.flags).toContain('refused-stranger');
     expect(state.money).toBe(126);
+  });
+
+  it('remembers guest visits and changes their greeting after a previous refusal', () => {
+    const first = createInitialState().guest!;
+    let state = resolveGuest(createInitialState(), 'refuse').state;
+    expect(state.guestMemory[first.id].visits).toBe(1);
+    expect(state.guestMemory[first.id].lastOutcome).toBe('refused');
+    const returning = { ...state, day: 2, guest: first };
+    expect(guestGreeting(returning, first)).toMatch(/прошлый раз вы отказали/i);
+    expect(loadGame(JSON.stringify(returning)).guestMemory[first.id].visits).toBe(1);
   });
 
   it('checks out occupied rooms at dawn and allows cleaning them', () => {

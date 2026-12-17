@@ -3,6 +3,7 @@ export type Guest = { id: string; name: string; room: string; detail: string; do
 export type Entry = { time: string; text: string; kind: 'normal' | 'warning' | 'good' };
 export type Evidence = { id: string; title: string; detail: string; location: string };
 export type InventoryItem = { id: string; title: string; detail: string; source: string; usedAt: string | null };
+export type GuestMemory = { visits: number; lastOutcome: 'accepted' | 'refused'; lastDay: number; trust: number; wasInspected: boolean; documentsChecked: boolean };
 export type GameState = {
   day: number;
   night: boolean;
@@ -20,6 +21,7 @@ export type GameState = {
   flags: string[];
   evidence: Evidence[];
   inventory: InventoryItem[];
+  guestMemory: Record<string, GuestMemory>;
 };
 
 export const guests: Guest[] = [
@@ -43,7 +45,7 @@ export function createInitialState(): GameState {
     guestIndex: 0, guest: guestForShift(1, 0), inspected: false, docs: false, eventSeen: false,
     nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
     journal: [{ time:'18:40', text:'Вы открыли мотель и приняли ключи от стойки. В книге остались записи прежнего владельца.', kind:'normal' }],
-    flags: [], evidence: [], inventory: []
+    flags: [], evidence: [], inventory: [], guestMemory: {}
   };
 }
 
@@ -60,6 +62,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
       flags: Array.isArray(parsed.flags) ? parsed.flags : [],
       evidence: Array.isArray(parsed.evidence) ? parsed.evidence.filter((item): item is Evidence => !!item && typeof item.id === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && typeof item.location === 'string') : [],
       inventory: Array.isArray(parsed.inventory) ? parsed.inventory.filter((item): item is InventoryItem => !!item && typeof item.id === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && typeof item.source === 'string').map(item => ({ ...item, usedAt: typeof item.usedAt === 'string' ? item.usedAt : null })) : [],
+      guestMemory: parsed.guestMemory && typeof parsed.guestMemory === 'object' ? parsed.guestMemory as Record<string, GuestMemory> : {},
       nightMinute: Number.isFinite(parsed.nightMinute) ? Math.min(29 * 60 + 59, Math.max(22 * 60, Number(parsed.nightMinute))) : 22 * 60,
       activeEvent: typeof parsed.activeEvent === 'string' ? parsed.activeEvent : null,
       resolvedEvents: Array.isArray(parsed.resolvedEvents) ? parsed.resolvedEvents : []
@@ -129,9 +132,18 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
     docs: false,
     rooms: decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms,
     money: decision === 'accept' ? state.money + guest.price : state.money,
-    flags: decision === 'refuse' && guest.suspicious ? [...state.flags, 'refused-stranger'] : state.flags
+    flags: decision === 'refuse' && guest.suspicious && !state.flags.includes('refused-stranger') ? [...state.flags, 'refused-stranger'] : state.flags,
+    guestMemory: { ...state.guestMemory, [guest.id]: { visits: (state.guestMemory[guest.id]?.visits ?? 0) + 1, lastOutcome: decision === 'accept' ? 'accepted' : 'refused', lastDay: state.day, trust: Math.max(-2, Math.min(2, (state.guestMemory[guest.id]?.trust ?? 0) + (decision === 'accept' ? (state.inspected ? 1 : 0) : -1))), wasInspected: state.inspected, documentsChecked: state.docs } }
   };
   return { state: next };
+}
+
+export function guestGreeting(state: GameState, guest: Guest): string {
+  const memory = state.guestMemory[guest.id];
+  if (!memory) return guest.line;
+  if (memory.lastOutcome === 'refused') return 'В прошлый раз вы отказали мне. Сегодня всё будет иначе?';
+  if (memory.wasInspected) return 'Вы снова будете меня проверять? В прошлый раз вы долго смотрели на мои документы.';
+  return 'Спасибо, что тогда не задавали лишних вопросов. Мне снова нужен номер.';
 }
 
 export function cleanRoom(state: GameState, roomId: string): GameState {
