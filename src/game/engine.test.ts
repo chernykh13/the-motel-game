@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, loadGame,
+  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, loadGame, takeInventoryItem, useInventoryItem,
   resolveGuest, resolveNightEvent, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -84,5 +84,24 @@ describe('THE MOTEL game loop', () => {
     let state = createInitialState();
     for (let i = 0; i < 50; i += 1) state = appendJournal(state, 'entry ' + i);
     expect(state.journal).toHaveLength(40);
+  });
+
+  it('keeps picked-up items unique and persistent across saves', () => {
+    const item = { id:'warning-card', title:'Карточка с предупреждением', detail:'Не отвечай на звонок изнутри.', source:'Номер 04 · тумбочка' };
+    let state = takeInventoryItem(createInitialState(), item);
+    state = takeInventoryItem(state, item);
+    expect(state.inventory).toHaveLength(1);
+    const restored = loadGame(JSON.stringify(state));
+    expect(restored.inventory[0].id).toBe('warning-card');
+    expect(restored.inventory[0].usedAt).toBeNull();
+  });
+
+  it('consumes an item once when it is applied to a world object', () => {
+    const item = { id:'dry-cigarette', title:'Сухая сигарета', detail:'Бумага не намокла.', source:'Парковка · водосток' };
+    const state = takeInventoryItem(createInitialState(), item);
+    const used = useInventoryItem(state, 'dry-cigarette', 'window', 'Окно номера 04');
+    expect(used.inventory[0].usedAt).toContain('Окно номера 04');
+    expect(used.flags).toContain('used-item-dry-cigarette-window');
+    expect(useInventoryItem(used, 'dry-cigarette', 'phone', 'Телефон')).toEqual(used);
   });
 });
