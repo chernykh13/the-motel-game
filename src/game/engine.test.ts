@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, loadGame, takeInventoryItem, useInventoryItem,
-  resolveGuest, resolveNightEvent, triggerParkingEvent, verifyGuestDocuments
+  resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
 describe('THE MOTEL game loop', () => {
