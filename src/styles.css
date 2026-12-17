@@ -161,3 +161,15 @@
 .phone-footnote{text-align:center;color:#806e51;font:7px 'DM Mono';letter-spacing:2px;margin:17px 0 0}
 .phone-event-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}.phone-event-actions button{min-height:43px;padding:8px;font-size:10px}
 @media(max-width:390px){.phone-room{padding:10px;min-height:430px}.phone-table{height:245px}.phone-base{transform:scale(.9) rotateX(8deg)}.phone-handset{transform:scale(.9) rotate(-7deg)}.phone-event-actions{grid-template-columns:1fr}}
+
+/* In-world interaction layer */
+.hotspot-guest{left:43%;top:43%;width:17%;height:28%;border-radius:42% 42% 12% 12%}
+.hotspot-phone{left:23%;top:71%;width:10%;height:10%;border-radius:8px}
+.hotspot-book{left:3%;top:58%;width:13%;height:15%}
+.lobby-guest{opacity:.42;filter:brightness(.7);transition:opacity .25s,filter .25s}
+.lobby-guest.waiting{opacity:1;filter:brightness(1);animation:guest-arrival 3.8s ease-in-out infinite}
+@keyframes guest-arrival{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.scene-caption{display:flex;align-items:center;gap:8px;padding:10px 3px 0;color:#9e9075;font:8px 'DM Mono';letter-spacing:1px;line-height:1.5}
+.live-dot{width:6px;height:6px;flex:none;border-radius:50%;background:#c17a5b;box-shadow:0 0 8px #c17a5b;animation:rec-pulse 1.5s infinite}
+.scene-hotspot:focus-visible{outline:2px solid #d5b77d;outline-offset:2px}
+@media(max-width:390px){.scene-caption{font-size:7px;letter-spacing:.65px}}

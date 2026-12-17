@@ -7,7 +7,7 @@ import {
 } from './game/engine';
 
 
-function LobbyScene({ time, night, onNotice }: { time: string; night: boolean; onNotice: (message: string) => void }) {
+function LobbyScene({ time, night, hasGuest, onNotice, onGuest, onPhone, onBook }: { time: string; night: boolean; hasGuest: boolean; onNotice: (message: string) => void; onGuest: () => void; onPhone: () => void; onBook: () => void }) {
   return <div className="lobby-scene">
     <svg viewBox="0 0 900 520" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid slice">
       <defs>
@@ -35,11 +35,27 @@ function LobbyScene({ time, night, onNotice }: { time: string; night: boolean; o
       <g transform="translate(754 287)"><rect width="83" height="68" fill="#31271e" stroke="#8b714d" strokeWidth="3"/><rect x="8" y="8" width="67" height="52" fill="#171916"/><circle cx="41" cy="34" r="3" fill="#c9aa70"/><text x="41" y="81" textAnchor="middle" fill="#a58c64" fontSize="9" fontFamily="monospace">ROOM KEYS</text></g>
       <g transform="translate(42 310)"><rect x="0" y="0" width="67" height="44" rx="3" fill="#29241c" stroke="#92764e" strokeWidth="2"/><path d="M12 9H55M12 17H48M12 25H52" stroke="#bba477" strokeWidth="2" opacity=".7"/><text x="33" y="57" textAnchor="middle" fill="#a58c64" fontSize="8" fontFamily="monospace">GUEST BOOK</text></g>
       <g transform="translate(770 24)"><rect width="94" height="38" rx="2" fill="#171714" stroke="#806a49"/><text x="47" y="24" textAnchor="middle" fill="#c4a878" fontSize="17" fontFamily="monospace">{time}</text></g>
+      <g className={hasGuest ? "lobby-guest waiting" : "lobby-guest"}>
+        <ellipse cx="451" cy="355" rx="53" ry="8" fill="#080807" opacity=".65"/>
+        <path d="M418 284Q420 258 451 255Q482 258 484 284L493 358H409Z" fill="#24231f" stroke="#6c5a43" strokeWidth="3"/>
+        <path d="M430 275Q451 292 472 275L480 354H422Z" fill="#39352c"/>
+        <path d="M435 258Q438 231 452 231Q468 232 470 258L463 275H440Z" fill="#b18c6b"/>
+        <path d="M437 250Q449 224 470 245L470 254Q451 247 438 260Z" fill="#2b2621"/>
+        <path d="M438 280L420 320M465 280L481 320" stroke="#aa8c68" strokeWidth="9" strokeLinecap="round"/>
+        <path d="M440 266Q451 271 464 266" stroke="#3b2b24" strokeWidth="2" fill="none"/>
+      </g>
+      <g transform="translate(218 386)">
+        <path d="M0 8Q0 0 9 0H63Q72 0 72 8V36H0Z" fill="#29251e" stroke="#9b7a4d" strokeWidth="2"/>
+        <path d="M8 9H64M8 16H64M8 23H64" stroke="#bca77e" strokeWidth="2" opacity=".75"/>
+        <path d="M24 0V-10H48V0" fill="#51402d" stroke="#9b7a4d" strokeWidth="2"/>
+      </g>
       <rect width="900" height="520" fill={night ? "#0a141a" : "#c28b4b"} opacity={night ? ".16" : ".05"}/><path d="M0 0H900V520H0Z" fill="none" stroke="#080806" strokeWidth="36" opacity=".38"/>
     </svg>
     <button className="scene-hotspot hotspot-window" aria-label="Осмотреть окно" onClick={() => onNotice(night ? 'За стеклом только дождь. На парковке никого не видно.' : 'Старая трасса 9 почти пуста. Дождь скрывает дальний поворот.')}/>
-    <button className="scene-hotspot hotspot-book" aria-label="Осмотреть книгу регистрации" onClick={() => onNotice('Книга регистрации лежит раскрытой. Последняя запись сделана прежним владельцем.')}/>
+    <button className="scene-hotspot hotspot-book" aria-label="Открыть книгу регистрации" onClick={onBook}/>
     <button className="scene-hotspot hotspot-keys" aria-label="Осмотреть ключи" onClick={() => onNotice('На крючках висят ключи от свободных номеров. Один крючок пуст.')}/>
+    <button className="scene-hotspot hotspot-guest" aria-label="Поговорить с гостем" onClick={onGuest}/>
+    <button className="scene-hotspot hotspot-phone" aria-label="Взять телефон" onClick={onPhone}/>
   </div>;
 }
 
@@ -292,11 +308,7 @@ export default function App() {
   return <main className="shell">
     <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></header>
     <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{screen === 'guest-room' ? 'Номер ' + selectedRoom : nav.find(n => n.id === screen)?.label}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
-      {screen === 'desk' && <><LobbyScene time={time} night={game.night} onNotice={setNotice}/><div className="actions">
-        <button onClick={() => game.guest ? setModal('guest') : setNotice('Пока никто не подошёл к стойке.')}><ClipboardList/><span><b>{game.guest ? 'Гость: ' + game.guest.name : 'К стойке никто не подошёл'}</b><small>{game.guest ? 'Начать регистрацию' : 'На сегодня все гости обработаны'}</small></span></button>
-        <button onClick={() => { setScreen('phone'); setModal(null); }}><Phone/><span><b>Старый телефон</b><small>Линия иногда шипит</small></span></button>
-        <button onClick={() => setScreen('journal')}><BookOpen/><span><b>Книга регистрации</b><small>Последние записи и события</small></span></button>
-      </div></>}
+      {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div></>}
       {screen === 'rooms' && <CorridorScene game={game} onRoom={handleRoom} onNotice={setNotice} onEnter={enterRoom}/>}
       {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onBack={()=>setScreen('rooms')} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice}/>}
       {screen === 'parking' && <ParkingScene game={game} onNotice={setNotice}/>}
