@@ -129,4 +129,24 @@ describe('THE MOTEL game loop', () => {
     expect(used.flags).toContain('used-item-dry-cigarette-window');
     expect(useInventoryItem(used, 'dry-cigarette', 'phone', 'Телефон')).toEqual(used);
   });
+
+  it('persists camera inspections and only records the parking figure after it has been observed', () => {
+    let state = advanceShift(createInitialState());
+    state = { ...state, flags: [...state.flags, 'parking-figure'] };
+    expect(recordCameraFigure(state)).toEqual(state);
+    state = inspectCamera(state, 'parking');
+    expect(loadGame(JSON.stringify(state)).flags).toContain('camera-viewed-parking');
+    state = recordCameraFigure(state);
+    expect(state.flags).toContain('camera-recorded-figure');
+    expect(state.evidence[0].id).toBe('camera-parking-figure');
+    expect(recordCameraFigure(state)).toEqual(state);
+  });
+
+  it('does not create camera clues during daytime or from unrelated cameras', () => {
+    let state = inspectCamera(createInitialState(), 'hall');
+    state = { ...state, flags: [...state.flags, 'parking-figure'] };
+    expect(recordCameraFigure(state).evidence).toHaveLength(0);
+    const night = { ...advanceShift(createInitialState()), flags: ['parking-figure', 'camera-viewed-hall'] };
+    expect(recordCameraFigure(night).evidence).toHaveLength(0);
+  });
 });
