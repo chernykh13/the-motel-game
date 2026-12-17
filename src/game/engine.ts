@@ -76,7 +76,7 @@ export function serializeGame(state: GameState): string {
 }
 
 export function appendJournal(state: GameState, text: string, kind: Entry['kind'] = 'normal'): GameState {
-  const entry: Entry = { time: state.night ? '02:17' : '18:40', text, kind };
+  const entry: Entry = { time: state.night ? formatNightTime(state.nightMinute) : '18:40', text, kind };
   return { ...state, journal: [entry, ...state.journal].slice(0, 40) };
 }
 
