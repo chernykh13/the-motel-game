@@ -11,6 +11,9 @@ export type GameState = {
   inspected: boolean;
   docs: boolean;
   eventSeen: boolean;
+  nightMinute: number;
+  activeEvent: string | null;
+  resolvedEvents: string[];
   journal: Entry[];
   flags: string[];
 };
@@ -34,6 +37,7 @@ export function createInitialState(): GameState {
     day: 1, night: false, money: 126,
     rooms: { '01':'free','02':'free','03':'dirty','04':'free','05':'free','06':'free','07':'free','08':'free' },
     guestIndex: 0, guest: guestForShift(1, 0), inspected: false, docs: false, eventSeen: false,
+    nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
     journal: [{ time:'18:40', text:'Вы открыли мотель и приняли ключи от стойки. В книге остались записи прежнего владельца.', kind:'normal' }],
     flags: []
   };
@@ -49,7 +53,10 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
       ...parsed,
       rooms: { ...fallback.rooms, ...(parsed.rooms ?? {}) },
       journal: Array.isArray(parsed.journal) ? parsed.journal.slice(0, 40) : fallback.journal,
-      flags: Array.isArray(parsed.flags) ? parsed.flags : []
+      flags: Array.isArray(parsed.flags) ? parsed.flags : [],
+      nightMinute: Number.isFinite(parsed.nightMinute) ? Math.min(29 * 60 + 59, Math.max(22 * 60, Number(parsed.nightMinute))) : 22 * 60,
+      activeEvent: typeof parsed.activeEvent === 'string' ? parsed.activeEvent : null,
+      resolvedEvents: Array.isArray(parsed.resolvedEvents) ? parsed.resolvedEvents : []
     };
     if (!Number.isFinite(merged.day) || merged.day < 1) merged.day = 1;
     if (!Number.isFinite(merged.guestIndex) || merged.guestIndex < 0) merged.guestIndex = 0;
@@ -109,16 +116,53 @@ export function cleanRoom(state: GameState, roomId: string): GameState {
 }
 
 export function advanceShift(state: GameState): GameState {
-  if (!state.night) return { ...state, night: true, eventSeen: false };
+  if (!state.night) return { ...state, night: true, eventSeen: false, nightMinute: 22 * 60, activeEvent: null };
   const rooms = Object.fromEntries(Object.entries(state.rooms).map(([id, status]) => [id, status === 'occupied' ? 'dirty' : status])) as Record<string, RoomState>;
   const day = state.day + 1;
   return {
-    ...state, rooms, day, night: false, guestIndex: 0,
+    ...state, rooms, day, night: false, guestIndex: 0, nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
     guest: guestForShift(day, 0), inspected: false, docs: false, eventSeen: false
   };
 }
 
+export type NightEvent = {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  kind: Entry['kind'];
+};
+
+const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
+  { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+  { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
+  { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') }
+];
+
+export function formatNightTime(minute: number): string {
+  const normalized = ((minute % 1440) + 1440) % 1440;
+  return String(Math.floor(normalized / 60)).padStart(2, '0') + ':' + String(normalized % 60).padStart(2, '0');
+}
+
+export function advanceNightTime(state: GameState, minutes = 20): { state: GameState; event: NightEvent | null } {
+  if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
+  const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
+  const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
+  if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
+  const nextState: GameState = {
+    ...state, nightMinute: due.minute, activeEvent: due.event.id, eventSeen: true,
+    flags: due.event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : state.flags,
+    journal: [{ time: due.event.time, text: due.event.description, kind: due.event.kind }, ...state.journal].slice(0, 40)
+  };
+  return { state: nextState, event: due.event };
+}
+
+export function resolveNightEvent(state: GameState): GameState {
+  if (!state.activeEvent) return state;
+  return { ...state, activeEvent: null, resolvedEvents: state.resolvedEvents.includes(state.activeEvent) ? state.resolvedEvents : [...state.resolvedEvents, state.activeEvent] };
+}
+
 export function triggerParkingEvent(state: GameState): GameState {
   if (!state.night || state.eventSeen) return state;
-  return { ...state, eventSeen: true, flags: state.flags.includes('parking-figure') ? state.flags : [...state.flags, 'parking-figure'] };
+  return advanceNightTime({ ...state, nightMinute: 25 * 60 + 20 }, 20).state;
 }

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { BedDouble, BookOpen, Camera, ClipboardList, DoorOpen, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X } from 'lucide-react';
 import {
-  STORAGE_KEY, advanceShift, appendJournal, cleanRoom, createInitialState, inspectGuest,
-  loadGame, resolveGuest, serializeGame, triggerParkingEvent, verifyGuestDocuments,
+  STORAGE_KEY, advanceShift, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest,
+  loadGame, resolveGuest, resolveNightEvent, serializeGame, verifyGuestDocuments,
   type Entry, type GameState
 } from './game/engine';
 
@@ -11,7 +11,7 @@ export default function App() {
   const [screen, setScreen] = useState('desk');
   const [modal, setModal] = useState<'guest'|'phone'|'event'|null>(null);
   const [notice, setNotice] = useState('');
-  const time = game.night ? '02:17' : '18:40';
+  const time = game.night ? formatNightTime(game.nightMinute) : '18:40';
   const log = (text: string, kind: Entry['kind'] = 'normal') => setGame(g => appendJournal(g, text, kind));
 
   useEffect(() => { localStorage.setItem(STORAGE_KEY, serializeGame(game)); }, [game]);
@@ -59,10 +59,10 @@ export default function App() {
     }
   };
   const triggerEvent = () => {
-    if (game.eventSeen) return;
-    setGame(g => triggerParkingEvent(g));
-    log('На камере парковки появилась фигура. Когда вы посмотрели в окно, парковка была пуста.', 'warning');
-    setModal('event');
+    const result = advanceNightTime(game, 20);
+    setGame(result.state);
+    if (result.event) setModal('event');
+    else setNotice('На записи ничего необычного. Время: ' + formatNightTime(result.state.nightMinute) + '.');
   };
   const handleRoom = (id: string, status: string) => {
     if (status === 'dirty') {
@@ -88,7 +88,7 @@ export default function App() {
         <button onClick={() => setScreen('journal')}><BookOpen/><span><b>Книга регистрации</b><small>Последние записи и события</small></span></button>
       </div></>}
       {screen === 'rooms' && <div className="room-grid">{Object.entries(game.rooms).map(([id, state]) => <button className={'room ' + state} key={id} onClick={() => handleRoom(id, state)}><b>{id}</b><span>ROOM {id}<small>{state === 'free' ? 'Свободен' : state === 'occupied' ? 'Гость внутри' : 'Убрать номер'}</small></span></button>)}</div>}
-      {screen === 'cameras' && <><div className="feeds">{['PARKING','HALL','LAUNDRY','STAIRS'].map((name, i) => <div className="feed" key={name}><small>CAM 0{i+1} · {name}</small><span>{i === 0 && game.night && game.eventSeen ? '●' : '—'}</span><time>{time}:43</time></div>)}</div><button className="primary wide" disabled={!game.night || game.eventSeen} onClick={triggerEvent}><ShieldAlert size={16}/>{game.eventSeen ? 'Событие зафиксировано' : game.night ? 'Проверить странный сигнал' : 'Ночью камеры покажут больше'}</button></>}
+      {screen === 'cameras' && <><div className="feeds">{['PARKING','HALL','LAUNDRY','STAIRS'].map((name, i) => <div className="feed" key={name}><small>CAM 0{i+1} · {name}</small><span>{i === 0 && game.night && game.eventSeen ? '●' : '—'}</span><time>{time}:43</time></div>)}</div><button className="primary wide" disabled={!game.night || !!game.activeEvent || game.nightMinute >= 29 * 60 + 59} onClick={triggerEvent}><ShieldAlert size={16}/>{game.activeEvent ? 'Сначала разберись с событием' : game.night ? 'Проверить камеры · +20 минут' : 'Ночью камеры покажут больше'}</button></>}
       {screen === 'phone' && <div className="panel"><Phone size={42}/><div><small>ЛИНИЯ 01</small><h2>Настольный телефон</h2><p>Иногда он звонит без предупреждения. Иногда на другом конце никто не отвечает.</p><button className="primary" onClick={() => setModal('phone')}>Снять трубку</button></div></div>}
       {screen === 'journal' && <div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div>}
       {screen === 'plan' && <div className="plan">{['РЕСЕПШЕН|Стойка, книга, телефон','ГОСТЕВЫЕ НОМЕРА|Коридор и восемь комнат','ПРАЧЕЧНАЯ|Служебное помещение','КОМНАТА НАБЛЮДЕНИЯ|Мониторы камер','КОМНАТА ВЛАДЕЛЬЦА|Личные вещи прежнего хозяина','ПАРКОВКА|Въезд с трассы 9'].map((v, i) => <div key={v}><b>0{i+1}</b><strong>{v.split('|')[0]}</strong><small>{v.split('|')[1]}</small></div>)}</div>}
@@ -99,7 +99,7 @@ export default function App() {
     {modal && <div className="backdrop" onClick={() => setModal(null)}><div className="modal" onClick={e => e.stopPropagation()}><button className="close" onClick={() => setModal(null)}><X/></button>
       {modal === 'guest' && game.guest && <><small className="eyebrow">РЕГИСТРАЦИЯ · НОМЕР {game.guest.room}</small><h2>{game.guest.name}</h2><p>{game.guest.detail}</p><blockquote>«{game.guest.line}»</blockquote><div className="document"><FileText/><span><b>Документ</b><small>{game.docs ? game.guest.document : 'Документ ещё не проверен'}</small></span><button onClick={checkDocs}>Проверить</button></div>{game.inspected && <p className="note">Ты внимательно осмотрел гостя. Некоторые детали не сходятся.</p>}<div className="modal-actions"><button onClick={inspect}>Осмотреть</button><button onClick={refuse}>Отказать</button><button className="primary" onClick={accept}>Заселить</button></div></>}
       {modal === 'phone' && <><small className="eyebrow">ВХОДЯЩИЙ ЗВОНОК</small><h2>02:17</h2><blockquote>«Не открывайте дверь, когда увидите меня на парковке».</blockquote><p>На линии слышно дыхание. Затем женский голос произносит эти слова. Связь обрывается.</p><button className="primary wide" onClick={() => { log('Звонок в 02:17: женский голос предупредил не открывать дверь, если на парковке появится женщина.', 'warning'); setModal(null); }}>Записать в журнал</button></>}
-      {modal === 'event' && <><small className="eyebrow">КАМЕРА 01 · 02:17</small><h2>Кто-то на парковке</h2><div className="figure">NO SIGNAL</div><p>На записи стоит человек лицом к камере. Лица не разобрать. Когда ты выглядываешь в окно, там никого нет.</p><button className="primary wide" onClick={() => { setModal(null); setScreen('journal'); }}>Закрыть запись</button></>}
+      {modal === 'event' && <><small className="eyebrow">НОЧНОЕ СОБЫТИЕ · {time}</small><h2>{game.activeEvent === 'phone-whisper' ? 'Голос на линии' : game.activeEvent === 'room-knock' ? 'Стук из номера' : 'Кто-то на парковке'}</h2><div className="figure">{game.activeEvent === 'phone-whisper' ? 'INCOMING CALL' : game.activeEvent === 'room-knock' ? 'ROOM 04 · 3 KNOCKS' : 'CAM 01 · NO SIGNAL'}</div><p>{game.activeEvent === 'phone-whisper' ? 'Телефон звонит сам по себе. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».' : game.activeEvent === 'room-knock' ? 'Из занятого номера доносится три коротких удара. В книге регистрации никто не отмечал ночных посетителей.' : 'На записи стоит человек лицом к камере. Лица не разобрать. Когда ты выглядываешь в окно, там никого нет.'}</p><button className="primary wide" onClick={() => { setGame(g => resolveNightEvent(g)); setModal(null); setScreen('journal'); }}>Закрыть запись</button></>}
     </div></div>}
   </main>;
 }
