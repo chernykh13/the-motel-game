@@ -89,6 +89,47 @@ function CameraRoom({ game, time, onAdvance, onNotice }: { game: GameState; time
   </section>;
 }
 
+
+function CorridorScene({ game, onRoom, onNotice }: { game: GameState; onRoom: (id: string, status: string) => void; onNotice: (message: string) => void }) {
+  const [selected, setSelected] = useState('04');
+  const status = game.rooms[selected];
+  const inspectRoom = () => {
+    const details: Record<string,string> = {
+      free: 'За дверью тихо. Из-под порога тянет прохладой. Замок выглядит исправным.',
+      occupied: 'Ты прикладываешь ухо к двери. Слышно едва различимое движение, но шагов к двери нет.',
+      dirty: 'Номер не убран после предыдущего постояльца. На ковре остались мокрые следы, ведущие к окну.'
+    };
+    onNotice('Номер '+selected+'. '+details[status]);
+  };
+  return <section className="corridor-room">
+    <div className="corridor-scene" aria-label="Коридор гостевых номеров старого мотеля">
+      <div className="corridor-ceiling"/><div className="corridor-backwall"/>
+      <div className="corridor-perspective"/>
+      <div className="corridor-runner"/>
+      <div className="corridor-sconce left"/><div className="corridor-sconce right"/>
+      <div className="corridor-sign">ROOMS <span>01 — 08</span></div>
+      <div className="corridor-end"><span>EXIT</span></div>
+      <div className="corridor-doors">
+        {Object.entries(game.rooms).slice(0,4).map(([id,state])=><button key={id} className={'corridor-door '+state+(selected===id?' chosen':'')} onClick={()=>setSelected(id)}><span>{id}</span><i/><small>{state==='occupied'?'●':state==='dirty'?'!':'—'}</small></button>)}
+      </div>
+      <div className="corridor-doors far">
+        {Object.entries(game.rooms).slice(4).map(([id,state])=><button key={id} className={'corridor-door '+state+(selected===id?' chosen':'')} onClick={()=>setSelected(id)}><span>{id}</span><i/><small>{state==='occupied'?'●':state==='dirty'?'!':'—'}</small></button>)}
+      </div>
+      <div className="corridor-vignette"/>
+    </div>
+    <div className="corridor-title"><div><small>SELECTED ROOM</small><b>НОМЕР {selected}</b></div><span className={'room-state '+status}>{status==='free'?'СВОБОДЕН':status==='occupied'?'ГОСТЬ ВНУТРИ':'ТРЕБУЕТ УБОРКИ'}</span></div>
+    <div className="corridor-detail">
+      <p>{status==='free'?'Номер готов к заселению. Ключ висит на стойке.':status==='occupied'?'Постоялец ещё не покидал номер. В коридоре никого не видно.':'Номер закрыт для новых гостей, пока ты не наведёшь порядок.'}</p>
+      <div className="corridor-actions">
+        <button className="secondary-action" onClick={inspectRoom}><DoorOpen size={15}/> Осмотреть дверь</button>
+        {status==='dirty' ? <button className="primary" onClick={()=>onRoom(selected,status)}> <BedDouble size={15}/> Убрать номер</button> : <button className="primary" onClick={()=>onNotice(status==='occupied'?'Не стоит беспокоить гостя без причины.':'Номер '+selected+' готов к заселению.')}>{status==='occupied'?'Прислушаться':'Проверить номер'}</button>}
+      </div>
+    </div>
+    <div className="corridor-legend"><span><i className="free-dot"/> Свободен</span><span><i className="busy-dot"/> Занят</span><span><i className="dirty-dot"/> Нужна уборка</span></div>
+    <p className="corridor-note">Ночью коридор кажется длиннее. Иногда звук шагов приближается, хотя двери остаются закрытыми.</p>
+  </section>;
+}
+
 export default function App() {
   const [game, setGame] = useState<GameState>(() => loadGame(localStorage.getItem(STORAGE_KEY), localStorage.getItem('the-motel-save-v03')));
   const [screen, setScreen] = useState('desk');
@@ -173,7 +214,7 @@ export default function App() {
         <button onClick={() => { setScreen('phone'); setModal('phone'); }}><Phone/><span><b>Старый телефон</b><small>Линия иногда шипит</small></span></button>
         <button onClick={() => setScreen('journal')}><BookOpen/><span><b>Книга регистрации</b><small>Последние записи и события</small></span></button>
       </div></>}
-      {screen === 'rooms' && <div className="room-grid">{Object.entries(game.rooms).map(([id, state]) => <button className={'room ' + state} key={id} onClick={() => handleRoom(id, state)}><b>{id}</b><span>ROOM {id}<small>{state === 'free' ? 'Свободен' : state === 'occupied' ? 'Гость внутри' : 'Убрать номер'}</small></span></button>)}</div>}
+      {screen === 'rooms' && <CorridorScene game={game} onRoom={handleRoom} onNotice={setNotice}/>}
       {screen === 'cameras' && <CameraRoom game={game} time={time} onAdvance={triggerEvent} onNotice={setNotice}/>}
       {screen === 'phone' && <div className="panel"><Phone size={42}/><div><small>ЛИНИЯ 01</small><h2>Настольный телефон</h2><p>Иногда он звонит без предупреждения. Иногда на другом конце никто не отвечает.</p><button className="primary" onClick={() => setModal('phone')}>Снять трубку</button></div></div>}
       {screen === 'journal' && <div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div>}
