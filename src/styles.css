@@ -258,3 +258,17 @@
 .camera-record{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:10px;background:linear-gradient(120deg,#30251e,#211d18);border:1px solid #8a6747;box-shadow:inset 0 0 18px #b58b5420}
 .camera-record>div{display:flex;flex-direction:column;gap:4px;min-width:0}.camera-record b{font:8px 'DM Mono';letter-spacing:1px;color:#d4b17b}.camera-record small{font:7px 'DM Mono';color:#9e9078;letter-spacing:.5px}
 .camera-record button{flex:none;padding:9px 10px;background:#a17c4d;border:1px solid #c8a16b;color:#171510;font:8px 'DM Mono';letter-spacing:.5px}.camera-record button:disabled{opacity:.5;filter:saturate(.5)}
+
+
+/* Short-lived analog camera faults and frame anomalies. */
+.cctv-picture.signal-lost .cctv-scene{opacity:.08;filter:grayscale(1)}
+.cctv-picture.signal-lost .cctv-noise{opacity:.95;animation:signal-static .16s steps(2) infinite}
+.cctv-picture.signal-flicker .cctv-scene{animation:camera-flicker .22s steps(2) infinite}
+.signal-lost-label{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#0b0c0b9c;color:#d4d0c3;font:700 15px 'DM Mono';letter-spacing:3px;text-shadow:0 0 8px #fff8}
+.signal-lost-label small{font:8px 'DM Mono';letter-spacing:1.2px;color:#a49d8e}
+.signal-flicker-label{position:absolute;z-index:5;right:9px;bottom:26px;padding:4px 6px;background:#181713c9;color:#d2b37e;font:7px 'DM Mono';letter-spacing:1px}
+.hall-figure{position:absolute;z-index:3;left:48%;top:38%;width:18px;height:68px;opacity:.92;filter:blur(.6px);animation:camera-flicker .18s steps(2) 2}
+.hall-figure i{position:absolute;left:5px;top:0;width:10px;height:12px;border-radius:50%;background:#090a09}
+.hall-figure b{position:absolute;left:1px;top:10px;width:18px;height:56px;background:linear-gradient(90deg,#080908,#242521,#070807);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+@keyframes signal-static{0%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}50%{transform:translate(1px,-1px)}75%{transform:translate(2px,0)}100%{transform:translate(0,0)}}
+@keyframes camera-flicker{0%,100%{opacity:1}50%{opacity:.2}}

@@ -86,10 +86,14 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord }: { 
     { id: 'laundry', label: 'LAUNDRY', place: 'ПРАЧЕЧНАЯ', status: 'SERVICE' },
     { id: 'stairs', label: 'BACK DOOR', place: 'ЧЁРНЫЙ ВЫХОД', status: 'REAR' }
   ] as const;
-  const [active, setActive] = useState('parking');
+  const [active, setActive] = useState<'parking' | 'hall' | 'laundry' | 'stairs'>('parking');
   const scanned = cameras.filter(camera => game.flags.includes('camera-viewed-' + camera.id)).map(camera => camera.id);
   const selected = cameras.find(c => c.id === active)!;
   const anomaly = game.night && game.flags.includes('parking-figure') && active === 'parking';
+  const minute = game.nightMinute;
+  const signalLost = game.night && active === 'stairs' && minute >= 24 * 60 + 40 && minute < 25 * 60;
+  const hallShadow = game.night && active === 'hall' && minute >= 26 * 60 + 10 && minute < 26 * 60 + 30;
+  const signalFlicker = game.night && !signalLost && ((minute >= 23 * 60 + 50 && minute < 23 * 60 + 55) || (minute >= 27 * 60 + 40 && minute < 27 * 60 + 50));
   const inspect = () => {
     onInspect(active);
     const messages: Record<string,string> = {
@@ -98,23 +102,23 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord }: { 
       laundry: 'Сушильная машина остановилась. Дверца медленно покачивается.',
       stairs: 'Запасная дверь закрыта. На полу виден мокрый след.'
     };
-    onNotice(messages[active]);
+    onNotice(signalLost ? 'На мониторе нет изображения. Слышен тихий щелчок реле, хотя система не должна отключаться.' : hallShadow ? 'На одном кадре в конце коридора виден силуэт. Следующий кадр снова пуст.' : messages[active]);
   };
   return <section className="camera-room">
     <div className="cctv-header"><div><span className="rec-dot"/><b>SECURITY MONITOR</b><small>ANALOG SYSTEM · 1991</small></div><strong>{time}<small>LOCAL TIME</small></strong></div>
     <div className="cctv-main">
-      <div className={'cctv-picture scene-'+active+(anomaly?' anomaly':'')} role="img" aria-label={'Изображение камеры '+selected.place}>
+      <div className={'cctv-picture scene-'+active+(anomaly?' anomaly':'')+(signalLost?' signal-lost':'')+(signalFlicker?' signal-flicker':'')} role="img" aria-label={'Изображение камеры '+selected.place}>
         <div className="cctv-scene">
           {active === 'parking' && <><div className="cctv-sky"/><div className="cctv-motel"><i/><i/><i/><b>VACANCY</b></div><div className="cctv-road"/><div className="cctv-puddle"/></>}
           {active === 'hall' && <><div className="hall-wall"/><div className="hall-floor"/><div className="hall-doors"><i>02</i><i>03</i><i>04</i><i>05</i></div><div className="hall-light"/></>}
           {active === 'laundry' && <><div className="laundry-wall"/><div className="washer"><i/><i/></div><div className="laundry-sink"/></>}
           {active === 'stairs' && <><div className="exit-door"><b>EXIT</b></div><div className="exit-floor"/><div className="exit-shadow"/></>}
-          {anomaly && <div className="parking-figure"><i/><b/></div>}
+          {anomaly && <div className="parking-figure"><i/><b/></div>}{hallShadow && <div className="hall-figure"><i/><b/></div>}
         </div>
-        <div className="cctv-scanlines"/><div className="cctv-noise"/>
+        <div className="cctv-scanlines"/><div className="cctv-noise"/>{signalLost && <div className="signal-lost-label">NO SIGNAL <small>CAMERA 04 · CONNECTION LOST</small></div>}{signalFlicker && <div className="signal-flicker-label">SIGNAL INTERFERENCE</div>}
         <div className="cctv-overlay"><span>CAM 0{cameras.findIndex(c=>c.id===active)+1} / {selected.status}</span><span>{time}:43</span></div>
         <div className="cctv-crosshair">+</div>
-        {anomaly && <div className="signal-warning">MOTION DETECTED</div>}
+        {anomaly && <div className="signal-warning">MOTION DETECTED</div>}{hallShadow && <div className="signal-warning">FRAME DIFFERENCE</div>}
       </div>
       <div className="camera-meta"><b>{selected.place}</b><span>{scanned.includes(active) ? 'ПРОВЕРЕНО' : 'ОЖИДАЕТ ПРОВЕРКИ'} · {game.night ? 'LIVE' : 'STANDBY'}</span></div>
     </div>
