@@ -173,3 +173,28 @@
 .live-dot{width:6px;height:6px;flex:none;border-radius:50%;background:#c17a5b;box-shadow:0 0 8px #c17a5b;animation:rec-pulse 1.5s infinite}
 .scene-hotspot:focus-visible{outline:2px solid #d5b77d;outline-offset:2px}
 @media(max-width:390px){.scene-caption{font-size:7px;letter-spacing:.65px}}
+
+/* Direct scene hotspots: tap the object itself, never a separate action list. */
+.corridor-door{cursor:pointer;transition:filter .18s,transform .18s,box-shadow .18s}
+.corridor-door.chosen{box-shadow:0 0 0 2px #c2a16d,0 0 22px #d6b77b55;filter:brightness(1.2)}
+.corridor-detail{padding:9px 3px;color:#a99d87;font-size:10px;line-height:1.55}
+.parking-art{touch-action:manipulation}
+.parking-hotspot{position:absolute;z-index:12;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #d5bd8a;background:#171813b8;color:#f0d7a1;box-shadow:0 0 0 5px #d9c18a20,0 0 14px #000b;font:14px 'DM Mono';cursor:pointer;backdrop-filter:blur(3px);transition:transform .18s,background .18s}
+.parking-hotspot:active{transform:scale(.88)}
+.parking-hotspot.checked{background:#a78a58;color:#171510}
+.parking-hotspot span{pointer-events:none}
+.spot-car{left:47%;top:67%}.spot-sign{right:11%;top:28%}.spot-road{left:13%;bottom:7%}.spot-booth{left:80%;top:63%}.spot-drain{left:17%;bottom:15%}.spot-figure{right:21%;bottom:23%}
+.room-interior{touch-action:manipulation}
+.room-hotspot{position:absolute;z-index:9;display:grid;place-items:center;min-width:34px;min-height:34px;border:1px solid #d1b98288;border-radius:50%;background:#1515108c;color:#f0d9a6;box-shadow:0 0 0 4px #d1b9821a,0 2px 9px #0008;font:10px 'DM Mono';cursor:pointer;backdrop-filter:blur(2px);transition:background .18s,transform .18s}
+.room-hotspot:active{transform:scale(.9)}
+.room-hotspot.inspected{background:#a78a58d9;color:#171510;border-color:#e4ca91}
+.room-hotspot span{pointer-events:none}
+.object-bed{left:45%;top:69%;width:44%;height:28%;border-radius:8px}
+.object-phone{left:78%;top:65%}
+.object-closet{right:3%;top:34%;width:12%;height:39%;border-radius:4px}
+.object-window{left:15%;top:29%;width:28%;height:28%;border-radius:5px}
+.object-bath{left:43%;top:39%;width:13%;height:38%;border-radius:4px}
+.object-table{right:8%;bottom:17%;width:15%;height:16%;border-radius:4px}
+.object-clean{left:43%;bottom:4%;width:26%;height:12%;border-radius:6px;background:#a78a58;color:#171510}
+.room-hotspot:focus-visible,.parking-hotspot:focus-visible{outline:2px solid #f0d9a6;outline-offset:3px}
+@media(max-width:390px){.parking-hotspot{width:31px;height:31px}.room-hotspot{min-width:30px;min-height:30px}.object-bed{height:25%}}

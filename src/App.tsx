@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BedDouble, BookOpen, Camera, ClipboardList, DoorOpen, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X } from 'lucide-react';
+import { BookOpen, Camera, ClipboardList, DoorOpen, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X } from 'lucide-react';
 import {
   STORAGE_KEY, advanceShift, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest,
   loadGame, resolveGuest, resolveNightEvent, serializeGame, verifyGuestDocuments,
@@ -106,16 +106,12 @@ function CameraRoom({ game, time, onAdvance, onNotice }: { game: GameState; time
 }
 
 
-function CorridorScene({ game, onRoom, onNotice, onEnter }: { game: GameState; onRoom: (id: string, status: string) => void; onNotice: (message: string) => void; onEnter: (id: string) => void }) {
+function CorridorScene({ game, onEnter }: { game: GameState; onEnter: (id: string) => void }) {
   const [selected, setSelected] = useState('04');
   const status = game.rooms[selected];
-  const inspectRoom = () => {
-    const details: Record<string,string> = {
-      free: 'За дверью тихо. Из-под порога тянет прохладой. Замок выглядит исправным.',
-      occupied: 'Ты прикладываешь ухо к двери. Слышно едва различимое движение, но шагов к двери нет.',
-      dirty: 'Номер не убран после предыдущего постояльца. На ковре остались мокрые следы, ведущие к окну.'
-    };
-    onNotice('Номер '+selected+'. '+details[status]);
+  const touchDoor = (id: string) => {
+    if (selected === id) onEnter(id);
+    else setSelected(id);
   };
   return <section className="corridor-room">
     <div className="corridor-scene" aria-label="Коридор гостевых номеров старого мотеля">
@@ -126,21 +122,15 @@ function CorridorScene({ game, onRoom, onNotice, onEnter }: { game: GameState; o
       <div className="corridor-sign">ROOMS <span>01 — 08</span></div>
       <div className="corridor-end"><span>EXIT</span></div>
       <div className="corridor-doors">
-        {Object.entries(game.rooms).slice(0,4).map(([id,state])=><button key={id} className={'corridor-door '+state+(selected===id?' chosen':'')} onClick={()=>setSelected(id)}><span>{id}</span><i/><small>{state==='occupied'?'●':state==='dirty'?'!':'—'}</small></button>)}
+        {Object.entries(game.rooms).slice(0,4).map(([id,state])=><button key={id} className={'corridor-door '+state+(selected===id?' chosen':'')} onClick={()=>touchDoor(id)} aria-label={'Номер '+id+', '+state}><span>{id}</span><i/><small>{state==='occupied'?'●':state==='dirty'?'!':'—'}</small></button>)}
       </div>
       <div className="corridor-doors far">
         {Object.entries(game.rooms).slice(4).map(([id,state])=><button key={id} className={'corridor-door '+state+(selected===id?' chosen':'')} onClick={()=>setSelected(id)}><span>{id}</span><i/><small>{state==='occupied'?'●':state==='dirty'?'!':'—'}</small></button>)}
       </div>
       <div className="corridor-vignette"/>
     </div>
-    <div className="corridor-title"><div><small>SELECTED ROOM</small><b>НОМЕР {selected}</b></div><span className={'room-state '+status}>{status==='free'?'СВОБОДЕН':status==='occupied'?'ГОСТЬ ВНУТРИ':'ТРЕБУЕТ УБОРКИ'}</span></div>
-    <div className="corridor-detail">
-      <p>{status==='free'?'Номер готов к заселению. Ключ висит на стойке.':status==='occupied'?'Постоялец ещё не покидал номер. В коридоре никого не видно.':'Номер закрыт для новых гостей, пока ты не наведёшь порядок.'}</p>
-      <div className="corridor-actions">
-        <button className="secondary-action" onClick={inspectRoom}><DoorOpen size={15}/> Осмотреть дверь</button>
-        {status==='dirty' ? <button className="primary" onClick={()=>onEnter(selected)}><DoorOpen size={15}/> Осмотреть номер</button> : status==='occupied' ? <button className="primary" onClick={()=>onEnter(selected)}><DoorOpen size={15}/> Осмотреть с порога</button> : <button className="primary" onClick={()=>onEnter(selected)}><DoorOpen size={15}/> Войти в номер</button>}
-      </div>
-    </div>
+    <div className="corridor-title"><div><small>ВЫБРАННАЯ ДВЕРЬ · ПОВТОРНОЕ НАЖАТИЕ — ВОЙТИ</small><b>НОМЕР {selected}</b></div><span className={'room-state '+status}>{status==='free'?'СВОБОДЕН':status==='occupied'?'ГОСТЬ ВНУТРИ':'ТРЕБУЕТ УБОРКИ'}</span></div>
+    <p className="corridor-detail">{status==='free'?'За этой дверью тихо. Номер подготовлен для нового постояльца.':status==='occupied'?'Из-за двери доносится едва различимое движение. Гость ещё внутри.':'На полу видны мокрые следы. Номер ждёт уборки.'}</p>
     <div className="corridor-legend"><span><i className="free-dot"/> Свободен</span><span><i className="busy-dot"/> Занят</span><span><i className="dirty-dot"/> Нужна уборка</span></div>
     <p className="corridor-note">Ночью коридор кажется длиннее. Иногда звук шагов приближается, хотя двери остаются закрытыми.</p>
   </section>;
@@ -176,11 +166,10 @@ function ParkingScene({ game, onNotice }: { game: GameState; onNotice: (message:
       <div className="parking-figure-shadow"/>
       <div className="parking-rain"/>
       <div className="parking-grain"/>
+      {spots.map(item=><button key={item.id} className={'parking-hotspot spot-'+item.id+(checked.includes(item.id)?' checked':'')} aria-label={'Осмотреть: '+item.label} onClick={()=>inspect(item)}><span>{checked.includes(item.id)?'✓':'+'}</span></button>)}
     </div>
     <div className="parking-caption"><span><i/> КАМЕРА 01 · НАРУЖНОЕ НАБЛЮДЕНИЕ</span><span>{isNight?'IR / 03:17':'NATURAL LIGHT'}</span></div>
-    <p className="parking-intro">Парковка соединяет мотель с трассой. Отсюда хорошо виден въезд, но за пределами света фонарей начинается непроглядная темнота.</p>
-    <div className="parking-inspect-title">ОСМОТРЕТЬ МЕСТО</div>
-    <div className="parking-inspect-grid">{spots.map(item=><button key={item.id} className={checked.includes(item.id)?'checked':''} onClick={()=>inspect(item)}><span>{item.label}</span><small>{checked.includes(item.id)?'ПРОВЕРЕНО':'ОСМОТРЕТЬ'}</small></button>)}</div>
+    <p className="parking-intro">Коснись предмета в окружении, чтобы осмотреть его. За пределами света фонарей начинается непроглядная темнота.</p>
     <div className="parking-footnote">Дверь обратно в мотель не заперта. Если снаружи станет не по себе, лучше вернуться внутрь.</div>
   </section>;
 }
@@ -218,11 +207,11 @@ function GuestRoomScene({ game, roomId, onBack, onClean, onNotice }: { game: Gam
       {status==='occupied' && <div className="room-suitcase"/>}
       {anomaly && <div className="room-reflection"/>}
       <div className="room-vignette"/>
+      {objects.map(item=><button key={item.id} className={'room-hotspot object-'+item.id+(inspected.includes(item.id)?' inspected':'')} aria-label={'Осмотреть: '+item.label} onClick={()=>inspectObject(item)}><span>{inspected.includes(item.id)?'✓':''}</span></button>)}
+      {status==='dirty' && <button className="room-hotspot object-clean" aria-label="Убрать номер" onClick={onClean}><span>УБРАТЬ</span></button>}
     </div>
-    <div className="room-inspection-heading"><div><small>GUEST ROOM</small><b>НОМЕР {roomId}</b></div><span className={'room-state '+status}>{status==='free'?'ПОДГОТОВЛЕН':status==='occupied'?'ЗАНЯТ':'НЕ УБРАН'}</span></div>
+    <div className="room-inspection-heading"><div><small>GUEST ROOM · КОСНИСЬ ПРЕДМЕТА</small><b>НОМЕР {roomId}</b></div><span className={'room-state '+status}>{status==='free'?'ПОДГОТОВЛЕН':status==='occupied'?'ЗАНЯТ':'НЕ УБРАН'}</span></div>
     <p className="room-description">{status==='occupied'?'Гость находится внутри. Можно осмотреть только то, что видно с порога.':status==='dirty'?'После выезда остались следы пребывания. Номер закрыт для новых постояльцев.':'Номер пуст. Всё выглядит привычно, но тишина здесь кажется неестественной.'}</p>
-    <div className="room-object-grid">{objects.map(item=><button key={item.id} className={inspected.includes(item.id)?'inspected':''} onClick={()=>inspectObject(item)}><span>{item.label}</span><small>{inspected.includes(item.id)?'ОСМОТРЕНО':'ОСМОТРЕТЬ'}</small></button>)}</div>
-    <div className="room-bottom-actions">{status==='dirty' ? <button className="primary" onClick={onClean}><BedDouble size={15}/> Убрать номер</button> : <button className="secondary-action" onClick={()=>onNotice(status==='occupied'?'Ты не станешь входить без разрешения. За дверью слышно спокойное дыхание.':'Ты ещё раз осматриваешь комнату. Ничего не изменилось.')}>{status==='occupied'?'Постучать':'Осмотреть комнату'}</button>}</div>
     <p className="corridor-note">Некоторые детали выглядят иначе, если задержать на них взгляд.</p>
   </section>;
 }
