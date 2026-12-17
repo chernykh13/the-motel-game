@@ -81,7 +81,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
 }
 
 export function inspectCamera(state: GameState, cameraId: string): GameState {
-  const valid = ['parking', 'hall', 'laundry', 'stairs'];
+  const valid: string[] = ['parking', 'hall', 'laundry', 'stairs'];
   if (!valid.includes(cameraId)) return state;
   const flag = 'camera-viewed-' + cameraId;
   if (state.flags.includes(flag)) return state;
@@ -100,7 +100,7 @@ export function recordCameraFigure(state: GameState): GameState {
     ...state,
     flags: [...state.flags, 'camera-recorded-figure'],
     evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
-    journal: [{ time: formatNightTime(state.nightMinute), text: 'Сохранена запись с камеры 01: фигура на парковке.', kind: 'warning' }, ...state.journal].slice(0, 40)
+    journal: [{ time: formatNightTime(state.nightMinute), text: 'Сохранена запись с камеры 01: фигура на парковке.', kind: 'warning' as const }, ...state.journal].slice(0, 40)
   };
 }
 
