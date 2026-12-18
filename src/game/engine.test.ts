@@ -459,6 +459,20 @@ describe('THE MOTEL game loop', () => {
     expect(event?.description).toMatch(/в книге нет ни имени/i);
   });
 
+  it('repeats resident night incidents on a later day after the daily event state resets', () => {
+    const firstNight = { ...advanceShift(createInitialState()), rooms: { ...createInitialState().rooms, '04':'occupied' as const }, nightMinute: 24 * 60 + 15 };
+    const movement = advanceNightTime(firstNight, 10);
+    expect(movement.event?.id).toBe('resident-movement');
+    const afterMovement = resolveNightEvent(movement.state);
+    const corridor = advanceNightTime({ ...afterMovement, nightMinute: 25 * 60 + 5 }, 10);
+    expect(corridor.event?.id).toBe('resident-corridor');
+
+    const nextMorning = advanceShift({ ...resolveNightEvent(corridor.state), nightMinute: 29 * 60 + 59 });
+    const nextNight = { ...advanceShift(nextMorning), rooms: { ...nextMorning.rooms, '05':'occupied' as const }, nightMinute: 24 * 60 + 15 };
+    const nextMovement = advanceNightTime(nextNight, 10);
+    expect(nextMovement.event?.id).toBe('resident-movement');
+  });
+
   it('does not repeat the same night incident', () => {
     const night = advanceShift(createInitialState());
     const first = triggerParkingEvent(night);
