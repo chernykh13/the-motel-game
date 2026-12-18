@@ -253,10 +253,12 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRe
 }
 
 
-function CorridorScene({ game, onEnter, onNavigate }: { game: GameState; onEnter: (id: string) => void; onNavigate: (target: string) => void }) {
+function CorridorScene({ game, onEnter, onNavigate, onEncounter }: { game: GameState; onEnter: (id: string) => void; onNavigate: (target: string) => void; onEncounter: (roomId: string, decision: 'approach' | 'wait') => void }) {
   const [selected, setSelected] = useState('04');
+  const [encounterOpen, setEncounterOpen] = useState(false);
   const status = game.rooms[selected];
   const serviceIssue = getRoomServiceIssue(game, selected);
+  const corridorPresenceRoom = getResidentCorridorRoom(game);
   const touchDoor = (id: string) => {
     if (selected === id) onEnter(id);
     else setSelected(id);
@@ -270,17 +272,17 @@ function CorridorScene({ game, onEnter, onNavigate }: { game: GameState; onEnter
       <div className="corridor-doors far">
         {Object.entries(game.rooms).slice(4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(game.flags.includes('resident-movement-room-'+id)?' movement-needed':'')+(selected===id?' chosen':'')} onClick={()=>setSelected(id)}><span>{id}</span><i/><small>{state==='occupied'?(getRoomServiceIssue(game,id)?'!':'●'):state==='dirty'?'!':'—'}</small></button>)}
       </div>
+      {corridorPresenceRoom && <button className="corridor-visitor" onClick={()=>setEncounterOpen(!encounterOpen)} aria-label="Подойти к силуэту в коридоре"><i/><span>...</span></button>}
       <div className="corridor-vignette"/>
       <ScenePortals exits={[{id:'desk',label:'РЕСЕПШЕН',side:'left'},{id:'parking',label:'ПАРКОВКА',side:'right'}]} onNavigate={onNavigate}/>
     </div>
+    {corridorPresenceRoom && encounterOpen && <div className="corridor-encounter"><small>01:10 · КОРИДОР · НОМЕР {corridorPresenceRoom}</small><b>Постоялец стоит в конце коридора.</b><p>Дверь его номера закрыта. Ты слышишь тихое дыхание, но не можешь разобрать, кто перед тобой.</p><div><button onClick={()=>{onEncounter(corridorPresenceRoom,'wait');setEncounterOpen(false);}}>Остаться на месте</button><button className="primary" onClick={()=>{onEncounter(corridorPresenceRoom,'approach');setEncounterOpen(false);}}>Позвать его</button></div></div>}
     <div className="corridor-title"><div><small>ВЫБРАННАЯ ДВЕРЬ · ПОВТОРНОЕ НАЖАТИЕ — ВОЙТИ</small><b>НОМЕР {selected}</b></div><span className={'room-state '+status}>{status==='free'?'СВОБОДЕН':status==='occupied'?'ГОСТЬ ВНУТРИ':'ТРЕБУЕТ УБОРКИ'}</span></div>
-    <p className="corridor-detail">{status==='free'?'За этой дверью тихо. Номер подготовлен для нового постояльца.':status==='occupied'?(game.flags.includes('resident-movement-room-'+selected)?'Ночью из этого номера доносились шаги, хотя дверь не открывалась. Стоит проверить кровать и запись камеры.':serviceIssue?'Гость просит о помощи: '+serviceIssue.title+'. Войди в номер и осмотри нужный предмет.':'Из-за двери доносится едва различимое движение. Гость ещё внутри.'):'На полу видны мокрые следы. Номер ждёт уборки.'}</p>
+    <p className="corridor-detail">{corridorPresenceRoom ? 'В конце коридора стоит человек. Его дверь закрыта, но ты уверен, что видел его в комнате совсем недавно.' : status==='free'?'За этой дверью тихо. Номер подготовлен для нового постояльца.':status==='occupied'?(game.flags.includes('resident-movement-room-'+selected)?'Ночью из этого номера доносились шаги, хотя дверь не открывалась. Стоит проверить кровать и запись камеры.':serviceIssue?'Гость просит о помощи: '+serviceIssue.title+'. Войди в номер и осмотри нужный предмет.':'Из-за двери доносится едва различимое движение. Гость ещё внутри.'):'На полу видны мокрые следы. Номер ждёт уборки.'}</p>
     <div className="corridor-legend"><span><i className="free-dot"/> Свободен</span><span><i className="busy-dot"/> Занят</span><span><i className="dirty-dot"/> Нужна уборка</span></div>
     <p className="corridor-note">Ночью коридор кажется длиннее. Иногда звук шагов приближается, хотя двери остаются закрытыми.</p>
   </section>;
 }
-
-
 
 
 function ParkingScene({ game, onNotice, onEvidence, onNavigate, onTakeItem, inventory, selectedItem, onUseItem }: { game: GameState; onNotice: (message: string) => void; onEvidence: (evidence: Evidence) => void; onNavigate: (target: string) => void; onTakeItem: (item: Omit<InventoryItem, 'usedAt'>) => void; inventory: InventoryItem[]; selectedItem: InventoryItem | null; onUseItem: (id: string, targetId: string, targetLabel: string) => void }) {
