@@ -26,4 +26,6 @@
 <path d="M95 210L130 250L165 210" fill="none" stroke="#a38d66" stroke-opacity=".4" stroke-width="2"/>
 <path d="M29 240L17 370M229 240L242 369" stroke="#c6bda8" stroke-opacity=".16" stroke-width="3"/>
 <path d="M73 177Q42 191 29 235L10 386Q65 414 130 412Q197 414 250 384L230 235Q215 190 187 177L160 160H100Z" fill="url(#plaid)" opacity=".55"/>
+ <!-- Quiet blink keeps the portrait from feeling like a static cutout. -->
+ <path d="M98 114Q110 109 122 114Q110 120 98 114Z M139 114Q152 109 164 114Q152 120 139 114Z" fill="#a77c63" opacity="0"><animate attributeName="opacity" values="0;0;0;1;0;0" keyTimes="0;0.42;0.435;0.45;0.465;1" dur="5.6s" repeatCount="indefinite"/></path>
 </svg>
