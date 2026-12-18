@@ -339,8 +339,41 @@ export function appendJournal(state: GameState, text: string, kind: Entry['kind'
 }
 
 export function inspectGuest(state: GameState): GameState {
-  if (!state.guest) return state;
-  return { ...state, inspected: true };
+  const guest = state.guest;
+  if (!guest) return state;
+  const flag = 'guest-observed-' + guest.id + '-' + state.day;
+  if (state.flags.includes(flag)) return { ...state, inspected: true };
+  const observations: Record<string, { title: string; detail: string }> = {
+    evelyn: {
+      title: 'Следы у стойки',
+      detail: 'Подол пальто Эвелин мокрый, но на ковре перед стойкой нет ни одного влажного следа. Вода словно перестаёт капать, не доходя до пола.'
+    },
+    bell: {
+      title: 'Отражение мистера Белла',
+      detail: 'Когда Белл убирает руку со стойки, отражение его пальцев в потёртой латунной табличке ещё мгновение остаётся на месте.'
+    },
+    miller: {
+      title: 'Часы Томаса Миллера',
+      detail: 'На старых наручных часах Миллера застыли стрелки: 02:17. Он замечает твой взгляд и поспешно прячет запястье под рукав.'
+    }
+  };
+  const observation = observations[guest.id] ?? {
+    title: 'Странная деталь',
+    detail: 'Во время осмотра ты замечаешь деталь, которую гость предпочёл бы оставить без внимания.'
+  };
+  const evidence: Evidence = {
+    id: flag,
+    title: observation.title,
+    detail: observation.detail,
+    location: 'Ресепшен · осмотр гостя'
+  };
+  return {
+    ...state,
+    inspected: true,
+    flags: [...state.flags, flag],
+    evidence: [evidence, ...state.evidence.filter(item => item.id !== evidence.id)],
+    journal: [{ time: state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute), text: 'Во время осмотра ' + guest.name + ' ты заметил: ' + observation.detail, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+  };
 }
 
 export function verifyGuestDocuments(state: GameState): GameState {
