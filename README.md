@@ -231,3 +231,12 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The player can investigate the manifestation and preserve corroborating evidence, or stay at the desk and leave the source unresolved. Both choices are remembered and the same echo cannot repeat.
 - The event uses existing flags, evidence, journal and resolved-event state; no save migration is required.
 - Added regression coverage for guest-specific event selection, investigation, avoidance, save persistence and no-confession gating.
+
+
+## Ordinary overnight guests · 1.6
+- Each shift now mixes three story visitors with three ordinary travellers, rotating through a small pool of regular guests.
+- Ordinary guests have their own portraits, valid ID documents and normal nightly rates. Checking them in immediately adds the room payment.
+- They do not generate special requests, room-service chores, suspicious inspection clues, confessions or guest-specific night incidents.
+- The existing story guests retain their investigation, trust, requests and consequences. The motel-wide atmosphere and independent events remain part of the night.
+- Existing saves remain compatible; the shift roster is generated from the current day and existing guest index.
+- Added regression coverage for roster balance, payment, no-service behaviour and no resident-night incidents for ordinary-only occupancy.
