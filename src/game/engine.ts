@@ -166,6 +166,31 @@ export function toggleRoomLight(state: GameState, roomId: string): GameState {
   };
 }
 
+export function checkResidentRoomDoor(state: GameState, roomId: string): { state: GameState; error?: string } {
+  const guest = getResidentForRoom(state, roomId);
+  if (!state.night || !guest) return { state, error: 'За дверью номера никого нет.' };
+  const handled = 'room-door-checked-' + state.day + '-' + roomId;
+  if (state.flags.includes(handled)) return { state, error: 'Ты уже проверял эту дверь сегодня ночью.' };
+  const trust = state.guestMemory[guest.id]?.trust ?? 0;
+  const dark = !isRoomLightOn(state, roomId);
+  const text = dark
+    ? trust >= 2
+      ? 'Ты коснулся дверной ручки в темноте. Из комнаты постоялец прошептал: «Не открывай. Он стоит с другой стороны».'
+      : trust < 0
+        ? 'Дверная ручка медленно повернулась снаружи, хотя коридор за дверью должен быть пуст.'
+        : 'Ты приложил ладонь к двери. С другой стороны кто-то трижды повторил это движение — точно в том же ритме.'
+    : trust < 0
+      ? 'Ты проверил замок. Снаружи кто-то тихо провёл ключом по скважине и отступил.'
+      : 'Когда ты коснулся ручки, цепочка на двери натянулась сама собой. Постоялец не произнёс ни слова.';
+  return {
+    state: {
+      ...state,
+      flags: [...state.flags, handled],
+      journal: [{ time: formatNightTime(state.nightMinute), text, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+    }
+  };
+}
+
 export function getResidentCorridorRoom(state: GameState): string | null {
   if (!state.night) return null;
   const flag = state.flags.find(item => item.startsWith('resident-corridor-room-') && !state.flags.includes('resident-corridor-handled-' + state.day + '-' + item.slice('resident-corridor-room-'.length)));
