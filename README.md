@@ -98,3 +98,5 @@ The schedule checks the current motel state and prior decisions. For example, re
 - If the player finds the physical trace left by the 00:20 room incident and speaks to the resident, the conversation changes into a contextual confrontation action.
 - A resident with sufficient trust admits hearing movement beneath the bed; a wary resident denies the evidence and asks the owner to leave. Both outcomes are written to the journal and persisted as flags.
 - The resident's reaction and the evidence-aware dialogue are derived from saved game state, so revisiting or reloading does not reset the branch.
+
+- Returning guests remember the evidence confrontation: a guest who admitted hearing the movement returns with a guarded but trusting greeting, while a guest who denied it continues to insist nothing happened.
