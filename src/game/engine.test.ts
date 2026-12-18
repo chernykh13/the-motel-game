@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -67,6 +67,33 @@ describe('THE MOTEL game loop', () => {
     expect(resolved.state.serviceIssues[0].status).toBe('resolved');
     expect(resolved.state.guestMemory.evelyn.trust).toBe(1);
     expect(loadGame(JSON.stringify(resolved.state)).serviceIssues[0].status).toBe('resolved');
+  });
+
+  it('lets the player visit an occupied room and build trust through conversation', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    expect(getResidentForRoom(admitted, '04')?.id).toBe('evelyn');
+    expect(getResidentDialogue(admitted, '04')).toMatch(/почти не спала/i);
+    const visited = resolveResidentConversation(admitted, '04', 'ask');
+    expect(visited.error).toBeUndefined();
+    expect(visited.state.guestMemory.evelyn.trust).toBe(1);
+    expect(visited.state.flags).toContain('resident-talked-1-04');
+    expect(visited.state.journal[0].text).toMatch(/навестил Evelyn Harper/i);
+    expect(getResidentDialogue(visited.state, '04')).toMatch(/уже говорили сегодня/i);
+  });
+
+  it('prevents repeated resident visits on the same day and does not change trust when leaving', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const left = resolveResidentConversation(admitted, '04', 'leave');
+    expect(left.state.guestMemory.evelyn.trust).toBe(0);
+    expect(resolveResidentConversation(left.state, '04', 'ask').error).toMatch(/уже навещали/i);
+  });
+
+  it('removes resident presence after checkout at dawn', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const morning = advanceShift(advanceShift(admitted));
+    expect(morning.rooms['04']).toBe('dirty');
+    expect(getResidentForRoom(morning, '04')).toBeNull();
+    expect(getResidentDialogue(morning, '04')).toBe('');
   });
 
   it('migrates older saves without resident service records', () => {
