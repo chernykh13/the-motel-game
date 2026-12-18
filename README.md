@@ -1,6 +1,6 @@
-# THE MOTEL — prototype 1.1
+# THE MOTEL — prototype 2.5
 
-Portrait-first atmospheric horror prototype built with React, TypeScript and Vite. The primary play surface targets a 9:16 phone viewport; desktop remains responsive.
+Portrait-first atmospheric horror game prototype built with React, TypeScript and Vite. The primary play surface targets a 9:16 phone viewport; desktop remains responsive. The current gameplay branch includes the motel management loop, guest investigations, night incidents, maintenance, laundry, a cash ledger and an evening cash-flow forecast.
 
 ## Run locally
 ```bash
@@ -32,8 +32,10 @@ npm run build
 ## Current limitations
 - Saves are local to one browser/device; no account or cross-device sync.
 - Environment backgrounds and surveillance feeds use custom SVG/CSS prototype artwork; full painted character animation and authored audio recordings are not integrated. Current ambience is procedural Web Audio.
-- Guest schedules and night events are prototype logic, not the complete narrative system.
+- Guest schedules and night events are prototype logic, not the complete narrative campaign.
 - Telegram WebApp authentication and a backend are not connected.
+- Dependencies currently use floating `latest` ranges for several packages and the repository has no committed lockfile; reproducible dependency installation is a remaining stabilization task.
+- The 103 Vitest scenarios are present in source, but a successful CI test run has not yet been confirmed.
 
 
 ## Night event system
@@ -305,3 +307,12 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Full repair: heating $24, plumbing $20, electrical $18; restores 45 condition points.
 - Both choices use the same cash balance and are recorded separately in the cash book and journal. Existing calls to the repair function retain full-repair behavior.
 - Added regression scenarios for patch cost, condition gain, persistent critical status and insufficient funds.
+
+
+## Evening cash-flow forecast · 2.5
+- The in-game journal now shows a pre-night report with confirmed income, recorded expenses, projected overnight operating costs and estimated morning balance.
+- The forecast applies the same maintenance wear and critical-system surcharge rules as the dawn settlement, and accounts for occupied-room costs.
+- A waiting guest's payment is shown separately as a potential offer, not booked income; the accepted-offer estimate includes the additional occupied-room cost.
+- The report also shows free, occupied and dirty rooms plus clean and dirty linen stock, with warnings for negative projected cash or insufficient clean linen.
+- Forecasts exclude optional future service spending and unpredictable night incidents.
+- Three regression scenarios cover the initial shift, a current offer after check-in, and a maintenance system crossing the critical threshold.
