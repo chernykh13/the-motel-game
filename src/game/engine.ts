@@ -259,6 +259,10 @@ export function getResidentDialogue(state: GameState, roomId: string): string {
   const key = 'resident-talked-' + state.day + '-' + roomId;
   if (state.flags.includes(key)) return 'Мы уже говорили сегодня. Спасибо, что заглянули.';
   const issue = getRoomServiceIssue(state, roomId);
+  const trust = state.guestMemory[guest.id]?.trust ?? 0;
+  if (trust <= -2) return 'Не нужно было приходить. После прошлого раза я не уверен, что могу вам доверять.';
+  if (trust < 0) return 'Вы уже однажды подвели меня. Надеюсь, сегодня всё будет иначе.';
+  if (trust >= 2) return 'Я знал, что вы заглянете. Здесь легче оставаться, когда кто-то помнит, что ты не просто номер в книге.';
   if (guest.id === 'evelyn') return issue
     ? 'Я почти не спала. У окна будто кто-то стоял всю ночь. Вы ведь проверите, что там никого нет?'
     : 'Спасибо, что пришли. Иногда мне кажется, что в коридоре кто-то останавливается у моей двери.';
