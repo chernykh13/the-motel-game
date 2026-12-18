@@ -1329,4 +1329,62 @@ describe('THE MOTEL game loop', () => {
     expect(accepted.serviceIssues[0].id).toBe('maintenance-heating-' + ordinary.guest!.id + '-1');
   });
 
+  it('carries the answered Room 08 call into the following night and records the owner-room branch', () => {
+    const answered = resolveRoom08NightEvent({
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'room-08-call',
+      nightMinute: 27 * 60 + 50,
+      flags: ['room-08-all-clues', 'room-08-unlocked']
+    }, 'answer');
+    expect(answered.flags).toContain('room-08-call-answered');
+
+    const nextNight = {
+      ...answered,
+      day: 2,
+      night: true,
+      nightMinute: 25 * 60 + 45,
+      activeEvent: null,
+      resolvedEvents: []
+    };
+    const event = advanceNightTime(nextNight, 10);
+    expect(event.event?.id).toBe('room-08-aftercall');
+    expect(event.event?.title).toBe('Шаги за дверью владельца');
+
+    const inspected = resolveRoom08NightEvent(event.state, 'inspect-owner-room');
+    expect(inspected.flags).toContain('room-08-owner-room-inspected');
+    expect(inspected.flags).toContain('room-08-aftercall-resolved');
+    expect(inspected.evidence[0].id).toBe('room-08-owner-room-inspected');
+    expect(inspected.activeEvent).toBeNull();
+  });
+
+  it('gives the ignored Room 08 call a different follow-up and allows the player to leave the line alone', () => {
+    const ignored = resolveRoom08NightEvent({
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'room-08-call',
+      nightMinute: 27 * 60 + 50,
+      flags: ['room-08-all-clues', 'room-08-unlocked']
+    }, 'hangup');
+    expect(ignored.flags).toContain('room-08-call-ignored');
+
+    const nextNight = {
+      ...ignored,
+      day: 2,
+      night: true,
+      nightMinute: 25 * 60 + 45,
+      activeEvent: null,
+      resolvedEvents: []
+    };
+    const event = advanceNightTime(nextNight, 10);
+    expect(event.event?.id).toBe('room-08-aftercall');
+    expect(event.event?.title).toBe('Звонок с отключённой линии');
+
+    const leftAlone = resolveRoom08NightEvent(event.state, 'leave-line');
+    expect(leftAlone.flags).toContain('room-08-phone-line-avoided');
+    expect(leftAlone.flags).toContain('room-08-aftercall-resolved');
+    expect(leftAlone.evidence).toHaveLength(0);
+    expect(leftAlone.activeEvent).toBeNull();
+  });
+
 });
