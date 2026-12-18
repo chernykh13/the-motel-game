@@ -127,12 +127,43 @@ export function takeInventoryItem(state: GameState, item: Omit<InventoryItem, 'u
   return { ...state, inventory: [{ ...item, usedAt: null }, ...state.inventory] };
 }
 
-export function useInventoryItem(state: GameState, itemId: string, targetId: string, targetLabel: string): GameState {
+export function canUseInventoryItem(state: GameState, itemId: string, targetId: string): boolean {
   const item = state.inventory.find(existing => existing.id === itemId && !existing.usedAt);
-  if (!item) return state;
+  if (!item) return false;
+  const validTargets: Record<string, string[]> = {
+    'warning-card': ['phone'],
+    'dry-cigarette': ['car']
+  };
+  return validTargets[itemId]?.includes(targetId) ?? false;
+}
+
+export function useInventoryItem(state: GameState, itemId: string, targetId: string, targetLabel: string): GameState {
+  if (!canUseInventoryItem(state, itemId, targetId)) return state;
+  const item = state.inventory.find(existing => existing.id === itemId)!;
   const usedAt = targetLabel + ' · ' + (state.night ? formatNightTime(state.nightMinute) : '18:40');
   const flag = 'used-item-' + item.id + '-' + targetId;
-  return { ...state, inventory: state.inventory.map(existing => existing.id === itemId ? { ...existing, usedAt } : existing), flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag] };
+  const flags = state.flags.includes(flag) ? state.flags : [...state.flags, flag];
+  if (itemId === 'warning-card' && !flags.includes('warning-card-prepared')) flags.push('warning-card-prepared');
+  if (itemId === 'dry-cigarette') {
+    if (!flags.includes('cigarette-car-match')) flags.push('cigarette-car-match');
+    const clue: Evidence = {
+      id: 'car-ashtray-cigarette',
+      title: 'Пепельница в машине',
+      detail: 'В пепельнице лежит такой же окурок, как сигарета у водостока. Но салон машины сухой, а двигатель давно остыл. Кто-то оставил здесь сигарету уже после того, как дождь начался.',
+      location: 'Парковка · автомобиль'
+    };
+    return {
+      ...state,
+      inventory: state.inventory.map(existing => existing.id === itemId ? { ...existing, usedAt } : existing),
+      flags,
+      evidence: state.evidence.some(existing => existing.id === clue.id) ? state.evidence : [clue, ...state.evidence]
+    };
+  }
+  return {
+    ...state,
+    inventory: state.inventory.map(existing => existing.id === itemId ? { ...existing, usedAt } : existing),
+    flags
+  };
 }
 
 export function serializeGame(state: GameState): string {
