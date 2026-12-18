@@ -223,3 +223,11 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Interrogation is trust-gated. A guest who trusts the owner reveals a new piece of evidence; pressing a wary guest too early makes them withdraw and lowers trust.
 - Each confrontation can happen only once per visit. Outcomes and evidence are recorded in the existing journal/evidence systems; no save migration is needed.
 - Added regression coverage for successful disclosure, premature accusation backfire, and duplicate prevention. Total test scenarios: 76.
+
+
+## Delayed confession consequences · 1.5
+- A trusted confession can now return as a later-night manifestation, rather than ending as a journal entry.
+- At 23:50, the motel produces one unresolved echo tied to a previous confession. Each of the six guests has a distinct manifestation linked to their testimony.
+- The player can investigate the manifestation and preserve corroborating evidence, or stay at the desk and leave the source unresolved. Both choices are remembered and the same echo cannot repeat.
+- The event uses existing flags, evidence, journal and resolved-event state; no save migration is required.
+- Added regression coverage for guest-specific event selection, investigation, avoidance, save persistence and no-confession gating.
