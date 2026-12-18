@@ -80,7 +80,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
           ...(typeof memory.lastRoom === 'string' ? { lastRoom: memory.lastRoom } : {})
         } satisfies GuestMemory]];
       })) : {},
-      serviceIssues: Array.isArray(parsed.serviceIssues) ? parsed.serviceIssues.filter((item): item is RoomServiceIssue => !!item && typeof item.id === 'string' && typeof item.roomId === 'string' && typeof item.guestId === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && ['bed','phone','table','bath'].includes(item.targetObject) && Number.isFinite(item.cost) && ['pending','resolved','missed'].includes(item.status)) : [],
+      serviceIssues: Array.isArray(parsed.serviceIssues) ? parsed.serviceIssues.filter((item): item is RoomServiceIssue => !!item && typeof item.id === 'string' && typeof item.roomId === 'string' && typeof item.guestId === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && ['bed','phone','table','bath'].includes(item.targetObject) && Number.isFinite(item.cost) && item.cost >= 0 && ['pending','resolved','missed'].includes(item.status)) : [],
       shiftMinute: Number.isFinite(parsed.shiftMinute) ? Math.min(21 * 60 + 59, Math.max(18 * 60 + 40, Number(parsed.shiftMinute))) : 18 * 60 + 40,
       nightMinute: Number.isFinite(parsed.nightMinute) ? Math.min(29 * 60 + 59, Math.max(22 * 60, Number(parsed.nightMinute))) : 22 * 60,
       activeEvent: typeof parsed.activeEvent === 'string' ? parsed.activeEvent : null,
@@ -282,7 +282,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
     inspected: false,
     docs: false,
     rooms: decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms,
-    serviceIssues: decision === 'accept' ? [...state.serviceIssues, residentIssueForGuest(guest, state.day)] : state.serviceIssues,
+    serviceIssues: decision === 'accept' ? [...state.serviceIssues, residentIssueForGuest(guest, state.day)].slice(-60) : state.serviceIssues,
     money: decision === 'accept' ? state.money + guest.price : state.money,
     flags: decision === 'refuse' && guest.suspicious && !flags.includes('refused-stranger') ? [...flags, 'refused-stranger'] : flags,
     guestMemory: { ...state.guestMemory, [guest.id]: memory }
