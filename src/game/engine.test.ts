@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction
+  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent
 } from './engine';
 
 describe('THE MOTEL game loop', () => {
@@ -742,6 +742,54 @@ describe('THE MOTEL game loop', () => {
     const nextNight = { ...advanceShift(nextMorning), rooms: { ...nextMorning.rooms, '05':'occupied' as const }, nightMinute: 24 * 60 + 15 };
     const nextMovement = advanceNightTime(nextNight, 10);
     expect(nextMovement.event?.id).toBe('resident-movement');
+  });
+
+  it('turns a trusted confession into a delayed, guest-specific night echo', () => {
+    const base = {
+      ...advanceShift(createInitialState()),
+      night: true,
+      nightMinute: 23 * 60 + 45,
+      resolvedEvents: ['phone-whisper'],
+      flags: ['guest-confession-june-1']
+    };
+    const triggered = advanceNightTime(base, 10);
+    expect(triggered.event?.id).toBe('confession-echo');
+    expect(triggered.event?.title).toBe('Голос из пустого номера');
+    expect(getConfessionEchoEvent(triggered.state)?.description).toContain('колыбельная');
+
+    const investigated = resolveConfessionEcho(triggered.state, 'investigate');
+    expect(investigated.activeEvent).toBeNull();
+    expect(investigated.flags).toContain('confession-echo-june');
+    expect(investigated.flags).toContain('confession-echo-investigated-june');
+    expect(investigated.evidence[0].id).toBe('confession-echo-june');
+    expect(loadGame(JSON.stringify(investigated)).evidence[0].id).toBe('confession-echo-june');
+  });
+
+  it('allows the player to avoid a confession echo without creating false evidence', () => {
+    const state = {
+      ...advanceShift(createInitialState()),
+      night: true,
+      nightMinute: 23 * 60 + 45,
+      resolvedEvents: ['phone-whisper'],
+      flags: ['guest-confession-frank-2']
+    };
+    const event = advanceNightTime(state, 10);
+    const avoided = resolveConfessionEcho(event.state, 'stay');
+    expect(avoided.flags).toContain('confession-echo-frank');
+    expect(avoided.flags).toContain('confession-echo-avoided-frank');
+    expect(avoided.evidence).toHaveLength(0);
+    expect(avoided.journal[0].text).toContain('Фрэнк');
+    expect(resolveConfessionEcho(avoided, 'investigate')).toEqual(avoided);
+  });
+
+  it('does not trigger a confession echo without a recorded confession', () => {
+    const state = {
+      ...advanceShift(createInitialState()),
+      night: true,
+      nightMinute: 23 * 60 + 45,
+      resolvedEvents: ['phone-whisper']
+    };
+    expect(advanceNightTime(state, 10).event).toBeNull();
   });
 
   it('does not repeat the same night incident', () => {
