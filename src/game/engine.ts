@@ -123,6 +123,58 @@ export function recordCameraFigure(state: GameState): GameState {
   };
 }
 
+
+export function recordResidentCorridorMovement(state: GameState, roomId: string): GameState {
+  const presenceFlag = 'resident-corridor-room-' + roomId;
+  if (!state.night || !state.flags.includes(presenceFlag) || !state.flags.includes('camera-viewed-hall') || state.flags.includes('camera-recorded-resident-corridor')) return state;
+  const evidence: Evidence = {
+    id: 'camera-resident-corridor-' + roomId,
+    title: 'Силуэт в коридоре · номер ' + roomId,
+    detail: 'Камера показывает постояльца в конце коридора. Он стоит лицом к стене, хотя дверь его номера остаётся закрытой. На следующем кадре коридор пуст.',
+    location: 'Комната наблюдения · камера 02'
+  };
+  return {
+    ...state,
+    flags: [...state.flags, 'camera-recorded-resident-corridor'],
+    evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
+    journal: [{ time: formatNightTime(state.nightMinute), text: 'Сохранён кадр с силуэтом постояльца в коридоре у номера ' + roomId + '.', kind: 'warning' as const }, ...state.journal].slice(0, 40)
+  };
+}
+
+export function getResidentCorridorRoom(state: GameState): string | null {
+  if (!state.night) return null;
+  const flag = state.flags.find(item => item.startsWith('resident-corridor-room-') && !state.flags.includes('resident-corridor-handled-' + state.day + '-' + item.slice('resident-corridor-room-'.length)));
+  if (!flag) return null;
+  const roomId = flag.slice('resident-corridor-room-'.length);
+  return state.rooms[roomId] === 'occupied' ? roomId : null;
+}
+
+export function resolveResidentCorridorEncounter(state: GameState, roomId: string, decision: 'approach' | 'wait'): { state: GameState; error?: string } {
+  const presenceFlag = 'resident-corridor-room-' + roomId;
+  const handledFlag = 'resident-corridor-handled-' + state.day + '-' + roomId;
+  const guest = getResidentForRoom(state, roomId);
+  if (!state.night || !guest || !state.flags.includes(presenceFlag)) return { state, error: 'В коридоре сейчас никого нет.' };
+  if (state.flags.includes(handledFlag)) return { state, error: 'Ты уже пережил эту встречу.' };
+  const trust = state.guestMemory[guest.id]?.trust ?? 0;
+  const text = decision === 'wait'
+    ? 'Ты остался на месте. Силуэт медленно повернул голову, а затем исчез за поворотом. Когда ты подошёл к двери номера ' + roomId + ', она всё ещё была заперта.'
+    : trust >= 2
+      ? 'Ты тихо позвал постояльца. Он обернулся и прошептал: «Хорошо, что это ты». Потом отступил в темноту, не издав ни звука.'
+      : trust < 0
+        ? 'Ты сделал шаг навстречу. Силуэт резко отпрянул и исчез за поворотом. Из-за двери номера ' + roomId + ' донёсся звук поворачивающегося ключа.'
+        : 'Ты окликнул постояльца. Он медленно повернулся, но вместо лица ты увидел только тёмный провал. Через мгновение коридор оказался пуст.';
+  const memory = state.guestMemory[guest.id];
+  const nextTrust = decision === 'approach' ? Math.max(-3, Math.min(3, trust + (trust >= 2 ? 1 : trust < 0 ? -1 : 0))) : trust;
+  return {
+    state: {
+      ...state,
+      flags: [...state.flags, handledFlag, 'resident-corridor-' + decision + '-' + roomId],
+      guestMemory: memory ? { ...state.guestMemory, [guest.id]: { ...memory, trust: nextTrust } } : state.guestMemory,
+      journal: [{ time: formatNightTime(state.nightMinute), text, kind: decision === 'approach' && trust < 0 ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
+    }
+  };
+}
+
 export function recordResidentMovement(state: GameState, roomId: string): GameState {
   const flag = 'resident-movement-room-' + roomId;
   if (!state.night || !state.flags.includes(flag) || !state.flags.includes('camera-viewed-hall') || state.flags.includes('camera-recorded-resident-movement')) return state;
@@ -520,7 +572,9 @@ export type NightEvent = {
 
 const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
   { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+
   { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') && !state.flags.some(flag => flag.startsWith('resident-movement-room-')) },
+  { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.flags.some(flag => flag.startsWith('resident-movement-room-')) && Object.values(state.rooms).some(room => room === 'occupied') && !state.flags.some(flag => flag.startsWith('resident-corridor-room-')) },
   { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
   { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') }
 ];
@@ -541,9 +595,19 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
   const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.rooms).find(([, roomState]) => roomState === 'occupied')?.[0] : undefined;
+  const corridorRoom = due.event.id === 'resident-corridor' ? Object.entries(state.rooms).find(([roomId, roomState]) => roomState === 'occupied' && state.flags.includes('resident-movement-room-' + roomId))?.[0] : undefined;
   const movementGuest = movementRoom ? getResidentForRoom(state, movementRoom) : null;
   const movementTrust = movementGuest ? state.guestMemory[movementGuest.id]?.trust ?? 0 : 0;
-  const event = due.event.id === 'resident-movement' && movementRoom
+  const corridorGuest = corridorRoom ? getResidentForRoom(state, corridorRoom) : null;
+  const corridorTrust = corridorGuest ? state.guestMemory[corridorGuest.id]?.trust ?? 0 : 0;
+  const event = due.event.id === 'resident-corridor' && corridorRoom
+    ? { ...due.event, title: 'Силуэт в коридоре · номер ' + corridorRoom, description: corridorTrust >= 2
+      ? 'Ты замечаешь постояльца в конце коридора. Он стоит неподвижно, будто ждал, когда ты выйдешь из комнаты наблюдения.'
+      : corridorTrust < 0
+        ? 'В конце коридора кто-то резко отступает за угол. На полу остаются мокрые следы, ведущие к номеру ' + corridorRoom + '.'
+        : 'В конце коридора стоит человек в одежде постояльца. Его дверь закрыта, а ключ всё ещё висит на доске за стойкой.'
+    }
+    : due.event.id === 'resident-movement' && movementRoom
     ? { ...due.event, title: 'Шаги за дверью · номер ' + movementRoom, description: movementTrust >= 2
       ? 'Из номера ' + movementRoom + ' доносится тихий стук. Затем голос постояльца произносит твоё имя — хотя ты никому не говорил, как тебя зовут.'
       : movementTrust < 0
@@ -567,7 +631,13 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
     nightMinute: due.minute,
     activeEvent: event.id,
     eventSeen: true,
-    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : event.id === 'resident-movement' && movementRoom ? [...state.flags, 'resident-movement-room-' + movementRoom] : state.flags,
+    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure')
+      ? [...state.flags, 'parking-figure']
+      : event.id === 'resident-movement' && movementRoom
+        ? [...state.flags, 'resident-movement-room-' + movementRoom]
+        : event.id === 'resident-corridor' && corridorRoom
+          ? [...state.flags, 'resident-corridor-room-' + corridorRoom]
+          : state.flags,
     journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
   };
   return { state: nextState, event };
