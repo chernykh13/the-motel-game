@@ -1119,6 +1119,78 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 27 * 60 + 40, event: { id: 'frank-engine', title: 'Двигатель на парковке', description: 'На парковке сам собой запускается двигатель. Фрэнк просил разбудить его до четырёх, но его номер по-прежнему занят.', time: '03:40', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('frank') }
 ];
 
+function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?: string, corridorRoom?: string): NightEvent {
+  if (baseEvent.id === 'resident-corridor' && corridorRoom) {
+    const guest = getResidentForRoom(state, corridorRoom);
+    const trust = guest ? state.guestMemory[guest.id]?.trust ?? 0 : 0;
+    return {
+      ...baseEvent,
+      title: 'Силуэт в коридоре · номер ' + corridorRoom,
+      description: trust >= 2
+        ? 'Ты замечаешь постояльца в конце коридора. Он стоит неподвижно, будто ждал, когда ты выйдешь из комнаты наблюдения.'
+        : trust < 0
+          ? 'В конце коридора кто-то резко отступает за угол. На полу остаются мокрые следы, ведущие к номеру ' + corridorRoom + '.'
+          : 'В конце коридора стоит человек в одежде постояльца. Его дверь закрыта, а ключ всё ещё висит на доске за стойкой.'
+    };
+  }
+  if (baseEvent.id === 'resident-movement' && movementRoom) {
+    const guest = getResidentForRoom(state, movementRoom);
+    const trust = guest ? state.guestMemory[guest.id]?.trust ?? 0 : 0;
+    return {
+      ...baseEvent,
+      title: 'Шаги за дверью · номер ' + movementRoom,
+      description: trust >= 2
+        ? 'Из номера ' + movementRoom + ' доносится тихий стук. Затем голос постояльца произносит твоё имя — хотя ты никому не говорил, как тебя зовут.'
+        : trust < 0
+          ? 'Из номера ' + movementRoom + ' доносятся три быстрых удара. Когда ты подходишь ближе, за дверью мгновенно становится тихо.'
+          : 'Из номера ' + movementRoom + ' доносится медленный скрип пола. Шаги подходят к двери и останавливаются прямо за ней.'
+    };
+  }
+  if (baseEvent.id === 'parking-figure' && state.flags.includes('followed-warning')) {
+    return { ...baseEvent, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' };
+  }
+  if (baseEvent.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')) {
+    return { ...baseEvent, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' };
+  }
+  if (baseEvent.id === 'parking-figure' && state.flags.includes('guest-bell-refused')) {
+    return { ...baseEvent, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' };
+  }
+  if (baseEvent.id === 'room-knock' && state.flags.includes('guest-bell-exposed-admitted')) {
+    return { ...baseEvent, title: 'Ответ из номера 07', description: 'Из номера 07 доносится тихий голос: «Вы ведь уже всё поняли». Ты слышишь, как внутри медленно поворачивают ключ, хотя дверь заперта снаружи.' };
+  }
+  if (baseEvent.id === 'room-knock' && state.flags.includes('guest-bell-admitted') && state.flags.includes('guest-request-bell-no-ledger-fulfilled')) {
+    return { ...baseEvent, title: 'Стук без записи', description: 'Три коротких удара доносятся из номера 07. Ты согласился не вносить Белла в обычную запись о посетителях. Теперь в книге нет ни имени, ни объяснения, кому принадлежит этот номер.' };
+  }
+  if (baseEvent.id === 'room-knock' && state.flags.includes('guest-bell-admitted')) {
+    return { ...baseEvent, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' };
+  }
+  if (baseEvent.id === 'june-suitcase' && state.flags.includes('guest-request-june-keep-luggage-closed-fulfilled')) {
+    return { ...baseEvent, description: 'Из номера Джун доносится скребущий звук. Затем три коротких удара изнутри чемодана. Ты обещал не открывать его. Обещание ещё можно сдержать.' };
+  }
+  if (baseEvent.id === 'frank-engine') {
+    return state.flags.includes('guest-request-frank-wake-early-fulfilled')
+      ? { ...baseEvent, description: 'Двигатель на парковке запускается сам. Ты обещал разбудить Фрэнка до четырёх. До рассвета осталось двадцать минут.' }
+      : { ...baseEvent, description: 'На парковке сам собой запускается двигатель. Из номера Фрэнка не доносится ни звука.' };
+  }
+  if (baseEvent.id === 'confession-echo') {
+    return getConfessionEchoEvent({ ...state, activeEvent: 'confession-echo' }) ?? baseEvent;
+  }
+  return baseEvent;
+}
+
+export function getActiveNightEvent(state: GameState): NightEvent | null {
+  if (!state.activeEvent) return null;
+  const scheduled = nightSchedule.find(item => item.event.id === state.activeEvent);
+  if (!scheduled) return null;
+  const movementRoom = state.activeEvent === 'resident-movement'
+    ? state.flags.find(flag => flag.startsWith('resident-movement-room-'))?.slice('resident-movement-room-'.length)
+    : undefined;
+  const corridorRoom = state.activeEvent === 'resident-corridor'
+    ? state.flags.find(flag => flag.startsWith('resident-corridor-room-'))?.slice('resident-corridor-room-'.length)
+    : undefined;
+  return buildNightEvent(state, scheduled.event, movementRoom, corridorRoom);
+}
+
 export function advanceDayTime(state: GameState, minutes = 5): GameState {
   if (state.night || minutes <= 0) return state;
   return { ...state, shiftMinute: Math.min(21 * 60 + 59, state.shiftMinute + minutes) };
@@ -1136,38 +1208,7 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
   const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
   const corridorRoom = due.event.id === 'resident-corridor' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
-  const movementGuest = movementRoom ? getResidentForRoom(state, movementRoom) : null;
-  const movementTrust = movementGuest ? state.guestMemory[movementGuest.id]?.trust ?? 0 : 0;
-  const corridorGuest = corridorRoom ? getResidentForRoom(state, corridorRoom) : null;
-  const corridorTrust = corridorGuest ? state.guestMemory[corridorGuest.id]?.trust ?? 0 : 0;
-  const event = due.event.id === 'resident-corridor' && corridorRoom
-    ? { ...due.event, title: 'Силуэт в коридоре · номер ' + corridorRoom, description: corridorTrust >= 2
-      ? 'Ты замечаешь постояльца в конце коридора. Он стоит неподвижно, будто ждал, когда ты выйдешь из комнаты наблюдения.'
-      : corridorTrust < 0
-        ? 'В конце коридора кто-то резко отступает за угол. На полу остаются мокрые следы, ведущие к номеру ' + corridorRoom + '.'
-        : 'В конце коридора стоит человек в одежде постояльца. Его дверь закрыта, а ключ всё ещё висит на доске за стойкой.'
-    }
-    : due.event.id === 'resident-movement' && movementRoom
-    ? { ...due.event, title: 'Шаги за дверью · номер ' + movementRoom, description: movementTrust >= 2
-      ? 'Из номера ' + movementRoom + ' доносится тихий стук. Затем голос постояльца произносит твоё имя — хотя ты никому не говорил, как тебя зовут.'
-      : movementTrust < 0
-        ? 'Из номера ' + movementRoom + ' доносятся три быстрых удара. Когда ты подходишь ближе, за дверью мгновенно становится тихо.'
-        : 'Из номера ' + movementRoom + ' доносится медленный скрип пола. Шаги подходят к двери и останавливаются прямо за ней.' }
-    : due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
-    ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
-    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')
-      ? { ...due.event, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' }
-      : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-refused')
-        ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
-        : due.event.id === 'room-knock' && state.flags.includes('guest-bell-exposed-admitted')
-          ? { ...due.event, title: 'Ответ из номера 07', description: 'Из номера 07 доносится тихий голос: «Вы ведь уже всё поняли». Ты слышишь, как внутри медленно поворачивают ключ, хотя дверь заперта снаружи.' }
-          : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted') && state.flags.includes('guest-request-bell-no-ledger-fulfilled')
-            ? { ...due.event, title: 'Стук без записи', description: 'Три коротких удара доносятся из номера 07. Ты согласился не вносить Белла в обычную запись о посетителях. Теперь в книге нет ни имени, ни объяснения, кому принадлежит этот номер.' }
-            : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
-              ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
-              : due.event.id === 'confession-echo'
-                ? getConfessionEchoEvent({ ...state, activeEvent: 'confession-echo' }) ?? due.event
-                : due.event;
+  const event = buildNightEvent(state, due.event, movementRoom, corridorRoom);
   const nextState: GameState = {
     ...state,
     nightMinute: due.minute,
