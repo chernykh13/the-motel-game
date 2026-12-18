@@ -215,3 +215,11 @@ The schedule checks the current motel state and prior decisions. For example, re
 - June, Frank and Nora remember the specific choice made during their night incident. Their next arrival acknowledges whether the suitcase was kept closed, Frank was woken, or the second voice at Nora's door was ignored; broken promises produce different callbacks.
 - The return dialogue uses the existing persistent guest-memory and flags, so no save migration is needed.
 - Added regression coverage for guest-specific callbacks and elapsed-day greetings. Total test scenarios: 74.
+
+
+## Guest interrogations · 1.4
+- After inspecting a visitor and asking about a suspicious detail, the player can press for a fuller explanation directly in the in-world guest dialogue.
+- Six distinct confession branches expand the existing mysteries: Evelyn's impossible arrival, Bell and the brass plaque, Miller's 02:17 radio call, June's suitcase, Frank's painted door, and Nora's unnumbered key.
+- Interrogation is trust-gated. A guest who trusts the owner reveals a new piece of evidence; pressing a wary guest too early makes them withdraw and lowers trust.
+- Each confrontation can happen only once per visit. Outcomes and evidence are recorded in the existing journal/evidence systems; no save migration is needed.
+- Added regression coverage for successful disclosure, premature accusation backfire, and duplicate prevention. Total test scenarios: 76.
