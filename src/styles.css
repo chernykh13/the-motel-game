@@ -668,3 +668,13 @@
 .corridor-encounter>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:3px}
 .corridor-encounter button{min-height:36px;font-size:10px}
 @media(prefers-reduced-motion:reduce){.corridor-visitor{animation:none}}
+
+
+/* Room lighting is a persistent in-game state, not a detached settings control. */
+.room-interior.room-dark .room-art{filter:brightness(.28) saturate(.62) contrast(1.12);transition:filter .55s ease}
+.room-interior .room-darkness{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 68% 58%,#17150e22 0%,#08090970 48%,#030404c9 100%);mix-blend-mode:multiply;animation:room-dark-breathe 7s ease-in-out infinite}
+.room-interior.room-dark .room-vignette{opacity:.96}
+.room-interior.room-dark .resident-presence{filter:brightness(.52) drop-shadow(0 0 10px #d4c49a28)}
+.room-interior.room-dark .room-hotspot{filter:brightness(.82)}
+@keyframes room-dark-breathe{0%,100%{opacity:.88}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.room-interior .room-darkness{animation:none}.room-interior.room-dark .room-art{transition:none}}
