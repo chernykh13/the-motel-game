@@ -4,6 +4,52 @@ import {
   inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
+function simulateEconomyPolicy(acceptSuspicious: boolean, shifts = 5) {
+  let state = createInitialState();
+  let lowestBalance = state.money;
+  let accepted = 0;
+  let refused = 0;
+  let suspiciousAccepted = 0;
+
+  for (let day = 0; day < shifts; day += 1) {
+    for (let guestIndex = 0; guestIndex < 6; guestIndex += 1) {
+      if (!state.guest) break;
+      const guest = state.guest;
+      const canAccept = (!guest.suspicious || acceptSuspicious) &&
+        Object.values(state.rooms).some(status => status === 'free') &&
+        state.rooms[guest.room] === 'free';
+      const result = resolveGuest(verifyGuestDocuments(state), canAccept ? 'accept' : 'refuse');
+      expect(result.error).toBeUndefined();
+      state = result.state;
+      if (canAccept) {
+        accepted += 1;
+        if (guest.suspicious) suspiciousAccepted += 1;
+      } else {
+        refused += 1;
+      }
+      lowestBalance = Math.min(lowestBalance, state.money);
+    }
+
+    state = advanceShift(state);
+    state = advanceShift(state);
+    lowestBalance = Math.min(lowestBalance, state.money);
+
+    for (const [roomId, status] of Object.entries(state.rooms)) {
+      if (status !== 'dirty') continue;
+      while (state.cleanLaundry < 1 && state.dirtyLaundry > 0 && state.money >= 3) {
+        const washed = washLaundry(state);
+        if (washed.error) break;
+        state = washed.state;
+      }
+      if (state.cleanLaundry < 1 || state.money < ROOM_CLEANING_COST) break;
+      state = cleanRoom(state, roomId);
+      lowestBalance = Math.min(lowestBalance, state.money);
+    }
+  }
+
+  return { state, lowestBalance, accepted, refused, suspiciousAccepted };
+}
+
 describe('THE MOTEL game loop', () => {
   it('starts with the first guest and a clean initial state', () => {
     const state = createInitialState();
@@ -1472,4 +1518,30 @@ describe('THE MOTEL game loop', () => {
     expect(line.maintenance.plumbing).toBe(94);
   });
 
+
+  it('keeps the conservative five-shift operating loop solvent while servicing rooms and laundry', () => {
+    const result = simulateEconomyPolicy(false, 5);
+    expect(result.accepted).toBeGreaterThan(0);
+    expect(result.suspiciousAccepted).toBe(0);
+    expect(result.lowestBalance).toBeGreaterThan(0);
+    expect(Object.values(result.state.rooms).filter(status => status === 'dirty')).toHaveLength(0);
+    expect(result.state.day).toBe(6);
+  });
+
+  it('shows the measurable income premium of accepting suspicious guests across five shifts', () => {
+    const cautious = simulateEconomyPolicy(false, 5);
+    const riskTaking = simulateEconomyPolicy(true, 5);
+    expect(riskTaking.suspiciousAccepted).toBeGreaterThan(0);
+    expect(riskTaking.state.money).toBeGreaterThan(cautious.state.money);
+    expect(riskTaking.lowestBalance).toBeGreaterThan(0);
+    expect(cautious.lowestBalance).toBeGreaterThan(0);
+  });
+
+  it('projects the same morning balance before and after accepting the current guest', () => {
+    const initial = createInitialState();
+    const before = getShiftForecast(initial);
+    const accepted = resolveGuest(verifyGuestDocuments(initial), 'accept').state;
+    const after = getShiftForecast(accepted);
+    expect(before.projectedBalanceIfAccepted).toBe(after.projectedBalance);
+  });
 });
