@@ -109,3 +109,10 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The response depends on the resident's trust and is written to the journal. The encounter can only be resolved once per in-game day.
 - The hallway camera can preserve a separate one-time frame of the figure after its feed has been inspected.
 - Both the encounter and camera evidence are driven by saved game flags and the in-game clock.
+
+
+## Room lighting and resident reactions
+- Each guest room has a clickable wall switch integrated into the scene. During the night, switching the light on or off advances the shift clock and records the interaction.
+- Light state is stored in the save flags per room, so it survives reloads and manual saves.
+- Occupants react differently depending on their remembered trust: a trusted guest may quietly welcome the darkness, while a hostile guest reacts with an abrupt impact behind the door.
+- The room art and resident silhouette respond visually to darkness; the switch remains directly selectable in the scene.
