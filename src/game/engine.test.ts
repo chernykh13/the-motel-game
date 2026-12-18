@@ -69,6 +69,15 @@ describe('THE MOTEL game loop', () => {
     expect(loadGame(JSON.stringify(resolved.state)).serviceIssues[0].status).toBe('resolved');
   });
 
+  it('restores resident identity in older saves that already have occupied rooms', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const old = { ...admitted } as Record<string, unknown>;
+    delete old.serviceIssues;
+    const restored = loadGame(JSON.stringify(old));
+    expect(getResidentForRoom(restored, '04')?.id).toBe('evelyn');
+    expect(getRoomServiceIssue(restored, '04')).toBeNull();
+  });
+
   it('lets the player visit an occupied room and build trust through conversation', () => {
     const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
     expect(getResidentForRoom(admitted, '04')?.id).toBe('evelyn');
