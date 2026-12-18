@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, inspectCamera, recordCameraFigure, guestGreeting, loadGame, takeInventoryItem, useInventoryItem,
+  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, loadGame, takeInventoryItem, useInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
