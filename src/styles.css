@@ -628,3 +628,20 @@
 
 .corridor-door.service-needed{border-color:#b9955d;box-shadow:0 0 0 1px #b9955d66,inset 0 0 14px #b9955d20}
 .corridor-door.service-needed small{color:#e0bb7a;text-shadow:0 0 8px #d3a65c}
+
+
+/* Residents are part of the room scene, not a separate screen. */
+.resident-presence{position:absolute;z-index:5;left:48%;bottom:18%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:transparent;color:#d7c8ad;cursor:pointer;filter:drop-shadow(0 5px 8px #000b);animation:resident-breathe 4.8s ease-in-out infinite}
+.resident-presence img{width:clamp(54px,17%,82px);height:auto;max-height:24%;object-fit:contain;opacity:.94;transition:filter .25s,opacity .25s}
+.resident-presence span{font:8px 'DM Mono',monospace;letter-spacing:1px;text-shadow:0 2px 5px #000}
+.resident-presence.guarded img{filter:grayscale(.8) brightness(.72)}
+.resident-presence:hover img,.resident-presence:focus-visible img{filter:brightness(1.2);opacity:1}
+.resident-card{position:absolute;z-index:12;left:7%;right:7%;bottom:9%;padding:13px 14px 12px;background:linear-gradient(145deg,#29251fF5,#171613F7);border:1px solid #806c4f;box-shadow:0 12px 30px #000b;color:#e3d6c1;display:grid;gap:7px}
+.resident-card>small{font:8px 'DM Mono',monospace;letter-spacing:1.2px;color:#c5a36d}
+.resident-card>b{font:600 15px Georgia,serif}
+.resident-card>p{margin:0;color:#c9bdab;font-size:11px;line-height:1.55}
+.resident-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:7px;margin-top:3px}
+.resident-actions button{min-height:36px;font-size:10px}
+.resident-absence{position:absolute;z-index:4;bottom:13%;left:10%;right:10%;padding:8px;background:#171613d9;border:1px solid #66553e;color:#b9a98e;text-align:center;font-size:9px;letter-spacing:.3px}
+@keyframes resident-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.resident-presence{animation:none}}
