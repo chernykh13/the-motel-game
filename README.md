@@ -21,6 +21,7 @@ npm run build
 - Purpose-built 9:16 illustrated reception, corridor, guest-room, parking and security-room backgrounds in `public/assets/backgrounds/`, with interactive doors and independent character/clock layers.
 - Standalone illustrated guest assets for Evelyn Harper, Mr Bell and Thomas Miller in `public/assets/characters/`; all three portraits blink, the waiting guest has a subtle breathing/weight-shift idle, and Mr Bell shifts to a guarded expression after the player exposes his false document.
 - Guest check-in with inspection, mandatory document review, acceptance and refusal.
+- In-dialogue document assessment with a contextual confrontation action for Mr Bell; exposing the false paper adds a persistent case-file clue and changes his response.
 - Three guests per shift, with guest order rotating by day.
 - Room occupancy, checkout at dawn, housekeeping and money tracking.
 - Day/night progression and a one-time scripted parking-camera incident.
