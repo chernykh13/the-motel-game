@@ -413,6 +413,58 @@ function LaundryRoom({ game, onWash, onNavigate }: { game: GameState; onWash: ()
   </section>;
 }
 
+function OwnerRoomScene({ game, onEvidence, onNavigate, onNotice }: { game: GameState; onEvidence: (evidence: Evidence) => void; onNavigate: (target: string) => void; onNotice: (message: string) => void }) {
+  const [selected, setSelected] = useState<'ledger'|'photo'|'drawer'|null>(null);
+  const hasLedger = game.evidence.some(item => item.id === 'owner-ledger-fragment');
+  const hasPhoto = game.evidence.some(item => item.id === 'owner-family-photo');
+  const hasLetter = game.evidence.some(item => item.id === 'owner-letter-sealed');
+  const drawerOpen = hasLedger && hasPhoto;
+  const inspect = (id: 'ledger'|'photo'|'drawer') => {
+    setSelected(id);
+    if (id === 'ledger' && !hasLedger) {
+      onEvidence({ id:'owner-ledger-fragment', title:'Запись в личном журнале владельца', location:'Комната владельца', detail:'На полях старого журнала прежний хозяин несколько раз обвёл номер 08. Последняя запись сделана торопливым почерком: «Не заселять. Если в книге появится чужая подпись — не исправлять её».' });
+    } else if (id === 'photo' && !hasPhoto) {
+      onEvidence({ id:'owner-family-photo', title:'Старая фотография', location:'Комната владельца', detail:'На фотографии владелец стоит у входа в мотель рядом с семьёй. Снимок датирован 1987 годом. На стекле рамки есть свежая царапина, словно кто-то недавно пытался стереть ещё одну фигуру на заднем плане.' });
+    } else if (id === 'drawer' && !drawerOpen) {
+      onNotice('Ящик заперт. На замке нет скважины — только маленькое круглое отверстие.');
+    } else if (id === 'drawer' && drawerOpen && !hasLetter) {
+      onEvidence({ id:'owner-letter-sealed', title:'Запечатанное письмо', location:'Комната владельца · нижний ящик', detail:'В конверте нет адреса и имени. Внутри одна короткая записка: «Если ты читаешь это, значит, мотель снова кому-то принадлежит. Не проверяй номер 08 в одиночку. И никогда не отвечай, если из него назовут тебя по имени».' });
+    }
+  };
+  const details = selected === 'ledger'
+    ? { title:'Личный журнал', text:'Пожелтевшие страницы, записи о ремонте и расходах. Несколько строк вырваны с корнем.', action:'Осмотреть записи', done:hasLedger }
+    : selected === 'photo'
+      ? { title:'Фотография', text:'Семейный снимок в потемневшей рамке. На обороте едва заметна дата: OCT 1987.', action:'Перевернуть фотографию', done:hasPhoto }
+      : selected === 'drawer'
+        ? { title:'Нижний ящик', text:drawerOpen ? 'Замок поддался. Внутри лежит конверт, которого не было видно раньше.' : 'Ящик заперт. Странно, но на дереве нет следов обычного замка.', action:hasLetter?'В ящике пусто':'Открыть ящик', done:hasLetter }
+        : null;
+  return <section className="owner-room">
+    <div className="owner-scene">
+      <div className="owner-wallpaper"/>
+      <div className="owner-window"><i/><span>ROUTE 9</span></div>
+      <div className="owner-lamp"><i/></div>
+      <div className="owner-bookshelf"><i/><i/><i/><b>FILES</b></div>
+      <div className="owner-desk"><div className="owner-desk-top"/><div className="owner-desk-front"><i/><i/></div></div>
+      <button className={'owner-object owner-ledger'+(selected==='ledger'?' selected':'')} onClick={()=>inspect('ledger')} aria-label="Осмотреть журнал прежнего владельца"><span>LEDGER</span><i/></button>
+      <button className={'owner-object owner-photo'+(selected==='photo'?' selected':'')} onClick={()=>inspect('photo')} aria-label="Осмотреть семейную фотографию"><span>1987</span><i/></button>
+      <button className={'owner-object owner-drawer'+(selected==='drawer'?' selected':'')} onClick={()=>inspect('drawer')} aria-label="Осмотреть нижний ящик стола"><i/><span>{drawerOpen?'UNLOCKED':'LOCKED'}</span></button>
+      <div className="owner-floor"/>
+      {details && <div className="owner-object-card">
+        <button className="owner-card-close" onClick={()=>setSelected(null)} aria-label="Закрыть">×</button>
+        <small>ЛИЧНЫЕ ВЕЩИ · ПРЕЖНИЙ ВЛАДЕЛЕЦ</small>
+        <b>{details.title}</b><p>{details.text}</p>
+        <button className="primary" disabled={details.done} onClick={()=>inspect(selected!)}>{details.done?'УЖЕ ИЗУЧЕНО':details.action}</button>
+      </div>}
+      <div className="owner-scene-label">PRIVATE · STAFF ONLY</div>
+    </div>
+    <div className="owner-progress">
+      <div><small>НАЙДЕНО В КОМНАТЕ</small><b>{[hasLedger,hasPhoto,hasLetter].filter(Boolean).length} / 3</b></div>
+      <p>{hasLetter?'Записка оставляет больше вопросов, чем ответов. Номер 08 теперь невозможно считать обычной комнатой.':drawerOpen?'Обе находки будто связаны с одним и тем же номером. Нижний ящик больше не заперт.':hasLedger||hasPhoto?'Что-то в этой комнате не даёт покоя. Стоит осмотреть остальные вещи.':'Здесь почти ничего не меняли со времён прежнего хозяина. Пыль лежит ровным слоем, кроме нескольких предметов.'}</p>
+    </div>
+    <div className="scene-portals"><button className="scene-portal portal-left" onClick={()=>onNavigate('desk')}><DoorOpen size={15}/><span>РЕСЕПШЕН</span><ArrowUpRight size={12}/></button><button className="scene-portal portal-right" onClick={()=>onNavigate('rooms')}><DoorOpen size={15}/><span>ГОСТЕВОЙ КОРИДОР</span><ArrowUpRight size={12}/></button></div>
+  </section>;
+}
+
 function ScenePortals({ exits, onNavigate }: { exits: { id: string; label: string; side: 'left'|'right' }[]; onNavigate: (target: string) => void }) {
   return <div className="scene-portals" aria-label="Двери и проходы">{exits.map(exit=><button key={exit.id} className={`scene-portal portal-${exit.side}`} onClick={()=>onNavigate(exit.id)}><DoorOpen size={15}/><span>{exit.label}</span><ArrowUpRight size={12}/></button>)}</div>;
 }
@@ -432,6 +484,7 @@ function WorldExits({ screen, onNavigate }: { screen: string; onNavigate: (targe
     'guest-room': [{ id:'rooms', label:'ВЫЙТИ В КОРИДОР', direction:'left' }],
     laundry: [{ id:'rooms', label:'ГОСТЕВОЙ КОРИДОР', direction:'left' }, { id:'desk', label:'РЕСЕПШЕН', direction:'right' }],
     parking: [{ id:'desk', label:'ВОЙТИ В МОТЕЛЬ', direction:'left' }],
+    'owner-room': [{ id:'desk', label:'РЕСЕПШЕН', direction:'left' }, { id:'rooms', label:'ГОСТЕВОЙ КОРИДОР', direction:'right' }],
     cameras: [
       { id:'desk', label:'К РЕСЕПШЕНУ', direction:'left' },
       { id:'parking', label:'КАМЕРА · ПАРКОВКА', direction:'right' }
@@ -640,7 +693,7 @@ export default function App() {
   };
   const locationTitles: Record<string,string> = {
     desk:'Ресепшен', rooms:'Гостевой коридор', 'guest-room':'Номер '+selectedRoom,
-    parking:'Парковка', laundry:'Прачечная', cameras:'Комната наблюдения', phone:'Телефон', journal:'Книга регистрации'
+    parking:'Парковка', laundry:'Прачечная', 'owner-room':'Комната владельца', cameras:'Комната наблюдения', phone:'Телефон', journal:'Книга регистрации'
   };
 
   return <main className="shell">
@@ -649,6 +702,7 @@ export default function App() {
       {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} guestId={game.guest?.id ?? null} guestMood={game.guest?.id === 'bell' && game.flags.includes('guest-bell-exposed') ? 'guarded' : game.guest && (game.inspected || game.docs) ? 'wary' : 'neutral'} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div></>}
       {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom} onEncounter={handleResidentEncounter} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
       {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice} onEvidence={recordEvidence} onTakeItem={takeItem} inventory={game.inventory} selectedItem={selectedInventoryItem} onUseItem={applyItem} serviceIssue={getRoomServiceIssue(game, selectedRoom)} onResolveServiceIssue={()=>resolveServiceIssue(selectedRoom)} onResidentDecision={(decision)=>handleResidentDecision(selectedRoom,decision)} onToggleLight={()=>handleRoomLight(selectedRoom)} onCheckDoor={()=>handleRoomDoor(selectedRoom)}/>}
+       {screen === 'owner-room' && <OwnerRoomScene game={game} onEvidence={recordEvidence} onNotice={setNotice} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
        {screen === 'laundry' && <LaundryRoom game={game} onWash={handleWashLaundry} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
       {screen === 'parking' && <ParkingScene game={game} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onEvidence={recordEvidence} onTakeItem={takeItem} inventory={game.inventory} selectedItem={selectedInventoryItem} onUseItem={applyItem}/>}
       {['guest-room','parking'].includes(screen) && <div className="inventory-overlay"><div className="inventory-label"><span>ИНВЕНТАРЬ</span><small>{game.inventory.filter(item=>!item.usedAt).length} ПРЕДМ.</small></div><div className="inventory-slots">{game.inventory.length === 0 ? <span className="inventory-empty">Пока пусто</span> : game.inventory.map(item=><button key={item.id} className={'inventory-item'+(item.usedAt?' used':'')+(selectedInventoryId===item.id?' active':'')} disabled={!!item.usedAt} onClick={()=>setSelectedInventoryId(selectedInventoryId===item.id?null:item.id)}><b>{item.title}</b><small>{item.usedAt?'ИСПОЛЬЗОВАНО':selectedInventoryId===item.id?'ВЫБРАНО':'ВЫБРАТЬ'}</small></button>)}</div>{selectedInventoryItem && <p className="inventory-hint">{selectedInventoryItem.detail} Коснись объекта и выбери «Применить».</p>}</div>}
@@ -656,7 +710,7 @@ export default function App() {
       {screen === 'phone' && <section className="phone-room"><div className="phone-heading"><small>МЕЖДУГОРОДНЯЯ ЛИНИЯ · 01</small><span className={game.activeEvent === 'phone-whisper' ? 'phone-led ringing' : 'phone-led'}>{game.activeEvent === 'phone-whisper' ? 'INCOMING' : 'STANDBY'}</span></div><div className="phone-table"><div className="phone-shadow"/><div className="phone-handset"><i/><b/><i/></div><div className="phone-base"><div className="phone-speaker"/><div className="phone-dial"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>*</span><span>0</span><span>#</span></div><div className="phone-label">BELL SYSTEM · 1989</div></div></div><div className="phone-status"><b>{game.activeEvent === 'phone-whisper' ? 'ЛИНИЯ ЗАНЯТА' : 'НЕТ ВХОДЯЩИХ ЗВОНКОВ'}</b><p>{game.activeEvent === 'phone-whisper' ? 'Телефон звонит, хотя никто не набирал номер. Трубка слегка дрожит на рычаге.' : 'В трубке слышен ровный гудок. На корпусе пожелтела наклейка с номером мотеля.'}</p><button className="primary wide" onClick={() => setNotice(game.activeEvent === 'phone-whisper' ? 'Звонок ещё не закончился. Решение нужно принять в появившемся окне.' : 'Гудок обрывается. На линии никого нет.')}>Проверить линию</button></div><p className="phone-footnote">НЕ ОСТАВЛЯЙ ТРУБКУ СНЯТОЙ НА НОЧЬ.</p></section>}
       {screen === 'journal' && <div className="journal-screen">{game.evidence.length > 0 && <section className="evidence-file"><div className="evidence-heading"><span>CASE FILE · ROUTE 9</span><b>НАЙДЕННЫЕ УЛИКИ · {game.evidence.length}</b></div>{game.evidence.map(item=><article className="evidence-item" key={item.id}><small>{item.location}</small><b>{item.title}</b><p>{item.detail}</p></article>)}</section>}<div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div></div>}
       {screen === 'plan' && <div className="plan">{['РЕСЕПШЕН|Стойка, книга, телефон','ГОСТЕВЫЕ НОМЕРА|Коридор и восемь комнат','ПРАЧЕЧНАЯ|Служебное помещение','КОМНАТА НАБЛЮДЕНИЯ|Мониторы камер','КОМНАТА ВЛАДЕЛЬЦА|Личные вещи прежнего хозяина','ПАРКОВКА|Въезд с трассы 9'].map((v, i) => <button key={v} className="plan-place" onClick={()=>{if(i===0)setScreen('desk');else if(i===1)setScreen('rooms');else if(i===2)setScreen('laundry');else if(i===3)setScreen('cameras');else if(i===5)setScreen('parking');else setNotice('Эта локация появится в следующем этапе разработки.')}}><b>0{i+1}</b><strong>{v.split('|')[0]}</strong><small>{v.split('|')[1]}</small></button>)}</div>}
-      {['phone','journal','plan','cameras'].includes(screen) && <WorldExits screen={screen} onNavigate={(target) => { setScreen(target); setModal(null); setNotice(''); }}/>}
+      {['phone','journal','plan','cameras','owner-room'].includes(screen) && <WorldExits screen={screen} onNavigate={(target) => { setScreen(target); setModal(null); setNotice(''); }}/>}
       <div className="shift"><div><b>{game.night ? 'НОЧНАЯ СМЕНА' : 'ВЕЧЕРНЯЯ СМЕНА'}</b><small>{game.night ? 'До рассвета' : 'До закрытия мотеля'}</small></div><button className="primary" disabled={game.night && (game.nightMinute < 29 * 60 + 59 || !!game.activeEvent)} onClick={nextShift}>{game.night ? <Sun size={16}/> : <Moon size={16}/>} {game.night ? (game.nightMinute < 29 * 60 + 59 ? 'Дождаться рассвета' : 'Закончить смену') : 'Закончить день'}</button></div>
     </section>
     {notice && <button className="toast" onClick={() => setNotice('')}>{notice}<X size={14}/></button>}
