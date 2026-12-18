@@ -604,3 +604,15 @@
 .save-slot-actions button{border:1px solid #756044;background:#332d22;color:#d7c49f;padding:9px 10px;font-size:10px}
 .save-slot-actions button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:390px){.save-slot{align-items:flex-start;flex-direction:column}.save-slot-actions{width:100%}.save-slot-actions button{flex:1}}
+
+
+/* Guest service requests are handled inside the conversation. */
+.guest-request{margin:12px 0;padding:12px;background:#28251f;border:1px solid #62513a;display:grid;gap:7px}
+.guest-request>small{font:9px 'DM Mono';letter-spacing:1.2px;color:#c7a46d}
+.guest-request>b{font:600 13px Georgia,serif;color:#e3d4b8}
+.guest-request>p{margin:0;color:#b9ad99;font-size:11px;line-height:1.5}
+.request-actions{display:flex;gap:8px;margin-top:3px}
+.request-actions button{flex:1}
+.request-actions button:disabled{opacity:.4;cursor:not-allowed}
+.request-result{font:9px 'DM Mono';letter-spacing:.8px;color:#b99a72}
+.request-result.fulfilled{color:#9eaf8b}
