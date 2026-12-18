@@ -141,6 +141,31 @@ export function recordResidentCorridorMovement(state: GameState, roomId: string)
   };
 }
 
+export function isRoomLightOn(state: GameState, roomId: string): boolean {
+  return !state.flags.includes('room-light-off-' + roomId);
+}
+
+export function toggleRoomLight(state: GameState, roomId: string): GameState {
+  if (!state.night || !state.rooms[roomId]) return state;
+  const flag = 'room-light-off-' + roomId;
+  const turningOff = !state.flags.includes(flag);
+  const flags = turningOff ? [...state.flags, flag] : state.flags.filter(item => item !== flag);
+  const guest = getResidentForRoom(state, roomId);
+  const trust = guest ? state.guestMemory[guest.id]?.trust ?? 0 : 0;
+  const text = turningOff
+    ? trust >= 2
+      ? 'Ты выключил свет в номере ' + roomId + '. Постоялец тихо произнёс: «Так лучше. Теперь он не увидит нас».'
+      : trust < 0
+        ? 'Свет в номере ' + roomId + ' погас. За дверью немедленно раздался короткий удар, будто кто-то проверил, заперта ли она.'
+        : 'Ты выключил свет в номере ' + roomId + '. Из темноты донёсся звук босых шагов, хотя постоялец не двигался.'
+    : 'Свет в номере ' + roomId + ' снова загорелся. На мгновение показалось, что у окна стоял кто-то ещё.';
+  return {
+    ...state,
+    flags,
+    journal: [{ time: formatNightTime(state.nightMinute), text, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+  };
+}
+
 export function getResidentCorridorRoom(state: GameState): string | null {
   if (!state.night) return null;
   const flag = state.flags.find(item => item.startsWith('resident-corridor-room-') && !state.flags.includes('resident-corridor-handled-' + state.day + '-' + item.slice('resident-corridor-room-'.length)));
