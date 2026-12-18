@@ -68,3 +68,11 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Add one-time guest service requests during check-in: Evelyn asks for discretion, Thomas can be served coffee for $3, and Mr Bell asks to avoid the guest ledger. Fulfilment/decline is recorded, takes five minutes, and affects guest trust; requests cannot be repeated.
 
 - Add a persistent evening clock starting at 18:40. Daytime inspections, document checks, room entry and guest requests advance the clock; it stops at 21:59 until the player starts the night shift, and older saves migrate safely.
+
+
+## Resident service loop
+- Checking a guest in creates a persistent room-specific service request: Evelyn needs an extra blanket, Thomas needs a replacement bedside bulb, and Mr Bell reports a flickering bathroom light.
+- The player visits the occupied room and resolves the request directly from its matching in-world object hotspot; there is no separate service menu.
+- Repairs consume motel funds and ten minutes, and successful service increases the resident's trust.
+- Unresolved requests are marked missed at dawn, lower the guest's trust and create a journal entry.
+- Older saves safely migrate to an empty service-request list.
