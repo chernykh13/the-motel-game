@@ -21,7 +21,7 @@ jobs:
           node --version
           npm --version
       - name: Install dependencies
-        run: set -o pipefail; npm install --no-audit --no-fund --no-progress 2>&1 | tee install.log
+        run: set -o pipefail; npm ci --no-audit --no-fund --no-progress 2>&1 | tee install.log
       - name: Run tests and build production bundle
         run: set -o pipefail; npm run build 2>&1 | tee build.log
       - name: Upload diagnostic logs
