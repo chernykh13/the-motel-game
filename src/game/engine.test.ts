@@ -1387,4 +1387,89 @@ describe('THE MOTEL game loop', () => {
     expect(leftAlone.activeEvent).toBeNull();
   });
 
+  it('orders overlapping night incidents by their actual in-game time', () => {
+    const state = {
+      ...createInitialState(),
+      day: 2,
+      night: true,
+      nightMinute: 25 * 60,
+      roomResidents: { '04': 'evelyn' },
+      flags: ['room-08-call-answered'],
+      resolvedEvents: ['resident-movement']
+    };
+    const first = advanceNightTime(state, 60);
+    expect(first.event?.id).toBe('resident-corridor');
+    expect(first.event?.time).toBe('01:10');
+
+    const second = advanceNightTime({
+      ...first.state,
+      activeEvent: null,
+      nightMinute: 25 * 60 + 50,
+      resolvedEvents: [...first.state.resolvedEvents, 'resident-corridor']
+    }, 10);
+    expect(second.event?.id).toBe('room-08-aftercall');
+    expect(second.event?.time).toBe('01:55');
+  });
+
+  it('turns guest night decisions into lasting maintenance damage', () => {
+    const base = createInitialState();
+    const june = resolveGuestNightIncident({
+      ...base,
+      activeEvent: 'june-suitcase',
+      guestMemory: { june: { visits: 1, lastOutcome: 'accepted', lastDay: 1, trust: 0, wasInspected: false, documentsChecked: true } }
+    }, 'open');
+    expect(june.maintenance.plumbing).toBe(88);
+
+    const frank = resolveGuestNightIncident({ ...base, activeEvent: 'frank-engine' }, 'ignore');
+    expect(frank.maintenance.electrical).toBe(90);
+
+    const nora = resolveGuestNightIncident({ ...base, activeEvent: 'nora-knock' }, 'check');
+    expect(nora.maintenance.heating).toBe(92);
+    expect(nora.journal[0].text).toContain('состояние снизилось');
+  });
+
+  it('charges the next morning for maintenance damage caused by a night incident', () => {
+    const damaged = resolveGuestNightIncident({
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'june-suitcase',
+      maintenance: { heating: 100, plumbing: 55, electrical: 100 }
+    }, 'open');
+    expect(damaged.maintenance.plumbing).toBe(43);
+
+    const morning = advanceShift(damaged);
+    const operatingEntry = morning.finance.find(entry => entry.category === 'operations' && entry.day === 1);
+    expect(operatingEntry?.amount).toBe(-25);
+    expect(morning.money).toBe(101);
+    expect(morning.maintenance.plumbing).toBe(37);
+  });
+
+  it('makes Room 08 investigations physically affect the motel while avoiding them does not', () => {
+    const answered = resolveRoom08NightEvent({
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'room-08-aftercall',
+      flags: ['room-08-call-answered']
+    }, 'inspect-owner-room');
+    expect(answered.maintenance.electrical).toBe(92);
+    expect(answered.flags).toContain('room-08-owner-room-inspected');
+
+    const ignored = resolveRoom08NightEvent({
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'room-08-aftercall',
+      flags: ['room-08-call-answered']
+    }, 'stay-owner-room');
+    expect(ignored.maintenance.electrical).toBe(100);
+    expect(ignored.flags).toContain('room-08-owner-room-avoided');
+
+    const line = resolveRoom08NightEvent({
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'room-08-aftercall',
+      flags: ['room-08-call-ignored']
+    }, 'check-line');
+    expect(line.maintenance.plumbing).toBe(94);
+  });
+
 });
