@@ -60,3 +60,5 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Give guests reactive portrait expressions: Evelyn and Thomas shift to wary artwork after inspection or document checks, while Mr Bell's guarded portrait appears after scrutiny; all three have subtle blink animation.
 
 - Validate inventory use against meaningful item-target combinations: irrelevant objects no longer consume items; matching the dry cigarette to the parked car reveals a new case-file clue, and the warning card can be prepared beside a phone.
+
+- Separate three-slot manual saves from the continuous autosave; players can save a checkpoint, overwrite a slot, and load a previous local state.
