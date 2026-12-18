@@ -1121,3 +1121,28 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
 .finance-row b{font:9px 'DM Mono';white-space:nowrap}
 .finance-row.income b{color:#a7bd8c}
 .finance-row.expense b{color:#d39a82}
+
+
+/* Evening cash-flow briefing inside the motel journal */
+.shift-forecast{margin:0 0 16px;padding:13px;background:linear-gradient(150deg,#292820,#171915);border:1px solid #8a7651;box-shadow:inset 0 0 28px #d5b77b0b}
+.forecast-heading{display:flex;justify-content:space-between;align-items:center;padding-bottom:9px;border-bottom:1px solid #66563b;color:#c7ae80;font:8px 'DM Mono';letter-spacing:1px}
+.forecast-heading b{color:#e0d1b3}
+.forecast-balance{display:flex;flex-direction:column;align-items:center;padding:14px 6px 12px;text-align:center;border-bottom:1px solid #ffffff17}
+.forecast-balance small,.forecast-grid small,.forecast-offer small{font:7px 'DM Mono';letter-spacing:1px;color:#a89a7e}
+.forecast-balance strong{margin:5px 0;color:#d9d0b8;font:28px 'DM Mono'}
+.forecast-balance strong.negative{color:#d58b78}
+.forecast-balance span{font-size:8px;color:#8f897a}
+.forecast-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#ffffff16;border:1px solid #ffffff12;margin:10px 0}
+.forecast-grid>div{display:flex;flex-direction:column;gap:5px;padding:9px;background:#201f1a}
+.forecast-grid b{font:13px 'DM Mono';color:#d7c7a6}
+.forecast-offer{padding:10px;background:#373022;border:1px solid #8d7449}
+.forecast-offer>div{display:flex;flex-direction:column;gap:4px}
+.forecast-offer>div>b{font:15px 'DM Mono';color:#c8d2a4}
+.forecast-offer>div>span{font-size:9px;color:#c6b99e}
+.forecast-offer>div>span strong{font:12px 'DM Mono';color:#e5d4af}
+.forecast-offer p{margin:7px 0 0;font-size:8px;line-height:1.5;color:#a99d86}
+.forecast-warning{margin:9px 0 0;padding:8px;border-left:2px solid #b77c65;background:#482d27;color:#e2b2a1;font:8px 'DM Mono';line-height:1.5}
+.forecast-stock{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.forecast-stock span{display:flex;justify-content:space-between;gap:5px;padding:6px;background:#ffffff08;color:#a79c86;font:7px 'DM Mono'}
+.forecast-stock b{color:#d6c6a5}
+@media(max-width:520px){.shift-forecast{padding:10px}.forecast-balance strong{font-size:25px}.forecast-stock span{font-size:6px}}
