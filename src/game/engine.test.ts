@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, loadGame, takeInventoryItem, useInventoryItem,
+  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -179,6 +179,27 @@ describe('THE MOTEL game loop', () => {
     expect(used.inventory[0].usedAt).toContain('Окно номера 04');
     expect(used.flags).toContain('used-item-dry-cigarette-window');
     expect(useInventoryItem(used, 'dry-cigarette', 'phone', 'Телефон')).toEqual(used);
+  });
+
+  it('only allows meaningful inventory combinations and preserves an item after an invalid target', () => {
+    const card = takeInventoryItem(createInitialState(), { id:'warning-card', title:'Карточка с предупреждением', detail:'Не отвечай, если позвонят изнутри.', source:'Номер 04 · тумбочка' });
+    expect(canUseInventoryItem(card, 'warning-card', 'window')).toBe(false);
+    expect(useInventoryItem(card, 'warning-card', 'window', 'Окно')).toEqual(card);
+    expect(card.inventory[0].usedAt).toBeNull();
+    expect(canUseInventoryItem(card, 'warning-card', 'phone')).toBe(true);
+    const prepared = useInventoryItem(card, 'warning-card', 'phone', 'Телефон');
+    expect(prepared.inventory[0].usedAt).toContain('Телефон');
+    expect(prepared.flags).toContain('warning-card-prepared');
+  });
+
+  it('matches the dry cigarette with the car ashtray and records a new clue', () => {
+    const cigarette = takeInventoryItem(createInitialState(), { id:'dry-cigarette', title:'Сухая сигарета', detail:'Бумага совершенно сухая.', source:'Парковка · водосток' });
+    expect(canUseInventoryItem(cigarette, 'dry-cigarette', 'car')).toBe(true);
+    const matched = useInventoryItem(cigarette, 'dry-cigarette', 'car', 'Машина у въезда');
+    expect(matched.inventory[0].usedAt).toContain('Машина');
+    expect(matched.flags).toContain('cigarette-car-match');
+    expect(matched.evidence[0].id).toBe('car-ashtray-cigarette');
+    expect(useInventoryItem(matched, 'dry-cigarette', 'car', 'Машина')).toEqual(matched);
   });
 
   it('persists camera inspections and only records the parking figure after it has been observed', () => {
