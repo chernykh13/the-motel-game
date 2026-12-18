@@ -277,6 +277,14 @@ export function getResidentDialogue(state: GameState, roomId: string): string {
   if (state.flags.includes(key)) return 'Мы уже говорили сегодня. Спасибо, что заглянули.';
   const issue = getRoomServiceIssue(state, roomId);
   const trust = state.guestMemory[guest.id]?.trust ?? 0;
+  const movementFlag = 'resident-movement-room-' + roomId;
+  const movementEvidence = state.evidence.some(item => item.id === movementFlag);
+  if (state.flags.includes(movementFlag) && movementEvidence) {
+    if (trust >= 2) return 'Вы нашли следы. Я тоже слышал шаги, но они шли не от кровати. Они были под ней. Пожалуйста, не оставляйте меня здесь одного.';
+    if (trust < 0) return 'Это ничего не доказывает. Не надо делать вид, будто вы знаете, что здесь происходит. Просто закройте дверь.';
+    return 'Это не мои следы. Я не вставал с кровати. Я слышал, как кто-то ходил по комнате, но дверь всё время была заперта.';
+  }
+  if (state.flags.includes(movementFlag)) return 'Ночью кто-то ходил по комнате. Я слышал шаги совсем рядом, но когда включил свет, никого не было.';
   if (trust <= -2) return 'Не нужно было приходить. После прошлого раза я не уверен, что могу вам доверять.';
   if (trust < 0) return 'Вы уже однажды подвели меня. Надеюсь, сегодня всё будет иначе.';
   if (trust >= 2) return 'Я знал, что вы заглянете. Здесь легче оставаться, когда кто-то помнит, что ты не просто номер в книге.';
@@ -297,17 +305,28 @@ export function resolveResidentConversation(state: GameState, roomId: string, de
   const key = 'resident-talked-' + state.day + '-' + roomId;
   if (state.flags.includes(key)) return { state, error: 'Сегодня вы уже навещали этого постояльца.' };
   const memory = state.guestMemory[guest.id];
+  const movementFlag = 'resident-movement-room-' + roomId;
+  const hasMovementEvidence = state.evidence.some(item => item.id === movementFlag);
+  const discussedFlag = 'resident-movement-discussed-' + state.day + '-' + roomId;
+  const isConfrontation = decision === 'ask' && state.flags.includes(movementFlag) && hasMovementEvidence;
+  const trust = memory?.trust ?? 0;
+  const reactionFlag = trust >= 2 ? 'resident-movement-admitted-' + roomId : 'resident-movement-denied-' + roomId;
   const entry: Entry = {
     time: state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute),
-    text: decision === 'ask'
-      ? 'Ты навестил ' + guest.name + ' в номере ' + roomId + ' и поинтересовался, всё ли в порядке.'
-      : 'Ты заглянул к ' + guest.name + ' в номер ' + roomId + ', но решил не беспокоить его.',
-    kind: decision === 'ask' ? 'good' : 'normal'
+    text: isConfrontation
+      ? 'Ты показал ' + guest.name + ' следы из номера ' + roomId + '. ' + (trust >= 2 ? 'Постоялец признался, что слышал шаги под кроватью.' : 'Постоялец отверг объяснение и попросил больше не вмешиваться.')
+      : decision === 'ask'
+        ? 'Ты навестил ' + guest.name + ' в номере ' + roomId + ' и поинтересовался, всё ли в порядке.'
+        : 'Ты заглянул к ' + guest.name + ' в номер ' + roomId + ', но решил не беспокоить его.',
+    kind: isConfrontation && trust < 0 ? 'warning' : decision === 'ask' ? 'good' : 'normal'
   };
+  const flags = [...state.flags, key];
+  if (isConfrontation && !flags.includes(discussedFlag)) flags.push(discussedFlag);
+  if (isConfrontation && !flags.includes(reactionFlag)) flags.push(reactionFlag);
   return {
     state: {
       ...state,
-      flags: [...state.flags, key],
+      flags,
       guestMemory: memory && decision === 'ask'
         ? { ...state.guestMemory, [guest.id]: { ...memory, trust: Math.min(3, memory.trust + 1) } }
         : state.guestMemory,
