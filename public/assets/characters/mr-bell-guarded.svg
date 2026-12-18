@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="420" viewBox="0 0 260 420">
+<defs>
+ <linearGradient id="coat" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#343936"/><stop offset=".48" stop-color="#171e1e"/><stop offset="1" stop-color="#090e10"/></linearGradient>
+ <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#c5a58b"/><stop offset=".55" stop-color="#987764"/><stop offset="1" stop-color="#5c4b43"/></linearGradient>
+ <linearGradient id="hair" x1="0" x2="1"><stop stop-color="#171b1b"/><stop offset=".5" stop-color="#3b3932"/><stop offset="1" stop-color="#111515"/></linearGradient>
+ <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 2H8M0 6H8" stroke="#d7c7aa" stroke-opacity=".04"/></pattern>
+</defs>
+<ellipse cx="130" cy="405" rx="91" ry="10" fill="#030505" opacity=".45"/>
+<path d="M73 174Q43 188 29 229L10 386Q64 414 130 412Q197 414 250 384L231 229Q216 188 187 174L162 158H98Z" fill="url(#coat)" stroke="#080d0e" stroke-width="5"/>
+<path d="M74 181L110 202L130 258L150 202L186 181L161 158H99Z" fill="#292e2c" stroke="#101515" stroke-width="3"/>
+<path d="M111 194L130 254L149 194L139 183L130 207L120 183Z" fill="#5a594e"/>
+<path d="M101 146L101 184Q130 204 159 183L157 146Z" fill="#806457"/>
+<path d="M92 59Q101 24 133 25Q169 27 174 62L171 137Q161 177 130 180Q99 175 89 137Z" fill="url(#skin)" stroke="#58453e" stroke-width="2.5"/>
+<path d="M91 96Q79 110 89 131L98 140L99 97ZM169 96Q183 111 171 132L162 140L161 97Z" fill="#8d6a5a"/>
+<path d="M94 111Q107 101 122 109Q111 119 97 117ZM139 109Q154 101 166 109Q154 120 140 117Z" fill="#ded0b8"/>
+<ellipse cx="111" cy="112" rx="3.5" ry="5" fill="#222b2b"/><ellipse cx="153" cy="112" rx="3.5" ry="5" fill="#222b2b"/>
+<path d="M94 107Q108 96 123 106M138 106Q154 96 168 107" fill="none" stroke="#292622" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M96 99L119 94M143 94L166 99" stroke="#6b5144" stroke-width="1.5" opacity=".8"/>
+<path d="M131 116L125 143Q130 147 137 142" fill="none" stroke="#76584b" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M112 158Q130 154 148 158Q130 162 112 158Z" fill="#4a3431"/>
+<path d="M112 158Q130 160 148 158" stroke="#b88d7b" stroke-width="1.2" fill="none"/>
+<path d="M105 145Q111 149 117 147M143 147Q151 149 156 145" stroke="#76584b" stroke-width="1.2" fill="none" opacity=".7"/>
+<path d="M87 90Q78 52 102 32Q130 8 159 28Q185 47 176 91L168 77Q150 81 137 64Q122 80 96 81Z" fill="url(#hair)" stroke="#141817" stroke-width="4"/>
+<path d="M94 53Q111 20 145 29Q159 33 170 52Q148 40 133 55Q115 69 96 67Z" fill="#535147" opacity=".45"/>
+<path d="M90 73Q83 98 88 126L98 139L96 95ZM174 71Q181 98 173 127L163 139L164 94Z" fill="#202624"/>
+<path d="M75 177L106 197L88 249L59 214ZM185 177L154 197L172 249L201 214Z" fill="#222927" stroke="#080d0e" stroke-width="3"/>
+<path d="M29 236L17 370M229 235L242 369" stroke="#b7ad96" stroke-opacity=".15" stroke-width="3"/>
+<path d="M28 383Q73 398 130 397Q190 398 241 381" fill="none" stroke="#8f8b7b" stroke-opacity=".22" stroke-width="3"/>
+<path d="M73 174Q43 188 29 229L10 386Q64 414 130 412Q197 414 250 384L231 229Q216 188 187 174L162 158H98Z" fill="url(#grain)"/>
+<path d="M111 183L97 213M151 183L165 213" stroke="#c3b9a2" stroke-opacity=".18" stroke-width="2"/>
+<path d="M97 130Q105 135 113 132M147 132Q157 135 164 129" stroke="#57453d" stroke-width="1.4" fill="none"/>
+
+<!-- Subtle periodic blink; the character remains a standalone, scalable SVG asset. -->
+<path d="M96 112 Q111 106 124 112 Q111 118 96 112Z M138 112 Q153 106 166 112 Q153 118 138 112Z" fill="#b28e78" opacity="0">
+ <animate attributeName="opacity" values="0;0;0;1;0;0" keyTimes="0;0.42;0.435;0.45;0.465;1" dur="5.8s" repeatCount="indefinite"/>
+</path>
+</svg>
