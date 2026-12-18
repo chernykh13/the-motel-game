@@ -821,6 +821,14 @@ export function getMaintenanceWarnings(maintenance: MaintenanceState): Maintenan
   return (['heating', 'plumbing', 'electrical'] as const).filter(system => maintenance[system] < 50);
 }
 
+export function isCameraSignalLost(state: GameState, cameraId: string): boolean {
+  if (!state.night) return false;
+  const minute = state.nightMinute;
+  const scheduledBackDoorOutage = cameraId === 'stairs' && minute >= 24 * 60 + 40 && minute < 25 * 60;
+  const electricalFailure = state.maintenance.electrical < 50 && minute >= 25 * 60 + 30 && minute < 25 * 60 + 50;
+  return scheduledBackDoorOutage || electricalFailure;
+}
+
 export function repairMaintenance(state: GameState, system: MaintenanceSystem): { state: GameState; error?: string } {
   if (!['heating', 'plumbing', 'electrical'].includes(system)) return { state, error: 'Неизвестная система мотеля.' };
   const condition = state.maintenance[system];
