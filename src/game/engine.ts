@@ -936,7 +936,7 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
     flags,
     guestMemory: nextMemory ? { ...state.guestMemory, [guestId]: nextMemory } : state.guestMemory,
     evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
-    journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: decision === 'keep' || decision === 'wake' || decision === 'leave' ? 'good' : 'warning' }, ...state.journal].slice(0, 40)
+    journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: decision === 'keep' || decision === 'wake' || decision === 'leave' ? 'good' as const : 'warning' as const }, ...state.journal].slice(0, 40)
   };
 }
 
