@@ -256,3 +256,11 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Their existing night incidents remain conditional on accepting them: June's suitcase incident at 02:20 and Nora's knock at 02:50.
 - Refusing either guest forfeits the offered payment; accepting records the room occupant and pays the nightly rate.
 - Added regression coverage for valid documents, increased rates, refusal and admission.
+
+
+## Motel maintenance and repairs · 1.9
+- Added three persistent motel systems: heating, plumbing and electrical.
+- Their condition declines after each night. A system below 50% increases the next operating settlement (heating +$8, plumbing +$7, electrical +$6).
+- The owner can inspect the maintenance board in the former owner's room and repair a system for $24/$20/$18, restoring up to 45 condition points.
+- Repairs consume the same guest income used for housekeeping, laundry and operating costs; insufficient funds block the action.
+- Older saves migrate with all three systems at 100%. Added regression coverage for migration, repair costs, affordability, wear and operating surcharges.
