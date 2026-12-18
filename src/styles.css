@@ -1133,6 +1133,20 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
 
 
 /* Evening cash-flow briefing inside the motel journal */
+.dawn-report{width:min(100%,520px);max-height:min(82vh,760px);overflow-y:auto;padding:20px;background:linear-gradient(155deg,#292820,#171915);border:1px solid #8a7651;box-shadow:0 24px 70px #000b,inset 0 0 35px #d5b77b0b;color:#e5dcc8}
+.dawn-report h2{margin:8px 0 5px;color:#e9dfc9;font:24px Georgia,serif}
+.dawn-report>p{margin:0 0 13px;color:#a89c83;font-size:11px;line-height:1.55}
+.dawn-report-balance{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 8px;margin:12px 0;background:#10120f;border:1px solid #ffffff17;text-align:center}
+.dawn-report-balance small,.dawn-report-grid small{font:8px 'DM Mono';letter-spacing:1px;color:#a99b7e}
+.dawn-report-balance strong{font:30px 'DM Mono';color:#d8d0b8}
+.dawn-report-balance strong.negative{color:#d58b78}
+.dawn-report-balance span{font-size:9px;color:#8f897a}
+.dawn-report-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:10px 0;background:#ffffff17;border:1px solid #ffffff12}
+.dawn-report-grid>div{display:flex;flex-direction:column;gap:5px;padding:10px;background:#201f1a}
+.dawn-report-grid b{font:14px 'DM Mono';color:#d7c7a6}
+.dawn-report-warning{padding:9px!important;border-left:2px solid #b77c65;background:#482d27;color:#e2b2a1!important;font:8px 'DM Mono';letter-spacing:.6px}
+.dawn-report-note{margin:10px 0!important}
+@media(max-width:520px){.dawn-report{padding:15px}.dawn-report h2{font-size:22px}.dawn-report-balance strong{font-size:26px}}
 .shift-forecast{margin:0 0 16px;padding:13px;background:linear-gradient(150deg,#292820,#171915);border:1px solid #8a7651;box-shadow:inset 0 0 28px #d5b77b0b}
 .forecast-heading{display:flex;justify-content:space-between;align-items:center;padding-bottom:9px;border-bottom:1px solid #66563b;color:#c7ae80;font:8px 'DM Mono';letter-spacing:1px}
 .forecast-heading b{color:#e0d1b3}
