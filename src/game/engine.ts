@@ -246,6 +246,55 @@ export function resolveRoomServiceIssue(state: GameState, roomId: string): { sta
   };
 }
 
+
+export function getResidentForRoom(state: GameState, roomId: string): Guest | null {
+  if (state.rooms[roomId] !== 'occupied') return null;
+  const latest = [...state.serviceIssues].reverse().find(issue => issue.roomId === roomId);
+  return latest ? guests.find(guest => guest.id === latest.guestId) ?? null : null;
+}
+
+export function getResidentDialogue(state: GameState, roomId: string): string {
+  const guest = getResidentForRoom(state, roomId);
+  if (!guest) return '';
+  const key = 'resident-talked-' + state.day + '-' + roomId;
+  if (state.flags.includes(key)) return 'Мы уже говорили сегодня. Спасибо, что заглянули.';
+  const issue = getRoomServiceIssue(state, roomId);
+  if (guest.id === 'evelyn') return issue
+    ? 'Я почти не спала. У окна будто кто-то стоял всю ночь. Вы ведь проверите, что там никого нет?'
+    : 'Спасибо, что пришли. Иногда мне кажется, что в коридоре кто-то останавливается у моей двери.';
+  if (guest.id === 'miller') return issue
+    ? 'Лампа так и не загорелась. Странно, но когда я выключаю свет, из розетки слышно тихое дыхание.'
+    : 'Дорога сегодня была пустой. Слишком пустой для трассы в пятницу.';
+  return issue
+    ? 'Не стоило приходить. Я просил не заходить, пока свет не починят.'
+    : 'Вы проверяете, всё ли в порядке? Это разумно. Особенно в таком месте.';
+}
+
+export function resolveResidentConversation(state: GameState, roomId: string, decision: 'ask' | 'leave'): { state: GameState; error?: string } {
+  const guest = getResidentForRoom(state, roomId);
+  if (!guest) return { state, error: 'В этом номере сейчас никого нет.' };
+  const key = 'resident-talked-' + state.day + '-' + roomId;
+  if (state.flags.includes(key)) return { state, error: 'Сегодня вы уже навещали этого постояльца.' };
+  const memory = state.guestMemory[guest.id];
+  const entry: Entry = {
+    time: state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute),
+    text: decision === 'ask'
+      ? 'Ты навестил ' + guest.name + ' в номере ' + roomId + ' и поинтересовался, всё ли в порядке.'
+      : 'Ты заглянул к ' + guest.name + ' в номер ' + roomId + ', но решил не беспокоить его.',
+    kind: decision === 'ask' ? 'good' : 'normal'
+  };
+  return {
+    state: {
+      ...state,
+      flags: [...state.flags, key],
+      guestMemory: memory && decision === 'ask'
+        ? { ...state.guestMemory, [guest.id]: { ...memory, trust: Math.min(3, memory.trust + 1) } }
+        : state.guestMemory,
+      journal: [entry, ...state.journal].slice(0, 40)
+    }
+  };
+}
+
 export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): { state: GameState; error?: string } {
   const guest = state.guest;
   if (!guest) return { state, error: 'Сейчас никто не стоит у стойки.' };
