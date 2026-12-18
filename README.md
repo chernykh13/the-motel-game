@@ -76,3 +76,12 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Repairs consume motel funds and ten minutes, and successful service increases the resident's trust.
 - Unresolved requests are marked missed at dawn, lower the guest's trust and create a journal entry.
 - Older saves safely migrate to an empty service-request list.
+
+
+## Resident presence and conversations
+- Checked-in guests now appear as character figures inside their occupied rooms during the evening and most of the night.
+- The player can tap a resident in the room to open a contextual conversation card without leaving the scene.
+- Asking whether everything is all right builds trust; choosing not to disturb the guest is neutral.
+- A resident can be visited once per in-game day. Their dialogue reflects their room problem and remembers that a conversation already happened.
+- Between 00:00 and 02:29 the resident may be heard moving around the room but is not visible; the room scene communicates the absence rather than opening a separate menu.
+- Resident presence is derived from saved room occupancy and service history, so older save files remain compatible.
