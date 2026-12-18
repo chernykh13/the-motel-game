@@ -299,7 +299,23 @@ export function recordResidentMovement(state: GameState, roomId: string): GameSt
 
 export function discoverEvidence(state: GameState, evidence: Evidence): GameState {
   if (state.evidence.some(item => item.id === evidence.id)) return state;
-  return { ...state, evidence: [evidence, ...state.evidence] };
+  const evidenceList = [evidence, ...state.evidence];
+  const room08Clues = ['room-08-window', 'room-08-mirror', 'room-08-lamp', 'room-08-bed', 'room-08-door-writing'];
+  const hasAllRoom08Clues = room08Clues.every(id => evidenceList.some(item => item.id === id));
+  if (hasAllRoom08Clues && !state.flags.includes('room-08-all-clues')) {
+    const synthesis: Evidence = {
+      id: 'room-08-layout-match',
+      title: 'Комната из фотографии',
+      detail: 'Ты сравнил окно, зеркало, кровать, лампу и дверь с семейной фотографией прежнего владельца. Номер 08 повторяет композицию снимка почти до сантиметра. Но на фотографии нет кровати — только пустое место, где она стоит сейчас.',
+      location: 'Номер 08 · сопоставление улик'
+    };
+    return appendJournal({
+      ...state,
+      evidence: [synthesis, ...evidenceList],
+      flags: [...state.flags, 'room-08-all-clues']
+    }, 'Пять деталей номера 08 совпали с композицией старой семейной фотографии. В снимке отсутствует только кровать.', 'warning');
+  }
+  return { ...state, evidence: evidenceList };
 }
 
 export function inspectRoom08(state: GameState): { state: GameState; error?: string; discovered: boolean } {
@@ -1136,6 +1152,7 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
   { minute: 27 * 60 + 20, event: { id: 'room-08-knock', title: 'Стук из закрытого крыла', description: 'Из закрытого крыла доносятся три удара. Камера показывает запертую дверь номера 08, но звук идёт изнутри.', time: '03:20', kind: 'warning' }, requires: state => (state.flags.includes('room-08-camera-recorded') || state.flags.includes('room-08-camera-ignored')) && !state.flags.includes('room-08-night-chain-complete') },
   { minute: 27 * 60 + 40, event: { id: 'frank-engine', title: 'Двигатель на парковке', description: 'На парковке сам собой запускается двигатель. Фрэнк просил разбудить его до четырёх, но его номер по-прежнему занят.', time: '03:40', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('frank') }
+  { minute: 27 * 60 + 50, event: { id: 'room-08-call', title: 'Голос по линии 08', description: 'Телефон на стойке звонит, хотя ты находишься в закрытом крыле. На дисплее высвечивается ROOM 08. Из динамика доносится твоё имя, произнесённое голосом прежнего владельца. В письме было сказано не отвечать.', time: '03:50', kind: 'warning' }, requires: state => state.flags.includes('room-08-all-clues') && state.flags.includes('room-08-unlocked') && !state.flags.includes('room-08-call-resolved') },
 ];
 
 function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?: string, corridorRoom?: string): NightEvent {
@@ -1303,7 +1320,7 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
   };
 }
 
-export function resolveRoom08NightEvent(state: GameState, decision: 'record' | 'switch' | 'listen' | 'leave'): GameState {
+export function resolveRoom08NightEvent(state: GameState, decision: 'record' | 'switch' | 'listen' | 'leave' | 'answer' | 'hangup'): GameState {
   if (state.activeEvent === 'room-08-camera') {
     if (decision !== 'record' && decision !== 'switch') return state;
     const recorded = decision === 'record';
@@ -1351,6 +1368,27 @@ export function resolveRoom08NightEvent(state: GameState, decision: 'record' | '
       evidence: listened && !state.evidence.some(item => item.id === evidence.id) ? [evidence, ...state.evidence] : state.evidence,
       inventory: listened && !state.inventory.some(item => item.id === key.id) ? [key, ...state.inventory] : state.inventory,
       journal: [{ time: formatNightTime(state.nightMinute), text: listened ? detail + ' Под монитором лежит латунный ключ без бирки.' : detail, kind: listened ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
+    };
+    return resolveNightEvent(next);
+  }
+  if (state.activeEvent === 'room-08-call') {
+    if (decision !== 'answer' && decision !== 'hangup') return state;
+    const answered = decision === 'answer';
+    const flag = answered ? 'room-08-call-answered' : 'room-08-call-ignored';
+    const detail = answered
+      ? 'Ты поднял трубку. Голос прежнего владельца произнёс твоё имя ещё раз, а затем спросил: «Ты уже занял своё место?» На линии остался только шум дождя.'
+      : 'Ты снял трубку с базы и оборвал соединение, не отвечая. Телефон продолжал звонить ещё несколько секунд, хотя провод был отключён.';
+    const clue: Evidence = {
+      id: 'room-08-call-answer',
+      title: 'Звонок из номера 08',
+      detail,
+      location: 'Ресепшен · телефонная линия'
+    };
+    const next = {
+      ...state,
+      flags: [...state.flags.filter(value => value !== 'room-08-call-resolved'), flag, 'room-08-call-resolved'],
+      evidence: answered && !state.evidence.some(item => item.id === clue.id) ? [clue, ...state.evidence] : state.evidence,
+      journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40)
     };
     return resolveNightEvent(next);
   }
