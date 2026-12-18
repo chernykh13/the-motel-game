@@ -270,7 +270,7 @@ function CorridorScene({ game, onEnter, onNavigate, onEncounter }: { game: GameS
         {Object.entries(game.rooms).slice(0,4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(game.flags.includes('resident-movement-room-'+id)?' movement-needed':'')+(selected===id?' chosen':'')} onClick={()=>touchDoor(id)} aria-label={'Номер '+id+', '+state}><span>{id}</span><i/><small>{state==='occupied'?(getRoomServiceIssue(game,id)?'!':'●'):state==='dirty'?'!':'—'}</small></button>)}
       </div>
       <div className="corridor-doors far">
-        {Object.entries(game.rooms).slice(4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(game.flags.includes('resident-movement-room-'+id)?' movement-needed':'')+(selected===id?' chosen':'')} onClick={()=>setSelected(id)}><span>{id}</span><i/><small>{state==='occupied'?(getRoomServiceIssue(game,id)?'!':'●'):state==='dirty'?'!':'—'}</small></button>)}
+        {Object.entries(game.rooms).slice(4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(game.flags.includes('resident-movement-room-'+id)?' movement-needed':'')+(selected===id?' chosen':'')} onClick={()=>touchDoor(id)} aria-label={'Номер '+id+', '+state}><span>{id}</span><i/><small>{state==='occupied'?(getRoomServiceIssue(game,id)?'!':'●'):state==='dirty'?'!':'—'}</small></button>)}
       </div>
       {corridorPresenceRoom && <button className="corridor-visitor" onClick={()=>setEncounterOpen(!encounterOpen)} aria-label="Подойти к силуэту в коридоре"><i/><span>...</span></button>}
       <div className="corridor-vignette"/>
@@ -563,6 +563,13 @@ export default function App() {
     log('Проведена уборка номера ' + id + '. Расходы: $6.', 'good');
   };
   const activeGuestRequest = game.guest ? getGuestRequest(game.guest) : null;
+  const enterRoom = (roomId: string) => {
+    if (!Object.prototype.hasOwnProperty.call(game.rooms, roomId)) return;
+    setSelectedRoom(roomId);
+    setScreen('guest-room');
+    setGame(current => timed(current, 5));
+    setNotice('Ты вошёл в номер ' + roomId + '. Осмотрись и проверь, всё ли здесь в порядке.');
+  };
   const handleRoomDoor = (roomId: string) => {
     const result = checkResidentRoomDoor(game, roomId);
     if (result.error) { setNotice(result.error); return; }
