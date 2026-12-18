@@ -26,7 +26,7 @@ function LobbyScene({ time, night, hasGuest, onNotice, onGuest, onPhone, onBook,
   };
   const selectedObject = activeObject ? objectInfo[activeObject] : null;
   return <div className="lobby-scene">
-    <svg viewBox="0 0 900 520" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid slice">
+    <svg viewBox="305 0 290 520" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="wall" x2="0" y2="1"><stop stopColor="#38372f"/><stop offset="1" stopColor="#201f1a"/></linearGradient>
         <linearGradient id="windowNight" x2="0" y2="1"><stop stopColor="#111d24"/><stop offset=".62" stopColor="#29383a"/><stop offset="1" stopColor="#171d1b"/></linearGradient>
@@ -67,6 +67,32 @@ function LobbyScene({ time, night, hasGuest, onNotice, onGuest, onPhone, onBook,
         <path d="M24 0V-10H48V0" fill="#51402d" stroke="#9b7a4d" strokeWidth="2"/>
       </g>
       <rect width="900" height="520" fill={night ? "#0a141a" : "#c28b4b"} opacity={night ? ".16" : ".05"}/><path d="M0 0H900V520H0Z" fill="none" stroke="#080806" strokeWidth="36" opacity=".38"/>
+      <g transform="translate(312 315)">
+        <ellipse cx="22" cy="30" rx="38" ry="40" fill="#e9b55b" opacity=".10" filter="url(#softGlow)"/>
+        <path d="M0 16L-8 -7H50L42 16Z" fill="#b49a6c" stroke="#6c5638" strokeWidth="2"/>
+        <path d="M-8 -7Q21 -24 50 -7" fill="#d0b77e"/>
+        <path d="M21 16V52" stroke="#a58a5b" strokeWidth="6"/>
+        <ellipse cx="21" cy="53" rx="27" ry="6" fill="#3c3022"/>
+      </g>
+      <g transform="translate(313 405) rotate(-4 30 18)">
+        <rect width="64" height="42" rx="3" fill="#29241c" stroke="#b18e5a" strokeWidth="2"/>
+        <path d="M8 9H55M8 17H48M8 25H53M8 33H39" stroke="#c7ad7b" strokeWidth="2" opacity=".8"/>
+        <path d="M0 2L32 14L64 2" fill="none" stroke="#8e714a" strokeWidth="2"/>
+        <text x="32" y="55" textAnchor="middle" fill="#b79b6a" fontSize="7" fontFamily="monospace" letterSpacing="1">GUEST BOOK</text>
+      </g>
+      <g transform="translate(548 255)">
+        <rect width="43" height="64" rx="2" fill="#30271e" stroke="#8b714d" strokeWidth="3"/>
+        <path d="M7 10H36M7 22H36M7 34H36M7 46H36" stroke="#a88a5b" strokeWidth="2"/>
+        <g fill="#c6a36a"><circle cx="13" cy="10" r="3"/><circle cx="29" cy="22" r="3"/><circle cx="17" cy="34" r="3"/></g>
+        <text x="21" y="76" textAnchor="middle" fill="#a58c64" fontSize="7" fontFamily="monospace">KEYS</text>
+      </g>
+      <g transform="translate(526 407)">
+        <path d="M4 23Q2 4 25 4Q48 4 46 23V39H4Z" fill="#24211b" stroke="#a78350" strokeWidth="3"/>
+        <path d="M10 19Q25 12 40 19" fill="none" stroke="#c0a16c" strokeWidth="3"/>
+        <rect x="12" y="25" width="26" height="10" rx="4" fill="#151512" stroke="#8c7048"/>
+        <path d="M25 4V-3" stroke="#b89b68" strokeWidth="3"/>
+        <text x="25" y="53" textAnchor="middle" fill="#a58c64" fontSize="7" fontFamily="monospace">TELEPHONE</text>
+      </g>
     </svg>
     {(['window','book','keys','guest','phone'] as const).map(id => <button key={id} className={`scene-hotspot hotspot-${id}${activeObject === id ? ' selected' : ''}`} aria-label={objectInfo[id].title} aria-expanded={activeObject === id} onClick={() => setActiveObject(activeObject === id ? null : id)}><span className="hotspot-pip"/>{activeObject === id && <span className="hotspot-tag">{objectInfo[id].title}</span>}</button>)}
     <ScenePortals exits={[{id:'rooms',label:'КОРИДОР',side:'left'},{id:'parking',label:'ВЫХОД НА ПАРКОВКУ',side:'right'}]} onNavigate={onNavigate}/>
