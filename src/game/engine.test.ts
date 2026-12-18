@@ -12,6 +12,26 @@ describe('THE MOTEL game loop', () => {
     expect(state.rooms['04']).toBe('free');
   });
 
+  it('turns a guest inspection into a one-time persistent clue', () => {
+    const initial = createInitialState();
+    const inspected = inspectGuest(initial);
+    expect(inspected.inspected).toBe(true);
+    expect(inspected.evidence[0].id).toBe('guest-observed-evelyn-1');
+    expect(inspected.evidence[0].detail).toContain('влажного следа');
+    expect(inspected.journal[0].text).toContain('Эвелин');
+    const repeated = inspectGuest(inspected);
+    expect(repeated.evidence.filter(item => item.id === 'guest-observed-evelyn-1')).toHaveLength(1);
+    expect(loadGame(JSON.stringify(inspected)).evidence[0].id).toBe('guest-observed-evelyn-1');
+  });
+
+  it('records different physical observations for Bell and Miller', () => {
+    const initial = createInitialState();
+    const bell = inspectGuest({ ...initial, guest: { ...initial.guest!, id: 'bell', name: 'Мистер Белл' } });
+    const miller = inspectGuest({ ...initial, guest: { ...initial.guest!, id: 'miller', name: 'Томас Миллер' } });
+    expect(bell.evidence[0].detail).toContain('отражение его пальцев');
+    expect(miller.evidence[0].detail).toContain('02:17');
+  });
+
   it('requires document verification before check-in and then advances to the next guest', () => {
     const initial = createInitialState();
     expect(resolveGuest(initial, 'accept').error).toMatch(/документы/i);
