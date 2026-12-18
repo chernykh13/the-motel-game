@@ -17,6 +17,7 @@ npm run build
 ## Prototype systems
 - Portrait-first 9:16 motel scenes for the reception, corridor, guest room and parking, with responsive desktop sizing.
 - Direct in-scene object hotspots and contextual interaction cards.
+- Purpose-built 9:16 illustrated reception background in `public/assets/backgrounds/`, with independent dynamic guest and clock layers.
 - Standalone illustrated guest assets for Evelyn Harper, Mr Bell and Thomas Miller in `public/assets/characters/`.
 - Guest check-in with inspection, mandatory document review, acceptance and refusal.
 - Three guests per shift, with guest order rotating by day.
