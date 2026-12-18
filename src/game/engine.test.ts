@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getLastShiftReport, getActiveNightEvent, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
@@ -740,6 +740,47 @@ describe('THE MOTEL game loop', () => {
     expect(report?.closingBalance).toBe(132);
     expect(report?.roomsToClean).toBe(2);
     expect(report?.dirtyLaundry).toBe(1);
+  });
+
+  it('plays the two-stage room 08 camera and audio incident after the owner clues are found', () => {
+    const initial = createInitialState();
+    const prepared = {
+      ...initial,
+      night: true,
+      nightMinute: 26 * 60 + 20,
+      flags: ['owner-letter-sealed', 'room-08-door-anomaly']
+    };
+    const cameraEvent = advanceNightTime(prepared, 20);
+    expect(cameraEvent.event?.id).toBe('room-08-camera');
+    const recorded = resolveRoom08NightEvent(cameraEvent.state, 'record');
+    expect(recorded.flags).toContain('room-08-camera-recorded');
+    expect(recorded.evidence.some(item => item.id === 'room-08-camera-frame')).toBe(true);
+    const audioEvent = advanceNightTime(recorded, 40);
+    expect(audioEvent.event?.id).toBe('room-08-knock');
+    expect(getActiveNightEvent(audioEvent.state)?.description).toContain('прежний владелец');
+    const listened = resolveRoom08NightEvent(audioEvent.state, 'listen');
+    expect(listened.flags).toContain('room-08-night-chain-complete');
+    expect(listened.evidence.some(item => item.id === 'room-08-audio')).toBe(true);
+    expect(advanceNightTime(listened, 20).event).toBeNull();
+  });
+
+  it('keeps a different room 08 follow-up when the player ignores the camera anomaly', () => {
+    const initial = createInitialState();
+    const prepared = {
+      ...initial,
+      night: true,
+      nightMinute: 26 * 60 + 20,
+      flags: ['owner-letter-sealed', 'room-08-door-anomaly']
+    };
+    const cameraEvent = advanceNightTime(prepared, 20);
+    const ignored = resolveRoom08NightEvent(cameraEvent.state, 'switch');
+    expect(ignored.flags).toContain('room-08-camera-ignored');
+    const followUp = advanceNightTime(ignored, 40);
+    expect(followUp.event?.id).toBe('room-08-knock');
+    expect(followUp.event?.description).toContain('силуэт за матовым стеклом');
+    const left = resolveRoom08NightEvent(followUp.state, 'leave');
+    expect(left.flags).toContain('room-08-night-chain-complete');
+    expect(left.evidence.some(item => item.id === 'room-08-audio')).toBe(false);
   });
 
   it('uses the same dynamic night-event description in the event modal and journal state', () => {
