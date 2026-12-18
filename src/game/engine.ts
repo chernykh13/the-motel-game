@@ -4,6 +4,7 @@ export type MaintenanceState = Record<MaintenanceSystem, number>;
 export type Guest = { id: string; name: string; room: string; detail: string; document: string; suspicious: boolean; price: number; line: string };
 export type GuestRequest = { id: string; title: string; detail: string; cost: number; fulfilledText: string; declinedText: string };
 export type Entry = { time: string; text: string; kind: 'normal' | 'warning' | 'good' };
+export type FinanceEntry = { id: string; day: number; time: string; category: 'income' | 'operations' | 'housekeeping' | 'laundry' | 'maintenance' | 'service'; description: string; amount: number };
 export type Evidence = { id: string; title: string; detail: string; location: string };
 export type InventoryItem = { id: string; title: string; detail: string; source: string; usedAt: string | null };
 export type GuestMemory = { visits: number; lastOutcome: 'accepted' | 'refused'; lastDay: number; trust: number; wasInspected: boolean; documentsChecked: boolean; lastRoom?: string; };
@@ -23,6 +24,7 @@ export type GameState = {
   activeEvent: string | null;
   resolvedEvents: string[];
   journal: Entry[];
+  finance: FinanceEntry[];
   flags: string[];
   evidence: Evidence[];
   inventory: InventoryItem[];
@@ -75,6 +77,7 @@ export function createInitialState(): GameState {
     guestIndex: 0, guest: guestForShift(1, 0, { '01':'free','02':'free','03':'dirty','04':'free','05':'free','06':'free','07':'free','08':'free' }), inspected: false, docs: false, eventSeen: false,
     nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
     journal: [{ time:'18:40', text:'Вы открыли мотель и приняли ключи от стойки. В книге остались записи прежнего владельца.', kind:'normal' }],
+    finance: [],
     flags: [], evidence: [], inventory: [], guestMemory: {}, serviceIssues: [], roomResidents: {}, dirtyLaundry: 0, cleanLaundry: 2, maintenance: { heating: 100, plumbing: 100, electrical: 100 }
   };
 }
@@ -89,6 +92,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
       ...parsed,
       rooms: { ...fallback.rooms, ...(parsed.rooms ?? {}) },
       journal: Array.isArray(parsed.journal) ? parsed.journal.slice(0, 40) : fallback.journal,
+      finance: Array.isArray(parsed.finance) ? parsed.finance.filter((item): item is FinanceEntry => !!item && typeof item.id === 'string' && Number.isFinite(item.day) && typeof item.time === 'string' && typeof item.category === 'string' && typeof item.description === 'string' && Number.isFinite(item.amount) && item.amount !== 0).slice(0, 120) : [],
       flags: Array.isArray(parsed.flags) ? parsed.flags : [],
       evidence: Array.isArray(parsed.evidence) ? parsed.evidence.filter((item): item is Evidence => !!item && typeof item.id === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && typeof item.location === 'string') : [],
       inventory: Array.isArray(parsed.inventory) ? parsed.inventory.filter((item): item is InventoryItem => !!item && typeof item.id === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && typeof item.source === 'string').map(item => ({ ...item, usedAt: typeof item.usedAt === 'string' ? item.usedAt : null })) : [],
@@ -363,6 +367,19 @@ export function appendJournal(state: GameState, text: string, kind: Entry['kind'
   return { ...state, journal: [entry, ...state.journal].slice(0, 40) };
 }
 
+function recordFinance(state: GameState, category: FinanceEntry['category'], description: string, amount: number, day = state.day): GameState {
+  if (!amount) return state;
+  const entry: FinanceEntry = {
+    id: 'finance-' + day + '-' + state.journal.length + '-' + state.finance.length + '-' + category,
+    day,
+    time: state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute),
+    category,
+    description,
+    amount
+  };
+  return { ...state, finance: [entry, ...state.finance].slice(0, 120) };
+}
+
 export function inspectGuest(state: GameState): GameState {
   const guest = state.guest;
   if (!guest) return state;
@@ -601,6 +618,7 @@ export function resolveRoomServiceIssue(state: GameState, roomId: string): { sta
   return {
     state: {
       ...state,
+      ...recordFinance(state, 'service', 'Обслуживание номера ' + roomId + ': ' + issue.title, -issue.cost),
       money: state.money - issue.cost,
       serviceIssues: state.serviceIssues.map(item => item.id === issue.id ? { ...item, status: 'resolved' } : item),
       guestMemory: memory ? { ...state.guestMemory, [issue.guestId]: { ...memory, trust: Math.min(3, memory.trust + 1) } } : state.guestMemory,
@@ -806,6 +824,7 @@ export function resolveGuestRequest(state: GameState, decision: 'fulfill' | 'dec
   return {
     state: {
       ...state,
+      ... (amount > 0 ? recordFinance(state, 'service', 'Просьба гостя: ' + request.title, -amount) : {}),
       money: state.money - amount,
       flags: [...state.flags, flag],
       journal: [entry, ...state.journal].slice(0, 40)
@@ -867,7 +886,7 @@ export function repairMaintenance(state: GameState, system: MaintenanceSystem): 
   const cost = MAINTENANCE_REPAIR_COST[system];
   if (state.money < cost) return { state, error: 'Не хватает денег. Ремонт обойдётся в $' + cost + '.' };
   const nextCondition = Math.min(100, condition + MAINTENANCE_REPAIR_GAIN);
-  const next = { ...state, money: state.money - cost, maintenance: { ...state.maintenance, [system]: nextCondition } };
+  const next = { ...recordFinance(state, 'maintenance', 'Ремонт системы: ' + system, -cost), money: state.money - cost, maintenance: { ...state.maintenance, [system]: nextCondition } };
   const labels: Record<MaintenanceSystem, string> = { heating: 'отопление', plumbing: 'водопровод', electrical: 'электрика' };
   return { state: appendJournal(next, 'Проведён ремонт: ' + labels[system] + '. Состояние системы — ' + nextCondition + '%. Расходы: $' + cost + '.', 'good') };
 }
@@ -884,7 +903,7 @@ export function washLaundry(state: GameState): { state: GameState; error?: strin
   if (state.dirtyLaundry < 1) return { state, error: 'Корзина пуста. Грязного белья для стирки нет.' };
   if (state.money < LAUNDRY_WASH_COST) return { state, error: 'Не хватает денег на моющее средство и электричество.' };
   const next = {
-    ...state,
+    ...recordFinance(state, 'laundry', 'Стирка одной загрузки белья', -LAUNDRY_WASH_COST),
     dirtyLaundry: state.dirtyLaundry - 1,
     cleanLaundry: state.cleanLaundry + 1,
     money: state.money - LAUNDRY_WASH_COST
@@ -895,7 +914,7 @@ export function washLaundry(state: GameState): { state: GameState; error?: strin
 export function cleanRoom(state: GameState, roomId: string): GameState {
   if (state.rooms[roomId] !== 'dirty' || state.money < ROOM_CLEANING_COST || state.cleanLaundry < 1) return state;
   const rooms = { ...state.rooms, [roomId]: 'free' as const };
-  return { ...state, money: state.money - ROOM_CLEANING_COST, cleanLaundry: state.cleanLaundry - 1, rooms, guest: state.guest ? guestForShift(state.day, state.guestIndex, rooms) : null };
+  return { ...recordFinance(state, 'housekeeping', 'Уборка номера ' + roomId, -ROOM_CLEANING_COST), money: state.money - ROOM_CLEANING_COST, cleanLaundry: state.cleanLaundry - 1, rooms, guest: state.guest ? guestForShift(state.day, state.guestIndex, rooms) : null };
 }
 
 export function advanceShift(state: GameState): GameState {
@@ -916,6 +935,7 @@ export function advanceShift(state: GameState): GameState {
     const memory = guestMemory[issue.guestId];
     if (memory) guestMemory[issue.guestId] = { ...memory, trust: Math.max(-3, memory.trust - 1) };
   }
+  const settledState = recordFinance(state, 'operations', 'Содержание мотеля за ночь', -dailyCost, state.day);
   const balanceEntry: Entry = {
     time: '06:00',
     text: 'Утренний расчёт: коммунальные услуги и содержание мотеля — $' + dailyCost + ' (база $18, занятые номера $' + occupied * OCCUPIED_ROOM_COST + ', износ систем $' + getMaintenanceSurcharge(maintenance) + ').',
@@ -927,7 +947,7 @@ export function advanceShift(state: GameState): GameState {
     kind: 'warning'
   }));
   return {
-    ...state,
+    ...settledState,
     rooms,
     roomResidents: {},
     dirtyLaundry: state.dirtyLaundry + occupied,
