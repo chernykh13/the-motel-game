@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 2.5
+# THE MOTEL — prototype 2.6
 
 Portrait-first atmospheric horror game prototype built with React, TypeScript and Vite. The primary play surface targets a 9:16 phone viewport; desktop remains responsive. The current gameplay branch includes the motel management loop, guest investigations, night incidents, maintenance, laundry, a cash ledger and an evening cash-flow forecast.
 
@@ -35,7 +35,7 @@ npm run build
 - Guest schedules and night events are prototype logic, not the complete narrative campaign.
 - Telegram WebApp authentication and a backend are not connected.
 - Dependencies currently use floating `latest` ranges for several packages and the repository has no committed lockfile; reproducible dependency installation is a remaining stabilization task.
-- All 103 Vitest scenarios passed in the Render production build for commit `aec988aa08cc65d6fd194e17677f59d0625612e5`. GitHub Actions is still failing before runner allocation, so its independent CI result remains unresolved.
+- All 105 Vitest scenarios passed in the Render production build for commit `557329ef1ab4794fa020f528fcb5b0e65e721eb5`. TypeScript and the Vite production build also passed. GitHub Actions is still failing before runner allocation, so its independent CI result remains unresolved.
 
 
 ## Night event system
@@ -316,3 +316,13 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The report also shows free, occupied and dirty rooms plus clean and dirty linen stock, with warnings for negative projected cash or insufficient clean linen.
 - Forecasts exclude optional future service spending and unpredictable night incidents.
 - Three regression scenarios cover the initial shift, a current offer after check-in, and a maintenance system crossing the critical threshold.
+
+
+## Guest cash-flow decisions and work time · 2.6
+- Every guest conversation now shows the exact nightly payment, the additional $4 operating cost for an occupied room, and the projected morning balance if the guest is accepted.
+- Regular guest rates are visible before check-in, not only after payment is recorded. Suspicious guests keep their explicit risk warning, with the amount shown once in the shared cash-flow panel.
+- The check-in action displays the exact income it will add. When no prepared room is available, the forecast explicitly withholds the hypothetical income estimate.
+- Housekeeping now consumes 20 in-game minutes. Temporary maintenance patches consume 15 minutes; full repairs consume 45 minutes. Work duration is visible on the maintenance board and in the completion notice.
+- Time-consuming work advances the active shift clock and can trigger scheduled night events while the owner is working.
+- Added regression coverage for the no-room forecast and work-duration values. The current suite contains 105 scenarios.
+- Render production build for commit `557329ef1ab4794fa020f528fcb5b0e65e721eb5` reached `live`; all 105 tests passed before TypeScript and Vite production build.
