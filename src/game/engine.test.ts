@@ -40,7 +40,7 @@ describe('THE MOTEL game loop', () => {
     expect(getGuestRequest(nora.guest!)?.id).toBe('room-six');
   });
 
-  it('triggers guest-specific night incidents and stores the player's consequences', () => {
+  it("triggers guest-specific night incidents and stores the player's consequences", () => {
     const makeResident = (id: 'june' | 'frank' | 'nora', room: string, minute: number, promiseFlag: string) => ({
       ...createInitialState(),
       night: true,
