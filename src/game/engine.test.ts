@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent
+  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
 describe('THE MOTEL game loop', () => {
@@ -12,16 +12,42 @@ describe('THE MOTEL game loop', () => {
     expect(state.rooms['04']).toBe('free');
   });
 
-  it('offers six distinct visitors during each shift and rotates the arrival order by day', () => {
-    const firstDay = Array.from({ length: 6 }, (_, index) => guestForShift(1, index)?.id);
-    const secondDay = Array.from({ length: 6 }, (_, index) => guestForShift(2, index)?.id);
+  it('mixes three story visitors with three ordinary paying guests every shift', () => {
+    const firstDay = Array.from({ length: 6 }, (_, index) => guestForShift(1, index));
+    const secondDay = Array.from({ length: 6 }, (_, index) => guestForShift(2, index));
     expect(firstDay).toHaveLength(6);
-    expect(new Set(firstDay).size).toBe(6);
-    expect(firstDay).toContain('june');
-    expect(firstDay).toContain('frank');
-    expect(firstDay).toContain('nora');
-    expect(secondDay[0]).toBe('bell');
+    expect(new Set(firstDay.map(guest => guest?.id)).size).toBe(6);
+    expect(firstDay.filter(guest => guest && isRegularGuest(guest))).toHaveLength(3);
+    expect(firstDay.filter(guest => guest && !isRegularGuest(guest))).toHaveLength(3);
+    expect(secondDay[0]?.id).toBe('bell');
     expect(guestForShift(1, 6)).toBeNull();
+  });
+
+  it('keeps ordinary guests uneventful: payment only, no requests, service chores or investigation clues', () => {
+    const initial = createInitialState();
+    const guest = guestForShift(1, 3)!;
+    expect(isRegularGuest(guest)).toBe(true);
+    const state = { ...initial, guest };
+    expect(inspectGuest(state).evidence).toHaveLength(0);
+    expect(getGuestRequest(guest)).toBeNull();
+    const checked = verifyGuestDocuments(state);
+    const result = resolveGuest(checked, 'accept');
+    expect(result.error).toBeUndefined();
+    expect(result.state.money).toBe(initial.money + guest.price);
+    expect(result.state.roomResidents[guest.room]).toBe(guest.id);
+    expect(result.state.serviceIssues).toHaveLength(0);
+  });
+
+  it('does not trigger resident movement or corridor incidents for ordinary-only occupancy', () => {
+    const guest = guestForShift(1, 3)!;
+    const state = {
+      ...createInitialState(),
+      night: true,
+      nightMinute: 24 * 60 + 10,
+      rooms: { ...createInitialState().rooms, [guest.room]: 'occupied' as const },
+      roomResidents: { [guest.room]: guest.id }
+    };
+    expect(advanceNightTime(state, 20).event).toBeNull();
   });
 
   it('gives the new visitors individual clues, testimony and requests', () => {
