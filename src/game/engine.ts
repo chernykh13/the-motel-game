@@ -597,7 +597,10 @@ export function washLaundry(state: GameState): { state: GameState; error?: strin
     cleanLaundry: state.cleanLaundry + 1,
     money: state.money - LAUNDRY_WASH_COST
   };
-  return { state: appendJournal(next, 'Постирана одна загрузка белья. Расходы: 
+  return { state: appendJournal(next, 'Постирана одна загрузка белья. Расходы: $' + LAUNDRY_WASH_COST + '.', 'normal') };
+}
+
+export function cleanRoom(state: GameState, roomId: string): GameState {
   if (state.rooms[roomId] !== 'dirty' || state.money < ROOM_CLEANING_COST || state.cleanLaundry < 1) return state;
   const rooms = { ...state.rooms, [roomId]: 'free' as const };
   return { ...state, money: state.money - ROOM_CLEANING_COST, cleanLaundry: state.cleanLaundry - 1, rooms, guest: state.guest ? guestForShift(state.day, state.guestIndex, rooms) : null };
