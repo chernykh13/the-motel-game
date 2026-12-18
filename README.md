@@ -136,3 +136,10 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Cleaning a room refreshes the waiting guest's assignment immediately, so the player can continue the check-in without reopening the conversation.
 
 - On load, an older saved waiting guest is reassigned if their stored room is no longer prepared, preserving the current conversation while preventing a blocked stale assignment.
+
+
+## Laundry room and linen stock
+- Each occupied room that checks out at dawn adds one dirty laundry load.
+- The laundry room is an interactive in-world scene. Select the washer and run a 30-minute cycle for $3 to turn one dirty load into one clean linen set.
+- Cleaning a dirty guest room requires one clean linen set and the existing $6 housekeeping fee. Older saves receive a small initial clean-linen stock so the new system does not block existing playthroughs.
+- Laundry quantities and wash costs persist in the save; washing and housekeeping are recorded in the journal.
