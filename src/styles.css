@@ -1079,15 +1079,18 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
 .owner-maintenance:hover,.owner-maintenance.selected{transform:rotate(0) translateY(-3px)}
 .maintenance-card{gap:9px}
 .maintenance-card>p{margin:0 0 2px}
-.maintenance-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:8px;background:#25231d;border:1px solid #554832}
+.maintenance-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;background:#25231d;border:1px solid #554832}
 .maintenance-row>div{min-width:0;display:grid;gap:4px}
 .maintenance-row>div>b{font:600 11px Georgia,serif;color:#e3d4b8}
 .maintenance-row>div>span{font:8px 'DM Mono';color:#aa9a7d}
 .maintenance-row>div>i{height:4px;background:#514b3d;overflow:hidden}
 .maintenance-row>div>i>em{display:block;height:100%;background:#a98c5c}
-.maintenance-row>button{padding:8px 7px;border:1px solid #92784f;background:#302a20;color:#d7c49f;font:7px 'DM Mono';white-space:nowrap}
-.maintenance-row>button:disabled{opacity:.42}
-@media(max-width:520px){.owner-maintenance{left:5%;top:42%;width:84px;height:52px}.maintenance-row{grid-template-columns:1fr auto;gap:5px}.maintenance-row>button{font-size:6px;padding:7px 5px}}
+.maintenance-actions{display:grid;gap:4px;min-width:94px}
+.maintenance-actions>button{padding:6px 7px;border:1px solid #92784f;background:#302a20;color:#d7c49f;font:7px 'DM Mono';white-space:nowrap;text-align:center}
+.maintenance-actions>button:first-child{border-color:#75694e;background:#29271f;color:#c5b28d}
+.maintenance-actions>button small{display:block;margin-top:2px;font-size:6px;opacity:.7}
+.maintenance-actions>button:disabled{opacity:.35}
+@media(max-width:520px){.owner-maintenance{left:5%;top:42%;width:84px;height:52px}.maintenance-row{grid-template-columns:minmax(0,1fr) auto;gap:5px}.maintenance-actions{min-width:88px}.maintenance-actions>button{font-size:6px;padding:6px 4px}}
 
 
 /* 2.0 — neglected systems become visible in the motel itself. */
