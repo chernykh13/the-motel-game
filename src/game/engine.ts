@@ -173,7 +173,7 @@ export function confrontGuestLie(state: GameState): GameState {
     ...state,
     flags: [...state.flags, 'guest-bell-exposed'],
     evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
-    journal: [{ time: state.night ? formatNightTime(state.nightMinute) : '18:40', text: 'Ты указал мистеру Беллу, что его бумага не является удостоверением личности. Он перестал улыбаться.', kind: 'warning' }, ...state.journal].slice(0, 40)
+    journal: [{ time: state.night ? formatNightTime(state.nightMinute) : '18:40', text: 'Ты указал мистеру Беллу, что его бумага не является удостоверением личности. Он перестал улыбаться.', kind: 'warning' as const }, ...state.journal].slice(0, 40)
   };
 }
 
