@@ -12,6 +12,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
+      - name: Install dependencies
+        run: set -o pipefail; npm install --no-audit --no-fund 2>&1 | tee install.log
+      - name: Run tests
+        run: set -o pipefail; npm test 2>&1 | tee test.log
+      - name: Build production bundle
+        run: set -o pipefail; npm run build 2>&1 | tee build.log
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-diagnostics
+          path: |
+            install.log
+            test.log
+            build.log
+          if-no-files-found: ignore
