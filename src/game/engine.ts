@@ -933,8 +933,8 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
   };
   const flags = [...state.flags, eventId + '-' + decision + '-' + state.day];
   const lastingOutcome = eventId === 'june-suitcase' ? (decision === 'keep' ? 'june-suitcase-kept' : 'june-suitcase-opened')
-    : eventId === 'frank-engine' ? (decision === 'wake' ? 'frank-woken' : 'frank-promise-broken')
-    : decision === 'leave' ? 'nora-door-left' : 'nora-promise-broken';
+    : eventId === 'frank-engine' ? (decision === 'wake' ? 'frank-woken' : 'frank-engine-ignored')
+    : decision === 'leave' ? 'nora-door-left' : 'nora-door-checked';
   if (!flags.includes(lastingOutcome)) flags.push(lastingOutcome);
   if (eventId === 'june-suitcase' && decision === 'open' && state.flags.includes('guest-request-june-keep-luggage-closed-fulfilled')) flags.push('june-promise-broken');
   if (eventId === 'frank-engine' && decision === 'ignore' && state.flags.includes('guest-request-frank-wake-early-fulfilled')) flags.push('frank-promise-broken');
