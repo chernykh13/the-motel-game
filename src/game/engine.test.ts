@@ -1000,4 +1000,54 @@ describe('THE MOTEL game loop', () => {
     expect(isCameraSignalLost(night, 'parking')).toBe(false);
   });
 
+  it('creates in-room heating and plumbing tasks when a guest checks in during system failures', () => {
+    const initial = {
+      ...createInitialState(),
+      maintenance: { heating: 49, plumbing: 49, electrical: 100 }
+    };
+    const accepted = resolveGuest(verifyGuestDocuments(initial), 'accept').state;
+    const issues = accepted.serviceIssues.filter(issue => issue.guestId === 'evelyn');
+    expect(issues.map(issue => issue.id)).toEqual([
+      'resident-evelyn-1',
+      'maintenance-heating-evelyn-1',
+      'maintenance-plumbing-evelyn-1'
+    ]);
+    expect(issues[1]).toMatchObject({ title: 'В номере слишком холодно', targetObject: 'bed', cost: 4 });
+    expect(issues[2]).toMatchObject({ title: 'Протечка под раковиной', targetObject: 'bath', cost: 5 });
+    expect(getRoomServiceIssue(accepted, '04')?.id).toBe('resident-evelyn-1');
+  });
+
+  it('lets the player resolve maintenance-related room problems one at a time', () => {
+    const initial = {
+      ...createInitialState(),
+      maintenance: { heating: 49, plumbing: 49, electrical: 100 }
+    };
+    let state = resolveGuest(verifyGuestDocuments(initial), 'accept').state;
+    state = resolveRoomServiceIssue(state, '04').state;
+    expect(getRoomServiceIssue(state, '04')?.id).toBe('maintenance-heating-evelyn-1');
+    const heat = resolveRoomServiceIssue(state, '04');
+    expect(heat.error).toBeUndefined();
+    expect(heat.state.money).toBe(state.money - 4);
+    expect(getRoomServiceIssue(heat.state, '04')?.id).toBe('maintenance-plumbing-evelyn-1');
+    const plumbing = resolveRoomServiceIssue(heat.state, '04');
+    expect(plumbing.error).toBeUndefined();
+    expect(plumbing.state.money).toBe(heat.state.money - 5);
+    expect(getRoomServiceIssue(plumbing.state, '04')).toBeNull();
+    expect(plumbing.state.maintenance).toEqual({ heating: 49, plumbing: 49, electrical: 100 });
+  });
+
+  it('applies maintenance room problems to ordinary paying guests too', () => {
+    const initial = createInitialState();
+    const ordinary = {
+      ...initial,
+      guestIndex: 3,
+      guest: guestForShift(1, 3, initial.rooms),
+      maintenance: { heating: 49, plumbing: 100, electrical: 100 }
+    };
+    const accepted = resolveGuest(verifyGuestDocuments(ordinary), 'accept').state;
+    expect(isRegularGuest(ordinary.guest!)).toBe(true);
+    expect(accepted.serviceIssues.filter(issue => issue.guestId === ordinary.guest!.id)).toHaveLength(1);
+    expect(accepted.serviceIssues[0].id).toBe('maintenance-heating-' + ordinary.guest!.id + '-1');
+  });
+
 });
