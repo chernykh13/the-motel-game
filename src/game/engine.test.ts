@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -89,6 +89,32 @@ describe('THE MOTEL game loop', () => {
 
     const empty = { ...createInitialState(), night: true, nightMinute: 24 * 60 };
     expect(advanceNightTime(empty, 20).event).toBeNull();
+  });
+
+  it('toggles a room light at night and persists the state in game flags', () => {
+    const initial = { ...createInitialState(), night: true, nightMinute: 24 * 60 + 10 };
+    expect(isRoomLightOn(initial, '04')).toBe(true);
+    const dark = toggleRoomLight(initial, '04');
+    expect(isRoomLightOn(dark, '04')).toBe(false);
+    expect(dark.flags).toContain('room-light-off-04');
+    expect(dark.journal[0].text).toMatch(/выключил свет/i);
+    const lit = toggleRoomLight(dark, '04');
+    expect(isRoomLightOn(lit, '04')).toBe(true);
+    expect(lit.flags).not.toContain('room-light-off-04');
+  });
+
+  it('makes a resident react differently to light depending on trust', () => {
+    const trusted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const trustedNight = { ...trusted, night: true, nightMinute: 24 * 60 + 10, guestMemory: { ...trusted.guestMemory, evelyn: { ...trusted.guestMemory.evelyn, trust: 2 } } };
+    expect(toggleRoomLight(trustedNight, '04').journal[0].text).toMatch(/не увидит нас/i);
+    const waryNight = { ...trustedNight, guestMemory: { ...trustedNight.guestMemory, evelyn: { ...trustedNight.guestMemory.evelyn, trust: -2 } } };
+    expect(toggleRoomLight(waryNight, '04').journal[0].text).toMatch(/удар/i);
+  });
+
+  it('does not let evening light switches alter the night-light state', () => {
+    const evening = createInitialState();
+    expect(toggleRoomLight(evening, '04')).toEqual(evening);
+    expect(isRoomLightOn(evening, '04')).toBe(true);
   });
 
   it('brings an occupied resident into the corridor at 01:10 after the room movement incident', () => {
