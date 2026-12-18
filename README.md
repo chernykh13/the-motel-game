@@ -207,3 +207,11 @@ The schedule checks the current motel state and prior decisions. For example, re
 - A second voice using Nora's voice asks for a room change. The player can keep the door closed or investigate, with trust and evidence consequences.
 - Each incident is scheduled only when its named guest is actually assigned to an occupied room. Decisions are recorded in the existing journal, evidence, flags and guest-memory systems.
 - Added regression coverage for all three event triggers, consequences, broken promises and invalid choices. The existing save schema is unchanged.
+
+
+## Returning visitors · 1.3
+- Returning guests now explicitly remember how many visits they have made, the outcome of the last stay, how they were treated, and how many in-game days have passed.
+- Guest greetings distinguish a next-day return from a longer absence and react to trust, refusal, document checks and inspection history.
+- June, Frank and Nora remember the specific choice made during their night incident. Their next arrival acknowledges whether the suitcase was kept closed, Frank was woken, or the second voice at Nora's door was ignored; broken promises produce different callbacks.
+- The return dialogue uses the existing persistent guest-memory and flags, so no save migration is needed.
+- Added regression coverage for guest-specific callbacks and elapsed-day greetings. Total test scenarios: 74.
