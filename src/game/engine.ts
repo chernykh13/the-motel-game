@@ -154,6 +154,29 @@ export function verifyGuestDocuments(state: GameState): GameState {
   return { ...state, docs: true };
 }
 
+export function guestDocumentAssessment(guest: Guest): string {
+  if (guest.id === 'bell') return 'Несоответствие: это не удостоверение личности. На листе нет фотографии, даты рождения и номера документа. Имя вписано от руки.';
+  if (guest.id === 'evelyn') return 'Документ настоящий, но фотография выцвела. Сверить лицо можно, хотя уверенности это не добавляет.';
+  return 'Документ выглядит подлинным. Фотография, имя и срок действия не вызывают вопросов.';
+}
+
+export function confrontGuestLie(state: GameState): GameState {
+  const guest = state.guest;
+  if (!guest || !state.docs || guest.id !== 'bell' || state.flags.includes('guest-bell-exposed')) return state;
+  const evidence: Evidence = {
+    id: 'bell-document-anomaly',
+    title: 'Документ мистера Белла',
+    detail: 'Белл назвал сложенный лист удостоверением, но на нём нет фотографии, даты рождения или номера. Имя написано от руки. Подтвердить личность по этой бумаге невозможно.',
+    location: 'Ресепшен · проверка документов'
+  };
+  return {
+    ...state,
+    flags: [...state.flags, 'guest-bell-exposed'],
+    evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
+    journal: [{ time: state.night ? formatNightTime(state.nightMinute) : '18:40', text: 'Ты указал мистеру Беллу, что его бумага не является удостоверением личности. Он перестал улыбаться.', kind: 'warning' }, ...state.journal].slice(0, 40)
+  };
+}
+
 export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): { state: GameState; error?: string } {
   const guest = state.guest;
   if (!guest) return { state, error: 'Сейчас никто не стоит у стойки.' };
@@ -175,6 +198,10 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
   const flags = [...state.flags];
   const outcomeFlag = 'guest-' + guest.id + '-' + (decision === 'accept' ? 'admitted' : 'refused');
   if (!flags.includes(outcomeFlag)) flags.push(outcomeFlag);
+  if (guest.id === 'bell' && flags.includes('guest-bell-exposed')) {
+    const exposedOutcome = 'guest-bell-exposed-' + (decision === 'accept' ? 'admitted' : 'refused');
+    if (!flags.includes(exposedOutcome)) flags.push(exposedOutcome);
+  }
   if (state.docs && !flags.includes('guest-' + guest.id + '-documents-checked')) flags.push('guest-' + guest.id + '-documents-checked');
   const next: GameState = {
     ...state,
@@ -244,6 +271,8 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
   const event = due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
     ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' }
     : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-refused')
       ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
       : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')

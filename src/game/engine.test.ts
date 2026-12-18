@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, loadGame, takeInventoryItem, useInventoryItem,
+  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, guestDocumentAssessment, confrontGuestLie, loadGame, takeInventoryItem, useInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -113,6 +113,22 @@ describe('THE MOTEL game loop', () => {
     const later = advanceNightTime(state, 10);
     expect(later.event?.id).toBe('parking-figure');
     expect(later.event?.description).toMatch(/спиной к мотелю/i);
+  });
+
+  it('detects and records Bell’s false identity document', () => {
+    const initial = createInitialState();
+    const bell = { ...initial, guestIndex: 1, guest: { ...initial.guest!, id: 'bell', name: 'Мистер Белл', room: '07', suspicious: true, price: 0 } };
+    expect(guestDocumentAssessment(bell.guest!)).toMatch(/нет фотографии/i);
+    const checked = verifyGuestDocuments(bell);
+    const exposed = confrontGuestLie(checked);
+    expect(exposed.flags).toContain('guest-bell-exposed');
+    expect(exposed.evidence[0].id).toBe('bell-document-anomaly');
+    expect(confrontGuestLie(exposed)).toEqual(exposed);
+    const refused = resolveGuest(exposed, 'refuse').state;
+    expect(refused.flags).toContain('guest-bell-exposed-refused');
+    const restored = loadGame(JSON.stringify(refused));
+    expect(restored.flags).toContain('guest-bell-exposed');
+    expect(restored.evidence[0].id).toBe('bell-document-anomaly');
   });
 
   it('lets the Bell check-in decision alter the later night incident', () => {
