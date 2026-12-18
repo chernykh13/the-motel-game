@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight, DoorOpen, Volume2, VolumeX } from 'lucide-react';
 import {
-  STORAGE_KEY, advanceShift, advanceDayTime, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, getGuestRequest, resolveGuestRequest,
+  STORAGE_KEY, advanceShift, advanceDayTime, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue,
   loadGame, resolveGuest, resolveNightEvent, serializeGame, verifyGuestDocuments,
-  discoverEvidence, inspectCamera, recordCameraFigure, takeInventoryItem, useInventoryItem, canUseInventoryItem, resolvePhoneWhisper, guestGreeting, guestDocumentAssessment, confrontGuestLie, type Evidence, type Entry, type GameState, type InventoryItem
+  discoverEvidence, inspectCamera, recordCameraFigure, takeInventoryItem, useInventoryItem, canUseInventoryItem, resolvePhoneWhisper, guestGreeting, guestDocumentAssessment, confrontGuestLie, type Evidence, type Entry, type GameState, type InventoryItem, type RoomServiceIssue
 } from './game/engine';
 
 
@@ -314,7 +314,7 @@ function ParkingScene({ game, onNotice, onEvidence, onNavigate, onTakeItem, inve
   </section>;
 }
 
-function GuestRoomScene({ game, roomId, onClean, onNotice, onEvidence, onNavigate, onTakeItem, inventory, selectedItem, onUseItem }: { game: GameState; roomId: string; onClean: () => void; onNotice: (message: string) => void; onEvidence: (evidence: Evidence) => void; onNavigate: (target: string) => void; onTakeItem: (item: Omit<InventoryItem, 'usedAt'>) => void; inventory: InventoryItem[]; selectedItem: InventoryItem | null; onUseItem: (id: string, targetId: string, targetLabel: string) => void }) {
+function GuestRoomScene({ game, roomId, onClean, onNotice, onEvidence, onNavigate, onTakeItem, inventory, selectedItem, onUseItem, serviceIssue, onResolveServiceIssue }: { game: GameState; roomId: string; onClean: () => void; onNotice: (message: string) => void; onEvidence: (evidence: Evidence) => void; onNavigate: (target: string) => void; onTakeItem: (item: Omit<InventoryItem, 'usedAt'>) => void; inventory: InventoryItem[]; selectedItem: InventoryItem | null; onUseItem: (id: string, targetId: string, targetLabel: string) => void; serviceIssue: RoomServiceIssue | null; onResolveServiceIssue: () => void }) {
   const status = game.rooms[roomId];
   const [inspected, setInspected] = useState<string[]>([]);
   const [activeObject, setActiveObject] = useState<string | null>(null);
@@ -349,7 +349,231 @@ function GuestRoomScene({ game, roomId, onClean, onNotice, onEvidence, onNavigat
       <ScenePortals exits={[{id:'rooms',label:'В КОРИДОР',side:'right'}]} onNavigate={onNavigate}/>
       {selectedObject && <div className={'world-object-card room-object-card object-card-'+selectedObject.id} role="group" aria-label={selectedObject.label}>
         <button className="world-object-close" aria-label="Закрыть" onClick={()=>setActiveObject(null)}>×</button>
-        <small>ОБЪЕКТ · ROOM {roomId}</small><b>{selectedObject.label}</b><p>{selectedObject.detail}</p>
+        <small>ОБЪЕКТ · ROOM {roomId}</small><b>{selectedObject.label}</b><p>{selectedObject.detail}</p>{serviceIssue && serviceIssue.targetObject === selectedObject.id && <div className="resident-service"><small>ПРОСЬБА ПОСТОЯЛЬЦА</small><b>{serviceIssue.title}</b><p>{serviceIssue.detail}</p><button className="world-object-use" disabled={game.money < serviceIssue.cost} onClick={onResolveServiceIssue}>{serviceIssue.cost > 0 ? 'Устранить · 
+        <button className="world-object-action" onClick={()=>inspectObject(selectedObject)}>{inspected.includes(selectedObject.id)?'Осмотреть ещё раз':'Осмотреть'} <span>→</span></button>
+         {selectedObject.id === 'table' && !inventory.some(item=>item.id==='warning-card') && <button className="world-object-take" onClick={()=>{onTakeItem({id:'warning-card',title:'Карточка с предупреждением',detail:'Рекламная карточка мотеля. На обороте карандашом написано: «Не отвечай, если позвонят изнутри».',source:'Номер '+roomId+' · тумбочка'});setActiveObject(null);}}>Взять предмет <span>＋</span></button>}
+         {selectedItem && <button className="world-object-use" onClick={()=>onUseItem(selectedItem.id, selectedObject.id, selectedObject.label)}>Применить «{selectedItem.title}» здесь</button>}
+      </div>}
+    </div>
+    <div className="room-inspection-heading"><div><small>GUEST ROOM · КОСНИСЬ ПРЕДМЕТА</small><b>НОМЕР {roomId}</b></div><span className={'room-state '+status}>{status==='free'?'ПОДГОТОВЛЕН':status==='occupied'?'ЗАНЯТ':'НЕ УБРАН'}</span></div>
+    <p className="room-description">{status==='occupied'?'Гость находится внутри. Можно осмотреть только то, что видно с порога.':status==='dirty'?'После выезда остались следы пребывания. Номер закрыт для новых постояльцев.':'Номер пуст. Всё выглядит привычно, но тишина здесь кажется неестественной.'}</p>
+    <p className="corridor-note">Некоторые детали выглядят иначе, если задержать на них взгляд.</p>
+  </section>;
+}
+
+function ScenePortals({ exits, onNavigate }: { exits: { id: string; label: string; side: 'left'|'right' }[]; onNavigate: (target: string) => void }) {
+  return <div className="scene-portals" aria-label="Двери и проходы">{exits.map(exit=><button key={exit.id} className={`scene-portal portal-${exit.side}`} onClick={()=>onNavigate(exit.id)}><DoorOpen size={15}/><span>{exit.label}</span><ArrowUpRight size={12}/></button>)}</div>;
+}
+
+function WorldExits({ screen, onNavigate }: { screen: string; onNavigate: (target: string) => void }) {
+  const routes: Record<string, { id: string; label: string; direction: 'left'|'right'|'forward' }[]> = {
+    desk: [
+      { id:'rooms', label:'ГОСТЕВОЙ КОРИДОР', direction:'left' },
+      { id:'parking', label:'ВЫХОД · ПАРКОВКА', direction:'right' },
+      { id:'cameras', label:'КОМНАТА НАБЛЮДЕНИЯ', direction:'forward' }
+    ],
+    rooms: [
+      { id:'desk', label:'РЕСЕПШЕН', direction:'left' },
+      { id:'parking', label:'НАРУЖУ · ПАРКОВКА', direction:'right' }
+    ],
+    'guest-room': [{ id:'rooms', label:'ВЫЙТИ В КОРИДОР', direction:'left' }],
+    parking: [{ id:'desk', label:'ВОЙТИ В МОТЕЛЬ', direction:'left' }],
+    cameras: [
+      { id:'desk', label:'К РЕСЕПШЕНУ', direction:'left' },
+      { id:'parking', label:'КАМЕРА · ПАРКОВКА', direction:'right' }
+    ],
+    phone: [{ id:'desk', label:'ВЕРНУТЬСЯ К СТОЙКЕ', direction:'left' }],
+    journal: [{ id:'desk', label:'ЗАКРЫТЬ КНИГУ', direction:'left' }],
+    plan: [{ id:'desk', label:'НАЗАД К РЕСЕПШЕНУ', direction:'left' }]
+  };
+  const exits = routes[screen] ?? [];
+  if (!exits.length) return null;
+  return <div className="world-exits" aria-label="Переходы между помещениями">
+    <span className="world-exits-label">ПРОХОДЫ · ROUTE 9</span>
+    <div>{exits.map(exit => <button key={exit.id} className={`world-exit exit-${exit.direction}`} onClick={() => onNavigate(exit.id)}>
+      {exit.direction === 'left' ? <ArrowLeft size={15}/> : exit.direction === 'right' ? <ArrowRight size={15}/> : <ArrowUpRight size={15}/>}
+      <span>{exit.label}</span><i>↗</i>
+    </button>)}</div>
+  </div>;
+}
+
+export default function App() {
+  const [game, setGame] = useState<GameState>(() => loadGame(localStorage.getItem(STORAGE_KEY), localStorage.getItem('the-motel-save-v03')));
+  const [screen, setScreen] = useState('desk');
+  const [selectedRoom, setSelectedRoom] = useState('04');
+  const [modal, setModal] = useState<'guest'|'phone'|'event'|'saves'|null>(null);
+  const [notice, setNotice] = useState('');
+  const [selectedInventoryId, setSelectedInventoryId] = useState<string | null>(null);
+  const [saveSlots, setSaveSlots] = useState<Array<{ savedAt: string; state: GameState } | null>>(() => [1, 2, 3].map(slot => {
+    try {
+      const raw = localStorage.getItem('the-motel-manual-save-' + slot);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { savedAt?: string; state?: unknown };
+      if (typeof parsed.savedAt !== 'string' || !parsed.state || typeof parsed.state !== 'object') return null;
+      return { savedAt: parsed.savedAt, state: loadGame(JSON.stringify(parsed.state)) };
+    } catch { return null; }
+  }));
+  const selectedInventoryItem = game.inventory.find(item => item.id === selectedInventoryId && !item.usedAt) ?? null;
+  const time = game.night ? formatNightTime(game.nightMinute) : formatNightTime(game.shiftMinute);
+  const log = (text: string, kind: Entry['kind'] = 'normal') => setGame(g => appendJournal(g, text, kind));
+  // Ordinary work takes a little time during the night; scheduled incidents can interrupt it.
+  const timed = (state: GameState, minutes = 5) => state.night ? advanceNightTime(state, minutes).state : advanceDayTime(state, minutes);
+  const closeModal = () => { if (modal === 'event' && game.activeEvent === 'phone-whisper') { setNotice('Сначала реши, отвечать на звонок или нет.'); return; } if (modal === 'event') setGame(g => resolveNightEvent(g)); setModal(null); };
+
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, serializeGame(game)); }, [game]);
+  useEffect(() => { if (game.activeEvent) setModal('event'); }, [game.activeEvent]);
+
+  const recordEvidence = (evidence: Evidence) => {
+    setGame(g => {
+      if (g.evidence.some(item => item.id === evidence.id)) return g;
+      const next = timed(discoverEvidence(g, evidence), 5);
+      return appendJournal(next, 'Найдена улика: ' + evidence.title + ' (' + evidence.location + ').', 'warning');
+    });
+    setNotice('Новая улика добавлена в книгу расследования.');
+  };
+  const takeItem = (item: Omit<InventoryItem, 'usedAt'>) => {
+    setGame(g => takeInventoryItem(g, item)); setSelectedInventoryId(item.id);
+    setNotice('Предмет добавлен в инвентарь. Теперь выбери объект, к которому хочешь его применить.');
+  };
+  const applyItem = (itemId: string, targetId: string, targetLabel: string) => {
+    const item = game.inventory.find(entry => entry.id === itemId);
+    if (!item || item.usedAt) return;
+    if (!canUseInventoryItem(game, itemId, targetId)) {
+      setNotice('Этот предмет здесь бесполезен. Попробуй применить его к другому объекту.');
+      return;
+    }
+    setGame(g => {
+      const used = useInventoryItem(g, itemId, targetId, targetLabel);
+      const next = appendJournal(used, 'Использован предмет «' + item.title + '»: ' + targetLabel + '.', 'warning');
+      return itemId === 'dry-cigarette'
+        ? appendJournal(next, 'В пепельнице автомобиля найден такой же окурок. Улика добавлена в дело.', 'warning')
+        : next;
+    });
+    setSelectedInventoryId(null);
+    setNotice(itemId === 'dry-cigarette' ? 'Совпадение найдено. Новая улика добавлена в дело.' : 'Ты оставил карточку рядом с телефоном, чтобы не забыть предупреждение.');
+  };
+  const save = () => setModal('saves');
+  const saveToSlot = (slot: number) => {
+    const record = { savedAt: new Date().toISOString(), state: game };
+    localStorage.setItem('the-motel-manual-save-' + slot, JSON.stringify(record));
+    setSaveSlots(current => current.map((entry, index) => index === slot - 1 ? record : entry));
+    setNotice('Сохранение записано в слот ' + String(slot).padStart(2, '0') + '.');
+  };
+  const loadFromSlot = (slot: number) => {
+    const record = saveSlots[slot - 1];
+    if (!record) return;
+    setGame(loadGame(JSON.stringify(record.state)));
+    setModal(null);
+    setNotice('Загружено сохранение из слота ' + String(slot).padStart(2, '0') + '.');
+  };
+  const inspect = () => {
+    if (!game.guest) return;
+    setGame(g => timed(inspectGuest(g), 5));
+    log('Вы внимательно осмотрели гостя: ' + game.guest.detail, 'warning');
+  };
+  const checkDocs = () => {
+    const guest = game.guest;
+    if (!guest) return;
+    setGame(g => timed(verifyGuestDocuments(g), 5));
+    log('Проверены документы: ' + guest.document, guest.suspicious ? 'warning' : 'good');
+    setNotice(guest.suspicious ? 'Документ не подтверждает личность. Решение остаётся за тобой.' : 'Документы выглядят подлинными.');
+  };
+  const confront = () => {
+    if (!game.guest || !game.docs || game.guest.id !== 'bell' || game.flags.includes('guest-bell-exposed')) return;
+    setGame(g => confrontGuestLie(g));
+    setNotice('Несоответствие зафиксировано в деле. Белл больше не выглядит дружелюбным.');
+  };
+  const respondToRequest = (decision: 'fulfill' | 'decline') => {
+    const guest = game.guest;
+    const request = guest ? getGuestRequest(guest) : null;
+    const result = resolveGuestRequest(game, decision);
+    if (result.error) { setNotice(result.error); return; }
+    setGame(timed(result.state, 5));
+    setNotice(decision === 'fulfill'
+      ? 'Просьба выполнена. Доверие гостя выросло.' + (request?.cost ? ' Расходы: $' + request.cost + '.' : '')
+      : 'Ты отказал. Гость это запомнит.');
+  };
+  const accept = () => {
+    const guest = game.guest;
+    const result = resolveGuest(game, 'accept');
+    if (result.error) { setNotice(result.error); return; }
+    setGame(result.state);
+    if (guest) log(guest.name + ' получил ключ от номера ' + guest.room + '. Оплата: $' + guest.price + '.', guest.suspicious ? 'warning' : 'good');
+    setModal(null);
+  };
+  const refuse = () => {
+    const guest = game.guest;
+    const result = resolveGuest(game, 'refuse');
+    if (result.error) { setNotice(result.error); return; }
+    setGame(result.state);
+    if (guest) log('Вы отказали ' + guest.name + ' в заселении.', guest.suspicious ? 'good' : 'warning');
+    setModal(null);
+  };
+  const nextShift = () => {
+    if (game.night && (game.nightMinute < 29 * 60 + 59 || game.activeEvent)) return;
+    setGame(g => advanceShift(g));
+    if (!game.night) {
+      log('Наступила ночь. Вы закрыли входную дверь и включили мониторы.');
+      setScreen('cameras');
+    } else {
+      log('Смена закончилась. Утренний свет медленно заполнил парковку. Гости покинули номера — пора убрать комнаты.', 'good');
+      setScreen('desk');
+    }
+  };
+  const triggerEvent = () => {
+    const result = advanceNightTime(game, 20);
+    setGame(result.state);
+    if (result.event) setModal('event');
+    else setNotice('На записи ничего необычного. Время: ' + formatNightTime(result.state.nightMinute) + '.');
+  };
+  const handleRoom = (id: string, status: string) => {
+    if (status !== 'dirty') return;
+    if (game.money < 6) {
+      setNotice('Недостаточно денег на уборку. Нужно $6, сейчас у мотеля $' + game.money + '.');
+      return;
+    }
+    setGame(g => cleanRoom(g, id));
+    setNotice('Номер ' + id + ' убран. Расходы на уборку: $6.');
+    log('Проведена уборка номера ' + id + '. Расходы: $6.', 'good');
+  };
+  const activeGuestRequest = game.guest ? getGuestRequest(game.guest) : null;
+  const resolveServiceIssue = (roomId: string) => {
+    const result = resolveRoomServiceIssue(game, roomId);
+    if (result.error) { setNotice(result.error); return; }
+    setGame(timed(result.state, 10));
+    const issue = game.serviceIssues.find(item => item.roomId === roomId && item.status === 'pending');
+    setNotice(issue ? 'Проблема в номере ' + roomId + ' устранена. Постоялец это оценит.' : 'Проблема устранена.');
+  };
+  const locationTitles: Record<string,string> = {
+    desk:'Ресепшен', rooms:'Гостевой коридор', 'guest-room':'Номер '+selectedRoom,
+    parking:'Парковка', cameras:'Комната наблюдения', phone:'Телефон', journal:'Книга регистрации'
+  };
+
+  return <main className="shell">
+    <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night} phoneRinging={game.activeEvent === 'phone-whisper'} cameraInterference={screen === 'cameras' && game.night && ((game.nightMinute >= 23 * 60 + 50 && game.nightMinute < 23 * 60 + 55) || (game.nightMinute >= 24 * 60 + 40 && game.nightMinute < 25 * 60) || (game.nightMinute >= 27 * 60 + 40 && game.nightMinute < 27 * 60 + 50))}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></div></header>
+    <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
+      {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} guestId={game.guest?.id ?? null} guestMood={game.guest?.id === 'bell' && game.flags.includes('guest-bell-exposed') ? 'guarded' : game.guest && (game.inspected || game.docs) ? 'wary' : 'neutral'} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div></>}
+      {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
+      {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice} onEvidence={recordEvidence} onTakeItem={takeItem} inventory={game.inventory} selectedItem={selectedInventoryItem} onUseItem={applyItem} serviceIssue={getRoomServiceIssue(game, selectedRoom)} onResolveServiceIssue={()=>resolveServiceIssue(selectedRoom)}/>}
+      {screen === 'parking' && <ParkingScene game={game} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onEvidence={recordEvidence} onTakeItem={takeItem} inventory={game.inventory} selectedItem={selectedInventoryItem} onUseItem={applyItem}/>}
+      {['guest-room','parking'].includes(screen) && <div className="inventory-overlay"><div className="inventory-label"><span>ИНВЕНТАРЬ</span><small>{game.inventory.filter(item=>!item.usedAt).length} ПРЕДМ.</small></div><div className="inventory-slots">{game.inventory.length === 0 ? <span className="inventory-empty">Пока пусто</span> : game.inventory.map(item=><button key={item.id} className={'inventory-item'+(item.usedAt?' used':'')+(selectedInventoryId===item.id?' active':'')} disabled={!!item.usedAt} onClick={()=>setSelectedInventoryId(selectedInventoryId===item.id?null:item.id)}><b>{item.title}</b><small>{item.usedAt?'ИСПОЛЬЗОВАНО':selectedInventoryId===item.id?'ВЫБРАНО':'ВЫБРАТЬ'}</small></button>)}</div>{selectedInventoryItem && <p className="inventory-hint">{selectedInventoryItem.detail} Коснись объекта и выбери «Применить».</p>}</div>}
+       {screen === 'cameras' && <CameraRoom game={game} time={time} onAdvance={triggerEvent} onNotice={setNotice} onInspect={(cameraId)=>setGame(g=>inspectCamera(g,cameraId))} onRecord={()=>setGame(g=>recordCameraFigure(g))}/>}
+      {screen === 'phone' && <section className="phone-room"><div className="phone-heading"><small>МЕЖДУГОРОДНЯЯ ЛИНИЯ · 01</small><span className={game.activeEvent === 'phone-whisper' ? 'phone-led ringing' : 'phone-led'}>{game.activeEvent === 'phone-whisper' ? 'INCOMING' : 'STANDBY'}</span></div><div className="phone-table"><div className="phone-shadow"/><div className="phone-handset"><i/><b/><i/></div><div className="phone-base"><div className="phone-speaker"/><div className="phone-dial"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>*</span><span>0</span><span>#</span></div><div className="phone-label">BELL SYSTEM · 1989</div></div></div><div className="phone-status"><b>{game.activeEvent === 'phone-whisper' ? 'ЛИНИЯ ЗАНЯТА' : 'НЕТ ВХОДЯЩИХ ЗВОНКОВ'}</b><p>{game.activeEvent === 'phone-whisper' ? 'Телефон звонит, хотя никто не набирал номер. Трубка слегка дрожит на рычаге.' : 'В трубке слышен ровный гудок. На корпусе пожелтела наклейка с номером мотеля.'}</p><button className="primary wide" onClick={() => setNotice(game.activeEvent === 'phone-whisper' ? 'Звонок ещё не закончился. Решение нужно принять в появившемся окне.' : 'Гудок обрывается. На линии никого нет.')}>Проверить линию</button></div><p className="phone-footnote">НЕ ОСТАВЛЯЙ ТРУБКУ СНЯТОЙ НА НОЧЬ.</p></section>}
+      {screen === 'journal' && <div className="journal-screen">{game.evidence.length > 0 && <section className="evidence-file"><div className="evidence-heading"><span>CASE FILE · ROUTE 9</span><b>НАЙДЕННЫЕ УЛИКИ · {game.evidence.length}</b></div>{game.evidence.map(item=><article className="evidence-item" key={item.id}><small>{item.location}</small><b>{item.title}</b><p>{item.detail}</p></article>)}</section>}<div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div></div>}
+      {screen === 'plan' && <div className="plan">{['РЕСЕПШЕН|Стойка, книга, телефон','ГОСТЕВЫЕ НОМЕРА|Коридор и восемь комнат','ПРАЧЕЧНАЯ|Служебное помещение','КОМНАТА НАБЛЮДЕНИЯ|Мониторы камер','КОМНАТА ВЛАДЕЛЬЦА|Личные вещи прежнего хозяина','ПАРКОВКА|Въезд с трассы 9'].map((v, i) => <button key={v} className="plan-place" onClick={()=>{if(i===0)setScreen('desk');else if(i===1)setScreen('rooms');else if(i===3)setScreen('cameras');else if(i===5)setScreen('parking');else setNotice('Эта локация появится в следующем этапе разработки.')}}><b>0{i+1}</b><strong>{v.split('|')[0]}</strong><small>{v.split('|')[1]}</small></button>)}</div>}
+      {['phone','journal','plan','cameras'].includes(screen) && <WorldExits screen={screen} onNavigate={(target) => { setScreen(target); setModal(null); setNotice(''); }}/>}
+      <div className="shift"><div><b>{game.night ? 'НОЧНАЯ СМЕНА' : 'ВЕЧЕРНЯЯ СМЕНА'}</b><small>{game.night ? 'До рассвета' : 'До закрытия мотеля'}</small></div><button className="primary" disabled={game.night && (game.nightMinute < 29 * 60 + 59 || !!game.activeEvent)} onClick={nextShift}>{game.night ? <Sun size={16}/> : <Moon size={16}/>} {game.night ? (game.nightMinute < 29 * 60 + 59 ? 'Дождаться рассвета' : 'Закончить смену') : 'Закончить день'}</button></div>
+    </section>
+    {notice && <button className="toast" onClick={() => setNotice('')}>{notice}<X size={14}/></button>}
+    {modal && <div className="backdrop" onClick={closeModal}><div className="modal" onClick={e => e.stopPropagation()}><button className="close" onClick={closeModal}><X/></button>
+      {modal === 'saves' && <div className="save-manager"><small className="eyebrow">LOCAL STORAGE · ROUTE 9</small><h2>Сохранения</h2><p>Автосохранение работает отдельно. Здесь можно хранить три ручные точки прогресса и загружать любую из них.</p><div className="save-slots">{saveSlots.map((slot,index)=><article className="save-slot" key={index}><div className="save-slot-info"><b>СЛОТ 0{index+1}</b><small>{slot ? new Date(slot.savedAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : 'ПУСТО'}</small>{slot && <small>ДЕНЬ {slot.state.day} · {slot.state.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ${slot.state.money}</small>}</div><div className="save-slot-actions"><button onClick={()=>saveToSlot(index+1)}>Сохранить</button><button disabled={!slot} onClick={()=>loadFromSlot(index+1)}>Загрузить</button></div></article>)}</div></div>}
+      {modal === 'guest' && game.guest && <div className="guest-dialog"><div className="guest-dialog-portrait"><img src={game.guest.id === 'bell' ? (game.flags.includes('guest-bell-exposed') || game.inspected || game.docs ? '/assets/characters/mr-bell-guarded.svg' : '/assets/characters/mr-bell-neutral.svg') : game.guest.id === 'miller' ? (game.inspected || game.docs ? '/assets/characters/thomas-miller-wary.svg' : '/assets/characters/thomas-miller-neutral.svg') : (game.inspected || game.docs ? '/assets/characters/evelyn-harper-wary.svg' : '/assets/characters/evelyn-harper-neutral.svg')} className={game.inspected || game.docs || game.flags.includes('guest-bell-exposed') ? 'wary' : 'neutral'} alt={game.guest.name} /></div><div className="guest-dialog-content"><small className="eyebrow">РЕГИСТРАЦИЯ · НОМЕР {game.guest.room}</small><h2>{game.guest.name}</h2><p>{game.guest.detail}</p><blockquote>«{guestGreeting(game, game.guest)}»</blockquote>{game.guestMemory[game.guest.id] && <p className="note">Повторный визит · {game.guestMemory[game.guest.id].visits} · {game.guestMemory[game.guest.id].lastOutcome === 'refused' ? 'В прошлый раз ему отказали' : 'В прошлый раз его заселили'}</p>}<div className="document"><FileText/><span><b>Документ</b><small>{game.docs ? game.guest.document : 'Документ ещё не проверен'}</small></span><button onClick={checkDocs}>Проверить</button></div>{game.docs && <div className="document-assessment"><small>РЕЗУЛЬТАТ ПРОВЕРКИ</small><p>{guestDocumentAssessment(game.guest)}</p>{game.guest.id === 'bell' && !game.flags.includes('guest-bell-exposed') && <button className="warning-choice" onClick={confront}>Предъявить несоответствие</button>}{game.guest.id === 'bell' && game.flags.includes('guest-bell-exposed') && <p className="note">Белл отрицает, что выдавал эту бумагу за удостоверение.</p>}</div>}{activeGuestRequest && <section className="guest-request"><small>ПРОСЬБА ГОСТЯ</small><b>{activeGuestRequest.title}</b><p>{activeGuestRequest.detail}</p>{game.flags.includes('guest-request-' + game.guest!.id + '-' + activeGuestRequest.id + '-fulfilled') ? <span className="request-result fulfilled">ПРОСЬБА ВЫПОЛНЕНА</span> : game.flags.includes('guest-request-' + game.guest!.id + '-' + activeGuestRequest.id + '-declined') ? <span className="request-result">ТЫ ОТКАЗАЛ · ГОСТЬ ЗАПОМНИТ</span> : <div className="request-actions"><button onClick={()=>respondToRequest('decline')}>Отказать</button><button className="primary" disabled={game.money < activeGuestRequest.cost} onClick={()=>respondToRequest('fulfill')}>{activeGuestRequest.cost > 0 ? 'Выполнить (стоимость: ' + activeGuestRequest.cost + ')' : 'Пообещать'}</button></div>}</section>}{game.inspected && <p className="note">Ты внимательно осмотрел гостя. Некоторые детали не сходятся.</p>}<div className="modal-actions"><button onClick={inspect}>Осмотреть</button><button onClick={refuse}>Отказать</button><button className="primary" onClick={accept}>Заселить</button></div></div></div>}
+      {modal === 'phone' && <><small className="eyebrow">ВХОДЯЩИЙ ЗВОНОК</small><h2>02:17</h2><blockquote>«Не открывайте дверь, когда увидите меня на парковке».</blockquote><p>На линии слышно дыхание. Затем женский голос произносит эти слова. Связь обрывается.</p><button className="primary wide" onClick={() => { log('Звонок в 02:17: женский голос предупредил не открывать дверь, если на парковке появится женщина.', 'warning'); setModal(null); }}>Записать в журнал</button></>}
+      {modal === 'event' && <><small className="eyebrow">НОЧНОЕ СОБЫТИЕ · {time}</small><h2>{game.activeEvent === 'phone-whisper' ? 'Голос на линии' : game.activeEvent === 'room-knock' ? 'Стук из номера' : 'Кто-то на парковке'}</h2><div className="figure">{game.activeEvent === 'phone-whisper' ? 'INCOMING CALL' : game.activeEvent === 'room-knock' ? 'ROOM 04 · 3 KNOCKS' : 'CAM 01 · NO SIGNAL'}</div><p>{game.activeEvent === 'phone-whisper' ? 'Телефон звонит сам по себе. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».' : game.activeEvent === 'room-knock' ? (game.flags.includes('guest-bell-admitted') ? 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' : 'Из занятого номера доносится три коротких удара. В книге регистрации никто не отмечал ночных посетителей.') : game.flags.includes('followed-warning') ? 'На записи человек стоит спиной к мотелю. Он не приближается к дверям и не двигается. Ты понимаешь, что предупреждение было не пустыми словами.' : game.flags.includes('guest-bell-refused') ? 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' : 'На записи стоит человек лицом к камере. Лица не разобрать. Когда ты выглядываешь в окно, там никого нет.'}</p>{game.activeEvent === 'phone-whisper' ? <div className="phone-event-actions"><button onClick={() => { setGame(g => resolvePhoneWhisper(g, 'answer')); setModal(null); setScreen('phone'); }}>Поднять трубку</button><button className="primary" onClick={() => { setGame(g => resolvePhoneWhisper(g, 'ignore')); setModal(null); }}>Не отвечать</button>{(game.inventory.some(item => item.id === 'warning-card' && !item.usedAt) || game.flags.includes('warning-card-prepared')) && <button className="warning-choice" onClick={() => { setGame(g => resolvePhoneWhisper(g, 'follow-note')); setModal(null); }}>Вспомнить предупреждение</button>}</div> : <button className="primary wide" onClick={() => { setGame(g => resolveNightEvent(g)); setModal(null); setScreen('journal'); }}>Закрыть запись</button>}</>}
+    </div></div>}
+  </main>;
+}
+ + serviceIssue.cost : 'Устранить проблему'}</button></div>}
         <button className="world-object-action" onClick={()=>inspectObject(selectedObject)}>{inspected.includes(selectedObject.id)?'Осмотреть ещё раз':'Осмотреть'} <span>→</span></button>
          {selectedObject.id === 'table' && !inventory.some(item=>item.id==='warning-card') && <button className="world-object-take" onClick={()=>{onTakeItem({id:'warning-card',title:'Карточка с предупреждением',detail:'Рекламная карточка мотеля. На обороте карандашом написано: «Не отвечай, если позвонят изнутри».',source:'Номер '+roomId+' · тумбочка'});setActiveObject(null);}}>Взять предмет <span>＋</span></button>}
          {selectedItem && <button className="world-object-use" onClick={()=>onUseItem(selectedItem.id, selectedObject.id, selectedObject.label)}>Применить «{selectedItem.title}» здесь</button>}
