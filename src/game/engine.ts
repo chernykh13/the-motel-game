@@ -894,6 +894,9 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
 export function resolveGuestNightIncident(state: GameState, decision: 'keep' | 'open' | 'wake' | 'ignore' | 'check' | 'leave'): GameState {
   const eventId = state.activeEvent;
   if (!eventId || !['june-suitcase', 'frank-engine', 'nora-knock'].includes(eventId)) return state;
+  if (eventId === 'june-suitcase' && decision !== 'keep' && decision !== 'open') return state;
+  if (eventId === 'frank-engine' && decision !== 'wake' && decision !== 'ignore') return state;
+  if (eventId === 'nora-knock' && decision !== 'check' && decision !== 'leave') return state;
   const guestId = eventId === 'june-suitcase' ? 'june' : eventId === 'frank-engine' ? 'frank' : 'nora';
   const memory = state.guestMemory[guestId];
   const trustDelta = eventId === 'june-suitcase'
