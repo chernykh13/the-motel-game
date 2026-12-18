@@ -1023,7 +1023,7 @@ describe('THE MOTEL game loop', () => {
   });
 
   it('migrates older saves without a finance ledger and preserves valid ledger entries', () => {
-    const old = createInitialState() as GameState & { finance?: unknown };
+    const old = JSON.parse(JSON.stringify(createInitialState())) as Record<string, unknown>;
     delete old.finance;
     expect(loadGame(JSON.stringify(old)).finance).toEqual([]);
     const saved = createInitialState();
