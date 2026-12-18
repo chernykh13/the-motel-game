@@ -685,6 +685,17 @@ describe('THE MOTEL game loop', () => {
     expect(forecast.projectedBalanceIfAccepted).toBe(132);
   });
 
+  it('does not advertise guest income when no prepared room is available', () => {
+    const initial = createInitialState();
+    const full = {
+      ...initial,
+      rooms: Object.fromEntries(Object.keys(initial.rooms).map(id => [id, 'occupied'])) as typeof initial.rooms
+    };
+    const forecast = getShiftForecast(full);
+    expect(forecast.potentialGuestPrice).toBeNull();
+    expect(forecast.projectedBalanceIfAccepted).toBeNull();
+  });
+
   it('includes occupied-room costs and maintenance wear in the night forecast', () => {
     const initial = createInitialState();
     const accepted = resolveGuest(verifyGuestDocuments(initial), 'accept').state;
