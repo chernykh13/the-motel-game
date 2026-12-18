@@ -558,6 +558,32 @@ function residentIssueForGuest(guest: Guest, day: number): RoomServiceIssue {
   return { ...common, title: 'Свет в ванной', detail: 'Белл сообщает, что свет в ванной мигает. Он просит не заходить внутрь, пока неисправность не устранена.', targetObject: 'bath', cost: 4 };
 }
 
+function maintenanceIssuesForGuest(guest: Guest, day: number, maintenance: MaintenanceState): RoomServiceIssue[] {
+  const common = { roomId: guest.room, guestId: guest.id, status: 'pending' as const };
+  const issues: RoomServiceIssue[] = [];
+  if (maintenance.heating < 50) {
+    issues.push({
+      ...common,
+      id: 'maintenance-heating-' + guest.id + '-' + day,
+      title: 'В номере слишком холодно',
+      detail: 'Отопление мотеля работает с перебоями. Постоялец просит принести переносной обогреватель и дополнительное одеяло. Это временная мера — основная система отопления всё ещё требует ремонта.',
+      targetObject: 'bed',
+      cost: 4
+    });
+  }
+  if (maintenance.plumbing < 50) {
+    issues.push({
+      ...common,
+      id: 'maintenance-plumbing-' + guest.id + '-' + day,
+      title: 'Протечка под раковиной',
+      detail: 'Из-за изношенного водопровода под раковиной собирается вода. Можно временно устранить течь, но это не заменит полноценный ремонт системы.',
+      targetObject: 'bath',
+      cost: 5
+    });
+  }
+  return issues;
+}
+
 export function getRoomServiceIssue(state: GameState, roomId: string): RoomServiceIssue | null {
   return state.serviceIssues.find(issue => issue.roomId === roomId && issue.status === 'pending') ?? null;
 }
@@ -666,6 +692,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
 
   const previous = state.guestMemory[guest.id];
   const nextIndex = state.guestIndex + 1;
+  const maintenanceIssues = decision === 'accept' ? maintenanceIssuesForGuest(guest, state.day, state.maintenance) : [];
   const request = getGuestRequest(guest);
   const requestFulfilled = !!request && state.flags.includes('guest-request-' + guest.id + '-' + request.id + '-fulfilled');
   const requestDeclined = !!request && state.flags.includes('guest-request-' + guest.id + '-' + request.id + '-declined');
@@ -695,7 +722,11 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
     docs: false,
     rooms: decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms,
     roomResidents: decision === 'accept' ? { ...state.roomResidents, [guest.room]: guest.id } : state.roomResidents,
-    serviceIssues: decision === 'accept' && !isRegularGuest(guest) ? [...state.serviceIssues, residentIssueForGuest(guest, state.day)].slice(-60) : state.serviceIssues,
+    serviceIssues: [
+      ...state.serviceIssues,
+      ...(decision === 'accept' && !isRegularGuest(guest) ? [residentIssueForGuest(guest, state.day)] : []),
+      ...maintenanceIssues
+    ].slice(-60),
     money: decision === 'accept' ? state.money + guest.price : state.money,
     flags: decision === 'refuse' && guest.suspicious && !flags.includes('refused-stranger') ? [...flags, 'refused-stranger'] : flags,
     guestMemory: { ...state.guestMemory, [guest.id]: memory }
