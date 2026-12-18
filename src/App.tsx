@@ -534,6 +534,22 @@ export default function App() {
   const timed = (state: GameState, minutes = 5) => state.night ? advanceNightTime(state, minutes).state : advanceDayTime(state, minutes);
   const closeModal = () => { if (modal === 'event' && game.activeEvent === 'phone-whisper') { setNotice('Сначала реши, отвечать на звонок или нет.'); return; } if (modal === 'event') { setGame(g => resolveNightEvent(g)); if (game.activeEvent === 'resident-corridor') setScreen('rooms'); } setModal(null); };
 
+  useEffect(() => {
+    const telegram = (window as Window & { Telegram?: { WebApp?: {
+      ready?: () => void;
+      expand?: () => void;
+      disableVerticalSwipes?: () => void;
+      setHeaderColor?: (color: string) => void;
+      setBackgroundColor?: (color: string) => void;
+    } } }).Telegram?.WebApp;
+    telegram?.ready?.();
+    telegram?.expand?.();
+    telegram?.disableVerticalSwipes?.();
+    telegram?.setHeaderColor?.('#10110f');
+    telegram?.setBackgroundColor?.('#10110f');
+    document.documentElement.classList.add('motel-game-mode');
+  }, []);
+
   useEffect(() => { localStorage.setItem(STORAGE_KEY, serializeGame(game)); }, [game]);
   useEffect(() => { if (game.activeEvent) setModal('event'); }, [game.activeEvent]);
 
