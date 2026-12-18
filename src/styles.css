@@ -1102,3 +1102,19 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
 @keyframes power-dip{0%,21%,22%,57%,58%,100%{filter:none}21.5%,57.5%{filter:brightness(.62) saturate(.72)}}
 @keyframes power-flash{0%,21%,22%,57%,58%,100%{opacity:0}21.5%,57.5%{opacity:.035}}
 @media(prefers-reduced-motion:reduce){.maintenance-effects,.maintenance-effects::before,.maintenance-effects::after{animation:none!important}.maintenance-effects.cold::before{opacity:.5}.maintenance-effects.leaking::after{opacity:.7}.maintenance-effects.failing-power{filter:none}}
+
+
+/* In-world motel cash book */
+.finance-file{margin:0 0 18px;padding:13px;background:linear-gradient(145deg,#25251f,#171814);border:1px solid #786846;box-shadow:inset 0 0 24px #d1b47b08}
+.finance-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid #66563b;color:#c4a878;font:8px 'DM Mono';letter-spacing:1.1px}
+.finance-heading b{font-size:9px;color:#e1d2b2;text-align:right}
+.finance-day{padding:10px 0;border-bottom:1px solid #ffffff16}
+.finance-day:last-child{border-bottom:0}
+.finance-day header{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:7px;color:#d4c3a0}
+.finance-day header strong{font:9px 'DM Mono';letter-spacing:1px}
+.finance-day header span{font:8px 'DM Mono';color:#9e927b;text-align:right}
+.finance-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;font-size:9px;color:#b9ae9a}
+.finance-row time{font:8px 'DM Mono';color:#817966}
+.finance-row b{font:9px 'DM Mono';white-space:nowrap}
+.finance-row.income b{color:#a7bd8c}
+.finance-row.expense b{color:#d39a82}
