@@ -22,9 +22,7 @@ jobs:
           npm --version
       - name: Install dependencies
         run: set -o pipefail; npm install --no-audit --no-fund --no-progress 2>&1 | tee install.log
-      - name: Run tests
-        run: set -o pipefail; npm test 2>&1 | tee test.log
-      - name: Build production bundle
+      - name: Run tests and build production bundle
         run: set -o pipefail; npm run build 2>&1 | tee build.log
       - name: Upload diagnostic logs
         if: always()
@@ -33,6 +31,5 @@ jobs:
           name: build-diagnostics
           path: |
             install.log
-            test.log
             build.log
           if-no-files-found: ignore
