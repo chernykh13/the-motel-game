@@ -54,7 +54,7 @@ npm run build
 The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **106 test scenarios**.
 
 Latest verified production build:
-- Commit: `cbe4d97280969a128323cf44c8d3cf53eecfe131`
+- Commit: `e03c771bd95aa0ac8c988a824b3dafd21c5aa4d1`
 - Vitest: 106 passed
 - TypeScript: passed
 - Vite: passed
@@ -89,3 +89,5 @@ Next major work:
 - The report is derived from the existing finance ledger; no additional save fields or migration are needed.
 - Added regression coverage for check-in income, dawn operating settlement, net result, closing balance and room/laundry state.
 - Render build for commit `cbe4d97280969a128323cf44c8d3cf53eecfe131` reached `live`; all 106 tests passed, TypeScript and Vite build succeeded.
+
+- The current guest cannot be checked in when there is no prepared room; the action is visibly disabled instead of allowing a doomed attempt.
