@@ -92,3 +92,9 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The room door remains subtly marked in the corridor. Inside the room, inspecting the bed can reveal a physical trace connected to the incident.
 - The hallway camera can capture the movement after the player inspects its feed. The recording becomes a persistent case-file clue and cannot be duplicated.
 - The event is driven by the in-game clock and saved flags, not real-time timers. Empty motels do not trigger it.
+
+
+## Resident reactions to evidence
+- If the player finds the physical trace left by the 00:20 room incident and speaks to the resident, the conversation changes into a contextual confrontation action.
+- A resident with sufficient trust admits hearing movement beneath the bed; a wary resident denies the evidence and asks the owner to leave. Both outcomes are written to the journal and persisted as flags.
+- The resident's reaction and the evidence-aware dialogue are derived from saved game state, so revisiting or reloading does not reset the branch.
