@@ -484,6 +484,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
     inspected: false,
     docs: false,
     rooms: decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms,
+    roomResidents: decision === 'accept' ? { ...state.roomResidents, [guest.room]: guest.id } : state.roomResidents,
     serviceIssues: decision === 'accept' ? [...state.serviceIssues, residentIssueForGuest(guest, state.day)].slice(-60) : state.serviceIssues,
     money: decision === 'accept' ? state.money + guest.price : state.money,
     flags: decision === 'refuse' && guest.suspicious && !flags.includes('refused-stranger') ? [...flags, 'refused-stranger'] : flags,
