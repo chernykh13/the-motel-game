@@ -817,6 +817,10 @@ export function getMaintenanceSurcharge(maintenance: MaintenanceState): number {
   return (maintenance.heating < 50 ? 8 : 0) + (maintenance.plumbing < 50 ? 7 : 0) + (maintenance.electrical < 50 ? 6 : 0);
 }
 
+export function getMaintenanceWarnings(maintenance: MaintenanceState): MaintenanceSystem[] {
+  return (['heating', 'plumbing', 'electrical'] as const).filter(system => maintenance[system] < 50);
+}
+
 export function repairMaintenance(state: GameState, system: MaintenanceSystem): { state: GameState; error?: string } {
   if (!['heating', 'plumbing', 'electrical'].includes(system)) return { state, error: 'Неизвестная система мотеля.' };
   const condition = state.maintenance[system];
