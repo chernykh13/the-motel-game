@@ -678,3 +678,8 @@
 .room-interior.room-dark .room-hotspot{filter:brightness(.82)}
 @keyframes room-dark-breathe{0%,100%{opacity:.88}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.room-interior .room-darkness{animation:none}.room-interior.room-dark .room-art{transition:none}}
+
+
+/* New room hotspots align with the wall switch and entrance area in the portrait scene. */
+.object-light-switch{left:49%;top:24%;width:11%;height:8%;min-width:34px;min-height:34px;border-radius:6px}
+.object-door{right:1%;top:37%;width:12%;height:39%;border-radius:5px}
