@@ -250,6 +250,7 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord }: { 
 function CorridorScene({ game, onEnter, onNavigate }: { game: GameState; onEnter: (id: string) => void; onNavigate: (target: string) => void }) {
   const [selected, setSelected] = useState('04');
   const status = game.rooms[selected];
+  const serviceIssue = getRoomServiceIssue(game, selected);
   const touchDoor = (id: string) => {
     if (selected === id) onEnter(id);
     else setSelected(id);
@@ -258,10 +259,10 @@ function CorridorScene({ game, onEnter, onNavigate }: { game: GameState; onEnter
     <div className="corridor-scene" aria-label="Коридор гостевых номеров старого мотеля">
       <img className="corridor-art" src="/assets/backgrounds/corridor-portrait.svg" alt="" aria-hidden="true"/>
       <div className="corridor-doors">
-        {Object.entries(game.rooms).slice(0,4).map(([id,state])=><button key={id} className={'corridor-door '+state+(selected===id?' chosen':'')} onClick={()=>touchDoor(id)} aria-label={'Номер '+id+', '+state}><span>{id}</span><i/><small>{state==='occupied'?'●':state==='dirty'?'!':'—'}</small></button>)}
+        {Object.entries(game.rooms).slice(0,4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(selected===id?' chosen':'')} onClick={()=>touchDoor(id)} aria-label={'Номер '+id+', '+state}><span>{id}</span><i/><small>{state==='occupied'?(getRoomServiceIssue(game,id)?'!':'●'):state==='dirty'?'!':'—'}</small></button>)}
       </div>
       <div className="corridor-doors far">
-        {Object.entries(game.rooms).slice(4).map(([id,state])=><button key={id} className={'corridor-door '+state+(selected===id?' chosen':'')} onClick={()=>setSelected(id)}><span>{id}</span><i/><small>{state==='occupied'?'●':state==='dirty'?'!':'—'}</small></button>)}
+        {Object.entries(game.rooms).slice(4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(selected===id?' chosen':'')} onClick={()=>setSelected(id)}><span>{id}</span><i/><small>{state==='occupied'?'●':state==='dirty'?'!':'—'}</small></button>)}
       </div>
       <div className="corridor-vignette"/>
       <ScenePortals exits={[{id:'desk',label:'РЕСЕПШЕН',side:'left'},{id:'parking',label:'ПАРКОВКА',side:'right'}]} onNavigate={onNavigate}/>
