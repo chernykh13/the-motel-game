@@ -39,6 +39,13 @@ describe('THE MOTEL game loop', () => {
     expect(evelynAgain?.room).toBe('01');
   });
 
+  it('repairs a saved waiting guest assignment when their old room is no longer available', () => {
+    const initial = createInitialState();
+    const stale = { ...initial, guest: { ...initial.guest!, room: '04' }, rooms: { ...initial.rooms, '04': 'dirty' as const } };
+    const restored = loadGame(JSON.stringify(stale));
+    expect(restored.guest?.room).toBe('01');
+  });
+
   it('reassigns the waiting guest after a room is cleaned', () => {
     const initial = createInitialState();
     const waiting = { ...initial, rooms: { ...initial.rooms, '04': 'dirty' as const }, guest: { ...initial.guest!, room: '04' } };
