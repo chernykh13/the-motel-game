@@ -87,6 +87,28 @@ describe('THE MOTEL game loop', () => {
     expect(result.state.serviceIssues).toHaveLength(0);
   });
 
+  it('lets ordinary returning guests remember previous stays without gaining story incidents', () => {
+    const regular = guests.find(isRegularGuest)!;
+    const initial = createInitialState();
+    const trustedReturn = {
+      ...initial,
+      day: 2,
+      guestMemory: {
+        [regular.id]: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 2, wasInspected: false, documentsChecked: false }
+      }
+    };
+    expect(guestGreeting(trustedReturn, regular)).toContain('Снова у вас');
+    const refusedReturn = {
+      ...initial,
+      day: 3,
+      guestMemory: {
+        [regular.id]: { visits: 1, lastOutcome: 'refused' as const, lastDay: 1, trust: -2, wasInspected: false, documentsChecked: true }
+      }
+    };
+    expect(guestGreeting(refusedReturn, regular)).toContain('не пустили меня');
+    expect(isRegularGuest(regular)).toBe(true);
+  });
+
   it('does not trigger resident movement or corridor incidents for ordinary-only occupancy', () => {
     const guest = guestForShift(1, 3)!;
     const state = {
