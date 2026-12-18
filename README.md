@@ -62,3 +62,5 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Validate inventory use against meaningful item-target combinations: irrelevant objects no longer consume items; matching the dry cigarette to the parked car reveals a new case-file clue, and the warning card can be prepared beside a phone.
 
 - Separate three-slot manual saves from the continuous autosave; players can save a checkpoint, overwrite a slot, and load a previous local state.
+
+- Charge daily motel overhead at dawn ($18 base plus $4 per occupied room), record the settlement in the journal, and charge $6 for each cleaned room; housekeeping is blocked when cash is insufficient.
