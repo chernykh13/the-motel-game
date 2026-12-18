@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 2.7
+# THE MOTEL — prototype 2.9
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -15,7 +15,7 @@ The central dilemma is financial: ordinary guests provide predictable income, wh
 
 - Full-screen, portrait-first scenes: reception, corridor, guest rooms, parking, security room, laundry and the former owner's room.
 - In-world hotspots, doors, scene portals and contextual interactions; the interface is designed as a game rather than a conventional website.
-- Six story visitors and a rotating pool of ordinary paying guests. Returning characters remember previous visits, trust, inspections and broken promises.
+- Six story visitors and a rotating pool of ordinary paying guests. Returning characters remember previous visits, trust, inspections and broken promises; accepted repeat guests are assigned their previous room again when it is available.
 - Guest inspection, document verification, questioning, contradictions, personal requests and persistent case-file evidence.
 - Suspicious check-in decisions with explicit payment and overnight risk.
 - Clock-driven night incidents, surveillance cameras, resident movement, corridor encounters, confession echoes and the room 08 mystery.
@@ -51,10 +51,10 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **106 test scenarios**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **108 test scenarios**.
 
 Latest verified production build:
-- Commit: `e03c771bd95aa0ac8c988a824b3dafd21c5aa4d1`
+- Commit: `f51ab149e92fdf2cce6b574b9a3e6b14b47b1d63`
 - Vitest: 106 passed
 - TypeScript: passed
 - Vite: passed
@@ -91,3 +91,11 @@ Next major work:
 - Render build for commit `cbe4d97280969a128323cf44c8d3cf53eecfe131` reached `live`; all 106 tests passed, TypeScript and Vite build succeeded.
 
 - The current guest cannot be checked in when there is no prepared room; the action is visibly disabled instead of allowing a doomed attempt.
+
+
+## Returning guest continuity · 2.9
+- Ordinary guests now remember previous visits and react differently to a previous acceptance or refusal without gaining special requests or story-night incidents.
+- Story and ordinary guests who were previously accepted are assigned their last room again when it is prepared and free. If that room is occupied or dirty, the system falls back to the guest's preferred room or the first available prepared room.
+- Refused guests do not claim their previous room automatically.
+- Added regression scenarios for ordinary guest memory, trust-sensitive greetings, remembered-room preference and fallback allocation.
+- Render production build for commit `f51ab149e92fdf2cce6b574b9a3e6b14b47b1d63` reached `live`; all 108 tests passed, TypeScript and Vite succeeded.
