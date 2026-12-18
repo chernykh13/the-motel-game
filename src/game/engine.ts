@@ -360,9 +360,11 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
       ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
       : due.event.id === 'room-knock' && state.flags.includes('guest-bell-exposed-admitted')
         ? { ...due.event, title: 'Ответ из номера 07', description: 'Из номера 07 доносится тихий голос: «Вы ведь уже всё поняли». Ты слышишь, как внутри медленно поворачивают ключ, хотя дверь заперта снаружи.' }
-      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
-        ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
-        : due.event;
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted') && state.flags.includes('guest-request-bell-no-ledger-fulfilled')
+        ? { ...due.event, title: 'Стук без записи', description: 'Три коротких удара доносятся из номера 07. Ты согласился не вносить Белла в обычную запись о посетителях. Теперь в книге нет ни имени, ни объяснения, кому принадлежит этот номер.' }
+        : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
+          ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
+          : due.event;
   const nextState: GameState = {
     ...state, nightMinute: due.minute, activeEvent: event.id, eventSeen: true,
     flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : state.flags,
