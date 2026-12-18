@@ -26,6 +26,7 @@ export type GameState = {
   inventory: InventoryItem[];
   guestMemory: Record<string, GuestMemory>;
   serviceIssues: RoomServiceIssue[];
+  roomResidents: Record<string, string>;
 };
 
 export const guests: Guest[] = [
@@ -49,7 +50,7 @@ export function createInitialState(): GameState {
     guestIndex: 0, guest: guestForShift(1, 0), inspected: false, docs: false, eventSeen: false,
     nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
     journal: [{ time:'18:40', text:'Вы открыли мотель и приняли ключи от стойки. В книге остались записи прежнего владельца.', kind:'normal' }],
-    flags: [], evidence: [], inventory: [], guestMemory: {}, serviceIssues: []
+    flags: [], evidence: [], inventory: [], guestMemory: {}, serviceIssues: [], roomResidents: {}
   };
 }
 
@@ -84,8 +85,18 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
       shiftMinute: Number.isFinite(parsed.shiftMinute) ? Math.min(21 * 60 + 59, Math.max(18 * 60 + 40, Number(parsed.shiftMinute))) : 18 * 60 + 40,
       nightMinute: Number.isFinite(parsed.nightMinute) ? Math.min(29 * 60 + 59, Math.max(22 * 60, Number(parsed.nightMinute))) : 22 * 60,
       activeEvent: typeof parsed.activeEvent === 'string' ? parsed.activeEvent : null,
-      resolvedEvents: Array.isArray(parsed.resolvedEvents) ? parsed.resolvedEvents : []
+      resolvedEvents: Array.isArray(parsed.resolvedEvents) ? parsed.resolvedEvents : [],
+      roomResidents: parsed.roomResidents && typeof parsed.roomResidents === 'object' && !Array.isArray(parsed.roomResidents)
+        ? Object.fromEntries(Object.entries(parsed.roomResidents as Record<string, unknown>).filter(([roomId, guestId]) => Object.prototype.hasOwnProperty.call(fallback.rooms, roomId) && typeof guestId === 'string' && guests.some(guest => guest.id === guestId)))
+        : {}
     };
+    if (Object.keys(merged.roomResidents).length === 0) {
+      for (const [roomId, roomState] of Object.entries(merged.rooms)) {
+        if (roomState !== 'occupied') continue;
+        const latestIssue = [...merged.serviceIssues].reverse().find(issue => issue.roomId === roomId);
+        if (latestIssue && guests.some(guest => guest.id === latestIssue.guestId)) merged.roomResidents[roomId] = latestIssue.guestId;
+      }
+    }
     if (!Number.isFinite(merged.day) || merged.day < 1) merged.day = 1;
     if (!Number.isFinite(merged.guestIndex) || merged.guestIndex < 0) merged.guestIndex = 0;
     if (!merged.night && !merged.guest && merged.guestIndex < guests.length) {
@@ -368,8 +379,8 @@ export function resolveRoomServiceIssue(state: GameState, roomId: string): { sta
 
 export function getResidentForRoom(state: GameState, roomId: string): Guest | null {
   if (state.rooms[roomId] !== 'occupied') return null;
-  const latest = [...state.serviceIssues].reverse().find(issue => issue.roomId === roomId);
-  return latest ? guests.find(guest => guest.id === latest.guestId) ?? null : null;
+  const guestId = state.roomResidents[roomId];
+  return guestId ? guests.find(guest => guest.id === guestId) ?? null : null;
 }
 
 export function getResidentDialogue(state: GameState, roomId: string): string {
@@ -594,6 +605,7 @@ export function advanceShift(state: GameState): GameState {
   return {
     ...state,
     rooms,
+    roomResidents: {},
     day,
     money: state.money - dailyCost,
     night: false,
