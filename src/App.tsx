@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight, DoorOpen, Volume2, VolumeX } from 'lucide-react';
 import {
   STORAGE_KEY, advanceShift, advanceDayTime, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, questionGuestAboutObservation, pressGuestContradiction, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor,
-  loadGame, resolveGuest, resolveNightEvent, resolveGuestNightIncident, getConfessionEchoEvent, resolveConfessionEcho, isRegularGuest, serializeGame, verifyGuestDocuments, washLaundry, LAUNDRY_WASH_MINUTES, getShiftForecast, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, getMaintenanceWarnings, isCameraSignalLost, type MaintenanceSystem,
+  loadGame, resolveGuest, resolveNightEvent, resolveGuestNightIncident, getConfessionEchoEvent, resolveConfessionEcho, isRegularGuest, serializeGame, verifyGuestDocuments, washLaundry, LAUNDRY_WASH_MINUTES, getShiftForecast, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, getMaintenanceWarnings, isCameraSignalLost, type MaintenanceSystem,
   discoverEvidence, inspectRoom08, inspectCamera, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, takeInventoryItem, useInventoryItem, canUseInventoryItem, resolvePhoneWhisper, guestGreeting, guestDocumentAssessment, confrontGuestLie, type Evidence, type Entry, type GameState, type InventoryItem, type RoomServiceIssue
 } from './game/engine';
 
@@ -714,16 +714,17 @@ export default function App() {
       setNotice('Недостаточно денег на уборку. Нужно $6, сейчас у мотеля $' + game.money + '.');
       return;
     }
-    setGame(g => cleanRoom(g, id));
-    setNotice('Номер ' + id + ' убран. Использован один комплект чистого белья и $6.');
-    log('Проведена уборка номера ' + id + '. Использован комплект белья. Расходы: $6.', 'good');
+    setGame(g => timed(cleanRoom(g, id), ROOM_CLEANING_MINUTES));
+    setNotice('Номер ' + id + ' убран за ' + ROOM_CLEANING_MINUTES + ' минут. Использован один комплект чистого белья и $6.');
+    log('Проведена уборка номера ' + id + '. Работа заняла ' + ROOM_CLEANING_MINUTES + ' минут. Использован комплект белья. Расходы: $6.', 'good');
   };
   const handleRepairMaintenance = (system: MaintenanceSystem, mode: 'temporary' | 'full') => {
     const result = repairMaintenance(game, system, mode);
     if (result.error) { setNotice(result.error); return; }
-    setGame(result.state);
+    const workMinutes = mode === 'temporary' ? MAINTENANCE_PATCH_MINUTES : MAINTENANCE_REPAIR_MINUTES;
+    setGame(timed(result.state, workMinutes));
     const labels: Record<MaintenanceSystem,string> = { heating:'отопление', plumbing:'водопровод', electrical:'электрику' };
-    setNotice((mode === 'temporary' ? 'Временная починка завершена: ' : 'Полный ремонт завершён: ') + labels[system] + '. Состояние улучшено на ' + (mode === 'temporary' ? '15' : '45') + '%.');
+    setNotice((mode === 'temporary' ? 'Временная починка завершена: ' : 'Полный ремонт завершён: ') + labels[system] + '. Состояние улучшено на ' + (mode === 'temporary' ? '15' : '45') + '%. Работа заняла ' + workMinutes + ' минут.');
   };
   const handleWashLaundry = () => {
     const result = washLaundry(game);
