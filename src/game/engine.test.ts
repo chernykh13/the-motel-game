@@ -118,6 +118,22 @@ describe('THE MOTEL game loop', () => {
     expect(questioned.state.journal[0].text).toMatch(/отверг объяснение/i);
   });
 
+  it('remembers the resident confrontation when the same guest returns', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const trusted = { ...admitted, guestMemory: { ...admitted.guestMemory, evelyn: { ...admitted.guestMemory.evelyn, trust: 2 } } };
+    const incident = advanceNightTime({ ...trusted, night: true, nightMinute: 24 * 60 }, 20).state;
+    const trace = discoverEvidence(incident, {
+      id: 'resident-movement-room-04',
+      title: 'Следы внутри номера 04',
+      detail: 'Влажные следы у кровати.',
+      location: 'Номер 04 · кровать'
+    });
+    const questioned = resolveResidentConversation(trace, '04', 'ask').state;
+    const resident = getResidentForRoom(questioned, '04');
+    expect(resident).not.toBeNull();
+    expect(guestGreeting(questioned, resident!)).toMatch(/вы поверили мне в прошлый раз/i);
+  });
+
   it('lets a trusted resident admit what happened after the evidence is found', () => {
     const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
     const trusted = { ...admitted, guestMemory: { ...admitted.guestMemory, evelyn: { ...admitted.guestMemory.evelyn, trust: 2 } } };
