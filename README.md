@@ -281,3 +281,12 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Once power returns, the player can inspect the feed normally; this outage does not permanently remove story evidence.
 - The existing scheduled back-door camera outage remains independent of maintenance condition.
 - Added regression coverage for the critical threshold, outage window, daytime behavior and the pre-existing back-door outage.
+
+
+## Maintenance faults reach occupied guest rooms · 2.2
+- Checking in while heating is below 50% creates an in-room cold complaint: bring a portable heater and extra blanket for $4.
+- Checking in while plumbing is below 50% creates a bathroom leak task: temporarily patch the leak for $5.
+- These tasks appear on the matching bed/bath hotspots and are handled one at a time alongside the guest's own request.
+- They are temporary service fixes only; they do not restore the underlying maintenance condition or remove its operating-cost surcharge.
+- Ordinary paying guests are affected too. Leaving a task unresolved at checkout lowers that resident's trust through the existing missed-service system.
+- Added regression scenarios for task creation, in-scene task order, repair costs, persistent system condition and ordinary guest coverage.
