@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640">
+<defs>
+ <linearGradient id="ceiling" x2="0" y2="1"><stop stop-color="#171916"/><stop offset="1" stop-color="#363127"/></linearGradient>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#554735"/><stop offset=".62" stop-color="#383126"/><stop offset="1" stop-color="#211e18"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#393027"/><stop offset="1" stop-color="#171613"/></linearGradient>
+ <linearGradient id="runner" x2="0" y2="1"><stop stop-color="#59422f"/><stop offset="1" stop-color="#241b16"/></linearGradient>
+ <radialGradient id="sconce"><stop stop-color="#f0c77e" stop-opacity=".7"/><stop offset="1" stop-color="#d7a85c" stop-opacity="0"/></radialGradient>
+ <pattern id="paper" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M16 0V32M0 16H32" stroke="#d0b889" stroke-opacity=".06"/><circle cx="16" cy="16" r="2" fill="#d0b889" fill-opacity=".06"/></pattern>
+ <pattern id="carpet" width="18" height="24" patternUnits="userSpaceOnUse"><path d="M0 5H18M0 17H18" stroke="#d1ad7a" stroke-opacity=".12"/><path d="M9 0V24" stroke="#120f0d" stroke-opacity=".22"/></pattern>
+ <filter id="glow"><feGaussianBlur stdDeviation="15"/></filter>
+</defs>
+<rect width="360" height="640" fill="#171714"/>
+<path d="M0 0H360V130L205 220H155L0 130Z" fill="url(#ceiling)"/>
+<path d="M0 112L155 206V500L0 590Z" fill="url(#wall)"/>
+<path d="M360 112L205 206V500L360 590Z" fill="url(#wall)"/>
+<path d="M0 112L155 206V500L0 590Z" fill="url(#paper)"/>
+<path d="M360 112L205 206V500L360 590Z" fill="url(#paper)"/>
+<path d="M155 206H205V500H155Z" fill="#29271f"/>
+<path d="M0 590L155 500H205L360 590V640H0Z" fill="url(#floor)"/>
+<path d="M0 590L155 500H205L360 590" fill="none" stroke="#8e7048" stroke-width="5"/>
+<path d="M0 606L155 518H205L360 606" fill="none" stroke="#b48b58" stroke-opacity=".22" stroke-width="2"/>
+<path d="M130 640L165 500H195L230 640Z" fill="url(#runner)"/>
+<path d="M130 640L165 500H195L230 640Z" fill="url(#carpet)"/>
+<path d="M130 640L165 500M230 640L195 500" stroke="#9d7850" stroke-opacity=".4" stroke-width="2"/>
+<path d="M0 128L155 218M360 128L205 218" stroke="#a1875d" stroke-opacity=".45" stroke-width="5"/>
+<path d="M0 560L155 478M360 560L205 478" stroke="#a1875d" stroke-opacity=".45" stroke-width="6"/>
+<path d="M155 206H205V500H155Z" fill="#201e19" stroke="#8d7048" stroke-width="3"/>
+<path d="M162 216H198V488H162Z" fill="#161915" stroke="#574b37" stroke-width="2"/>
+<path d="M169 228H191V246H169Z" fill="#25291f" stroke="#9b8256"/>
+<text x="180" y="241" fill="#c6ad7c" font-size="8" text-anchor="middle" font-family="monospace">EXIT</text>
+<g transform="translate(22 170)"><ellipse cx="0" cy="12" rx="45" ry="72" fill="url(#sconce)" filter="url(#glow)"/><rect x="-7" y="-3" width="14" height="28" rx="2" fill="#b69a67" stroke="#4d3e2b" stroke-width="2"/><path d="M-5 0H5" stroke="#f4d18c" stroke-width="2"/></g>
+<g transform="translate(338 170)"><ellipse cx="0" cy="12" rx="45" ry="72" fill="url(#sconce)" filter="url(#glow)"/><rect x="-7" y="-3" width="14" height="28" rx="2" fill="#b69a67" stroke="#4d3e2b" stroke-width="2"/><path d="M-5 0H5" stroke="#f4d18c" stroke-width="2"/></g>
+<g transform="translate(24 302)"><rect width="62" height="48" fill="#30271e" stroke="#8d7048" stroke-width="3"/><rect x="5" y="5" width="52" height="38" fill="#1c211d"/><path d="M10 31Q25 12 38 29T53 20" fill="none" stroke="#829087" stroke-width="2"/><text x="31" y="60" fill="#a58c64" font-size="6" text-anchor="middle" font-family="monospace">ROUTE 9</text></g>
+<g transform="translate(276 302)"><rect width="60" height="48" fill="#30271e" stroke="#8d7048" stroke-width="3"/><rect x="5" y="5" width="50" height="38" fill="#1c211d"/><path d="M10 12H49M10 20H44M10 28H50" stroke="#a88a5b" stroke-opacity=".8" stroke-width="2"/><text x="30" y="60" fill="#a58c64" font-size="6" text-anchor="middle" font-family="monospace">QUIET HOURS</text></g>
+<path d="M0 0H360V640H0Z" fill="none" stroke="#080806" stroke-width="28" opacity=".38"/>
+<rect width="360" height="640" fill="#090a0b" opacity=".06"/>
+</svg>
