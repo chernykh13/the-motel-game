@@ -23,6 +23,30 @@ describe('THE MOTEL game loop', () => {
     expect(result.state.guest?.id).toBe('bell');
   });
 
+  it('assigns a returning guest to another prepared room when their preferred room is dirty', () => {
+    const first = createInitialState();
+    const admitted = resolveGuest(verifyGuestDocuments(first), 'accept').state;
+    const morning = advanceShift(advanceShift(admitted));
+    expect(morning.rooms['04']).toBe('dirty');
+    expect(morning.guest?.id).toBe('bell');
+    expect(morning.guest?.room).toBe('07');
+    const bellAdmitted = resolveGuest(verifyGuestDocuments(morning), 'accept');
+    expect(bellAdmitted.error).toBeUndefined();
+    const millerAdmitted = resolveGuest(verifyGuestDocuments(bellAdmitted.state), 'accept');
+    expect(millerAdmitted.error).toBeUndefined();
+    const evelynAgain = millerAdmitted.state.guest;
+    expect(evelynAgain?.id).toBe('evelyn');
+    expect(evelynAgain?.room).toBe('01');
+  });
+
+  it('blocks check-in when every room is occupied or dirty', () => {
+    const initial = createInitialState();
+    const full = { ...initial, rooms: Object.fromEntries(Object.keys(initial.rooms).map(id => [id, id === '04' ? 'occupied' : 'dirty'])) as typeof initial.rooms };
+    const result = resolveGuest(verifyGuestDocuments(full), 'accept');
+    expect(result.error).toMatch(/свободных подготовленных номеров нет/i);
+    expect(result.state).toBe(full);
+  });
+
   it('keeps suspicious guest decisions consequential', () => {
     const initial = createInitialState();
     const suspiciousGuest = { ...initial, guest: { ...initial.guest!, id: 'bell', name: 'Мистер Белл', suspicious: true } };
