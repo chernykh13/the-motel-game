@@ -15,9 +15,9 @@ npm run build
 ```
 
 ## Prototype systems
-- Portrait-first 9:16 motel scenes for the reception, corridor, guest room and parking, with responsive desktop sizing.
+- Portrait-first 9:16 motel scenes for the reception, corridor, guest room, parking and security room, with responsive desktop sizing.
 - Direct in-scene object hotspots and contextual interaction cards.
-- Purpose-built 9:16 illustrated reception, corridor, guest-room and parking backgrounds in `public/assets/backgrounds/`, with interactive doors and independent character/clock layers.
+- Purpose-built 9:16 illustrated reception, corridor, guest-room, parking and security-room backgrounds in `public/assets/backgrounds/`, with interactive doors and independent character/clock layers.
 - Standalone illustrated guest assets for Evelyn Harper, Mr Bell and Thomas Miller in `public/assets/characters/`.
 - Guest check-in with inspection, mandatory document review, acceptance and refusal.
 - Three guests per shift, with guest order rotating by day.
@@ -28,7 +28,7 @@ npm run build
 
 ## Current limitations
 - Saves are local to one browser/device; no account or cross-device sync.
-- Environment backgrounds and surveillance feeds still use CSS/SVG prototype artwork; full painted backgrounds, animated character states and audio are not integrated.
+- Environment backgrounds and surveillance feeds use custom SVG/CSS prototype artwork; full painted character animation and audio are not integrated.
 - Guest schedules and night events are prototype logic, not the complete narrative system.
 - Telegram WebApp authentication and a backend are not connected.
 
