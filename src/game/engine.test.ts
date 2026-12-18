@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -115,6 +115,25 @@ describe('THE MOTEL game loop', () => {
     const evening = createInitialState();
     expect(toggleRoomLight(evening, '04')).toEqual(evening);
     expect(isRoomLightOn(evening, '04')).toBe(true);
+  });
+
+  it('reacts to checking the room door according to trust and lighting', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const night = { ...admitted, night: true, nightMinute: 24 * 60 + 10 };
+    const dark = toggleRoomLight(night, '04');
+    const trusted = { ...dark, guestMemory: { ...dark.guestMemory, evelyn: { ...dark.guestMemory.evelyn, trust: 2 } } };
+    const result = checkResidentRoomDoor(trusted, '04');
+    expect(result.error).toBeUndefined();
+    expect(result.state.journal[0].text).toMatch(/не открывай/i);
+    expect(result.state.flags).toContain('room-door-checked-1-04');
+    expect(checkResidentRoomDoor(result.state, '04').error).toMatch(/уже проверял/i);
+  });
+
+  it('changes the door response for a hostile resident when the room light is on', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const hostile = { ...admitted, night: true, nightMinute: 24 * 60 + 10, guestMemory: { ...admitted.guestMemory, evelyn: { ...admitted.guestMemory.evelyn, trust: -2 } } };
+    const result = checkResidentRoomDoor(hostile, '04');
+    expect(result.state.journal[0].text).toMatch(/ключом по скважине/i);
   });
 
   it('brings an occupied resident into the corridor at 01:10 after the room movement incident', () => {
