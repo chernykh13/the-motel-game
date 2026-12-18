@@ -328,7 +328,8 @@ export function canUseInventoryItem(state: GameState, itemId: string, targetId: 
   if (!item) return false;
   const validTargets: Record<string, string[]> = {
     'warning-card': ['phone'],
-    'dry-cigarette': ['car']
+    'dry-cigarette': ['car'],
+    'room-08-key': ['room-08-door']
   };
   return validTargets[itemId]?.includes(targetId) ?? false;
 }
@@ -340,6 +341,22 @@ export function useInventoryItem(state: GameState, itemId: string, targetId: str
   const flag = 'used-item-' + item.id + '-' + targetId;
   const flags = state.flags.includes(flag) ? state.flags : [...state.flags, flag];
   if (itemId === 'warning-card' && !flags.includes('warning-card-prepared')) flags.push('warning-card-prepared');
+  if (itemId === 'room-08-key') {
+    if (!flags.includes('room-08-unlocked')) flags.push('room-08-unlocked');
+    const clue: Evidence = {
+      id: 'room-08-key-fit',
+      title: 'Замок номера 08',
+      detail: 'Латунный ключ вошёл в замок без усилия. Дверь открылась внутрь, хотя с другой стороны никто не отодвинул цепочку. За порогом пахнет тёплой пылью и свежим дождём.',
+      location: 'Коридор · дверь номера 08'
+    };
+    return {
+      ...state,
+      inventory: state.inventory.map(existing => existing.id === itemId ? { ...existing, usedAt } : existing),
+      flags,
+      evidence: state.evidence.some(existing => existing.id === clue.id) ? state.evidence : [clue, ...state.evidence],
+      journal: [{ time: formatNightTime(state.night ? state.nightMinute : state.shiftMinute), text: clue.detail, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+    };
+  }
   if (itemId === 'dry-cigarette') {
     if (!flags.includes('cigarette-car-match')) flags.push('cigarette-car-match');
     const clue: Evidence = {
@@ -1315,6 +1332,13 @@ export function resolveRoom08NightEvent(state: GameState, decision: 'record' | '
     const detail = listened
       ? 'Ты усилил звук камеры. За тремя ударами следует шёпот: «Не отвечай, если услышишь своё имя». Голос звучит так, будто говорит прежний владелец.'
       : 'Ты выключил звук и отошёл от монитора. Три удара повторились уже из-за стены комнаты наблюдения.';
+    const key: InventoryItem = {
+      id: 'room-08-key',
+      title: 'Латунный ключ 08',
+      detail: 'Старый латунный ключ без бирки. После аудиозаписи он лежал под монитором камеры 04, хотя раньше на стойке его не было.',
+      source: 'Комната наблюдения · камера 04',
+      usedAt: null
+    };
     const evidence: Evidence = {
       id: 'room-08-audio',
       title: 'Голос из номера 08',
@@ -1323,9 +1347,10 @@ export function resolveRoom08NightEvent(state: GameState, decision: 'record' | '
     };
     const next = {
       ...state,
-      flags: [...state.flags.filter(value => value !== 'room-08-night-chain-complete'), flag, 'room-08-night-chain-complete'],
+      flags: [...state.flags.filter(value => value !== 'room-08-night-chain-complete'), flag, 'room-08-night-chain-complete', ...(listened && !state.flags.includes('room-08-key-found') ? ['room-08-key-found'] : [])],
       evidence: listened && !state.evidence.some(item => item.id === evidence.id) ? [evidence, ...state.evidence] : state.evidence,
-      journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: listened ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
+      inventory: listened && !state.inventory.some(item => item.id === key.id) ? [key, ...state.inventory] : state.inventory,
+      journal: [{ time: formatNightTime(state.nightMinute), text: listened ? detail + ' Под монитором лежит латунный ключ без бирки.' : detail, kind: listened ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
     };
     return resolveNightEvent(next);
   }
