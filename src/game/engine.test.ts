@@ -46,7 +46,7 @@ describe('THE MOTEL game loop', () => {
     let state = verifyGuestDocuments(inspectGuest(createInitialState()));
     state = resolveGuest(state, 'accept').state;
     const returning = { ...state, day: 2, guest: guest };
-    expect(guestGreeting(returning, guest)).toMatch(/помогли|вы мне помогли/i);
+    expect(guestGreeting(returning, guest)).toMatch(/сверять мои документы/i);
 
     let refused = resolveGuest(createInitialState(), 'refuse').state;
     refused = resolveGuest({ ...refused, guest, guestIndex: 0 }, 'refuse').state;
