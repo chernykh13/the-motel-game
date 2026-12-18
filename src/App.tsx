@@ -260,11 +260,12 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRe
 }
 
 
-function CorridorScene({ game, onEnter, onNavigate, onEncounter, onInspectRoom08 }: { game: GameState; onEnter: (id: string) => void; onNavigate: (target: string) => void; onEncounter: (roomId: string, decision: 'approach' | 'wait') => void; onInspectRoom08: () => void }) {
+function CorridorScene({ game, onEnter, onNavigate, onEncounter, onInspectRoom08, selectedItem, onUseItem }: { game: GameState; onEnter: (id: string) => void; onNavigate: (target: string) => void; onEncounter: (roomId: string, decision: 'approach' | 'wait') => void; onInspectRoom08: () => void; selectedItem: InventoryItem | null; onUseItem: (id: string, targetId: string, targetLabel: string) => void }) {
   const [selected, setSelected] = useState('04');
   const [encounterOpen, setEncounterOpen] = useState(false);
   const [room08Open, setRoom08Open] = useState(false);
   const hasRoom08Clue = game.evidence.some(item => item.id === 'room-08-door-anomaly');
+  const room08Unlocked = game.flags.includes('room-08-unlocked');
   const status = game.rooms[selected];
   const serviceIssue = getRoomServiceIssue(game, selected);
   const corridorPresenceRoom = getResidentCorridorRoom(game);
@@ -283,7 +284,7 @@ function CorridorScene({ game, onEnter, onNavigate, onEncounter, onInspectRoom08
       </div>
       {corridorPresenceRoom && <button className="corridor-visitor" onClick={()=>setEncounterOpen(!encounterOpen)} aria-label="Подойти к силуэту в коридоре"><i/><span>...</span></button>}
       {game.evidence.some(item => item.id === 'owner-letter-sealed') && <button className="room08-inspect-hotspot" onClick={()=>setRoom08Open(!room08Open)} aria-label="Осмотреть дверь номера 08"><span>08</span></button>}
-      {room08Open && <div className="room08-interaction"><button className="room08-close" onClick={()=>setRoom08Open(false)} aria-label="Закрыть">×</button><small>ЗАКРЫТЫЙ НОМЕР · 08</small><b>{hasRoom08Clue ? 'За дверью снова тихо.' : 'У двери нет таблички о ремонте.'}</b><p>{hasRoom08Clue ? 'Ты уже слышал ответ с другой стороны. Ручка неподвижна.' : 'Ключа от этого номера нет на стойке. В коридоре не слышно ни шагов, ни дыхания.'}</p><button className="primary" disabled={hasRoom08Clue} onClick={()=>{onInspectRoom08();setRoom08Open(false);}}>{hasRoom08Clue ? 'УЛИКА СОХРАНЕНА' : 'Коснуться ручки'}</button></div>}
+      {room08Open && <div className="room08-interaction"><button className="room08-close" onClick={()=>setRoom08Open(false)} aria-label="Закрыть">×</button><small>ЗАКРЫТЫЙ НОМЕР · 08</small><b>{room08Unlocked ? 'Замок поддался.' : hasRoom08Clue ? 'За дверью снова тихо.' : 'У двери нет таблички о ремонте.'}</b><p>{room08Unlocked ? 'Дверь открыта. За ней видна та же комната, что на старой фотографии, хотя её не должно существовать.' : hasRoom08Clue ? 'Ты уже слышал ответ с другой стороны. Ручка неподвижна.' : 'Ключа от этого номера нет на стойке. В коридоре не слышно ни шагов, ни дыхания.'}</p>{room08Unlocked ? <button className="primary" onClick={()=>{onEnter('08');setRoom08Open(false);}}>Войти в номер 08</button> : selectedItem?.id === 'room-08-key' ? <button className="primary" onClick={()=>{onUseItem(selectedItem.id,'room-08-door','Дверь 08');setRoom08Open(false);}}>Повернуть ключ</button> : <button className="primary" disabled={hasRoom08Clue} onClick={()=>{onInspectRoom08();setRoom08Open(false);}}>{hasRoom08Clue ? 'УЛИКА СОХРАНЕНА' : 'Коснуться ручки'}</button>}</div>}
       <div className="corridor-vignette"/>
       <ScenePortals exits={[{id:'desk',label:'РЕСЕПШЕН',side:'left'},{id:'laundry',label:'ПРАЧЕЧНАЯ',side:'right'},{id:'parking',label:'ПАРКОВКА',side:'right'}]} onNavigate={onNavigate}/>
     </div>
@@ -535,7 +536,8 @@ function WorldExits({ screen, onNavigate }: { screen: string; onNavigate: (targe
     ],
     phone: [{ id:'desk', label:'ВЕРНУТЬСЯ К СТОЙКЕ', direction:'left' }],
     journal: [{ id:'desk', label:'ЗАКРЫТЬ КНИГУ', direction:'left' }],
-    plan: [{ id:'desk', label:'НАЗАД К РЕСЕПШЕНУ', direction:'left' }]
+    plan: [{ id:'desk', label:'НАЗАД К РЕСЕПШЕНУ', direction:'left' }],
+    'room-08': [{ id:'rooms', label:'ВЕРНУТЬСЯ В КОРИДОР', direction:'left' }]
   };
   const exits = routes[screen] ?? [];
   if (!exits.length) return null;
@@ -650,6 +652,11 @@ export default function App() {
         : next;
     });
     setSelectedInventoryId(null);
+    if (itemId === 'room-08-key' && targetId === 'room-08-door') {
+      setScreen('room-08');
+      setNotice('Ключ повернулся. Ты вошёл в номер 08.');
+      return;
+    }
     setNotice(itemId === 'dry-cigarette' ? 'Совпадение найдено. Новая улика добавлена в дело.' : 'Ты оставил карточку рядом с телефоном, чтобы не забыть предупреждение.');
   };
   const save = () => setModal('saves');
@@ -770,6 +777,17 @@ export default function App() {
   const activeGuestRequest = game.guest ? getGuestRequest(game.guest) : null;
   const enterRoom = (roomId: string) => {
     if (!Object.prototype.hasOwnProperty.call(game.rooms, roomId)) return;
+    if (roomId === '08') {
+      if (!game.flags.includes('room-08-unlocked')) {
+        setNotice('Номер 08 закрыт. Нужен латунный ключ без бирки.');
+        return;
+      }
+      setSelectedRoom(roomId);
+      setScreen('room-08');
+      setGame(current => timed(current, 5));
+      setNotice('Ты вошёл в закрытый номер 08. Дверь осталась открытой, но коридора за ней больше не видно.');
+      return;
+    }
     setSelectedRoom(roomId);
     setScreen('guest-room');
     setGame(current => timed(current, 5));
@@ -828,12 +846,13 @@ export default function App() {
     <section className="content"><div className="heading" aria-hidden="true"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div></div>
       {maintenanceLabels.length > 0 && <div className={'maintenance-effects'+(coldScene?' cold':'')+(leakScene?' leaking':'')+(powerScene?' failing-power':'')} aria-hidden="true"><span>{maintenanceLabels.join(' · ')}</span></div>}
       {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} guestId={game.guest?.id ?? null} guestMood={game.guest?.id === 'bell' && game.flags.includes('guest-bell-exposed') ? 'guarded' : game.guest && (game.inspected || game.docs) ? 'wary' : 'neutral'} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div></>}
-      {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom} onEncounter={handleResidentEncounter} onInspectRoom08={handleRoom08Inspection} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
+      {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom} onEncounter={handleResidentEncounter} onInspectRoom08={handleRoom08Inspection} selectedItem={selectedInventoryItem} onUseItem={applyItem} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
       {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice} onEvidence={recordEvidence} onTakeItem={takeItem} inventory={game.inventory} selectedItem={selectedInventoryItem} onUseItem={applyItem} serviceIssue={getRoomServiceIssue(game, selectedRoom)} onResolveServiceIssue={()=>resolveServiceIssue(selectedRoom)} onResidentDecision={(decision)=>handleResidentDecision(selectedRoom,decision)} onToggleLight={()=>handleRoomLight(selectedRoom)} onCheckDoor={()=>handleRoomDoor(selectedRoom)}/>}
-       {screen === 'owner-room' && <OwnerRoomScene game={game} onEvidence={recordEvidence} onNotice={setNotice} onRepair={handleRepairMaintenance} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
+       {screen === 'room-08' && <Room08Scene game={game} onNotice={setNotice} onEvidence={recordEvidence} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
+      {screen === 'owner-room' && <OwnerRoomScene game={game} onEvidence={recordEvidence} onNotice={setNotice} onRepair={handleRepairMaintenance} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
        {screen === 'laundry' && <LaundryRoom game={game} onWash={handleWashLaundry} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
       {screen === 'parking' && <ParkingScene game={game} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onEvidence={recordEvidence} onTakeItem={takeItem} inventory={game.inventory} selectedItem={selectedInventoryItem} onUseItem={applyItem}/>}
-      {['guest-room','parking'].includes(screen) && <div className="inventory-overlay"><div className="inventory-label"><span>ИНВЕНТАРЬ</span><small>{game.inventory.filter(item=>!item.usedAt).length} ПРЕДМ.</small></div><div className="inventory-slots">{game.inventory.length === 0 ? <span className="inventory-empty">Пока пусто</span> : game.inventory.map(item=><button key={item.id} className={'inventory-item'+(item.usedAt?' used':'')+(selectedInventoryId===item.id?' active':'')} disabled={!!item.usedAt} onClick={()=>setSelectedInventoryId(selectedInventoryId===item.id?null:item.id)}><b>{item.title}</b><small>{item.usedAt?'ИСПОЛЬЗОВАНО':selectedInventoryId===item.id?'ВЫБРАНО':'ВЫБРАТЬ'}</small></button>)}</div>{selectedInventoryItem && <p className="inventory-hint">{selectedInventoryItem.detail} Коснись объекта и выбери «Применить».</p>}</div>}
+      {['guest-room','parking','room-08'].includes(screen) && <div className="inventory-overlay"><div className="inventory-label"><span>ИНВЕНТАРЬ</span><small>{game.inventory.filter(item=>!item.usedAt).length} ПРЕДМ.</small></div><div className="inventory-slots">{game.inventory.length === 0 ? <span className="inventory-empty">Пока пусто</span> : game.inventory.map(item=><button key={item.id} className={'inventory-item'+(item.usedAt?' used':'')+(selectedInventoryId===item.id?' active':'')} disabled={!!item.usedAt} onClick={()=>setSelectedInventoryId(selectedInventoryId===item.id?null:item.id)}><b>{item.title}</b><small>{item.usedAt?'ИСПОЛЬЗОВАНО':selectedInventoryId===item.id?'ВЫБРАНО':'ВЫБРАТЬ'}</small></button>)}</div>{selectedInventoryItem && <p className="inventory-hint">{selectedInventoryItem.detail} Коснись объекта и выбери «Применить».</p>}</div>}
        {screen === 'cameras' && <CameraRoom game={game} time={time} onAdvance={triggerEvent} onNotice={setNotice} onInspect={(cameraId)=>setGame(g=>inspectCamera(g,cameraId))} onRecord={()=>setGame(g=>recordCameraFigure(g))} onRecordMovement={()=>setGame(g=>{const room=g.flags.find(flag=>flag.startsWith('resident-movement-room-'))?.slice('resident-movement-room-'.length);return room?recordResidentMovement(g,room):g;})} onRecordCorridor={()=>setGame(g=>{const room=getResidentCorridorRoom(g);return room?recordResidentCorridorMovement(g,room):g;})}/>}
       {screen === 'phone' && <section className="phone-room"><div className="phone-heading"><small>МЕЖДУГОРОДНЯЯ ЛИНИЯ · 01</small><span className={game.activeEvent === 'phone-whisper' ? 'phone-led ringing' : 'phone-led'}>{game.activeEvent === 'phone-whisper' ? 'INCOMING' : 'STANDBY'}</span></div><div className="phone-table"><div className="phone-shadow"/><div className="phone-handset"><i/><b/><i/></div><div className="phone-base"><div className="phone-speaker"/><div className="phone-dial"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>*</span><span>0</span><span>#</span></div><div className="phone-label">BELL SYSTEM · 1989</div></div></div><div className="phone-status"><b>{game.activeEvent === 'phone-whisper' ? 'ЛИНИЯ ЗАНЯТА' : 'НЕТ ВХОДЯЩИХ ЗВОНКОВ'}</b><p>{game.activeEvent === 'phone-whisper' ? 'Телефон звонит, хотя никто не набирал номер. Трубка слегка дрожит на рычаге.' : 'В трубке слышен ровный гудок. На корпусе пожелтела наклейка с номером мотеля.'}</p><button className="primary wide" onClick={() => setNotice(game.activeEvent === 'phone-whisper' ? 'Звонок ещё не закончился. Решение нужно принять в появившемся окне.' : 'Гудок обрывается. На линии никого нет.')}>Проверить линию</button></div><p className="phone-footnote">НЕ ОСТАВЛЯЙ ТРУБКУ СНЯТОЙ НА НОЧЬ.</p></section>}
       {screen === 'journal' && <div className="journal-screen">{!game.night && <section className="shift-forecast"><div className="forecast-heading"><span>ВЕЧЕРНИЙ ОТЧЁТ · ROUTE 9</span><b>ДЕНЬ ${game.day}</b></div><div className="forecast-balance"><small>ПРОГНОЗ БАЛАНСА К УТРУ</small><strong className={shiftForecast.projectedBalance<0?'negative':''}>${shiftForecast.projectedBalance}</strong><span>если больше не принимать гостей и не совершать расходов</span></div><div className="forecast-grid"><div><small>ПОЛУЧЕНО ЗА СМЕНУ</small><b>+${shiftForecast.incomeToday}</b></div><div><small>УЖЕ ПОТРАЧЕНО</small><b>−${shiftForecast.expensesToday}</b></div><div><small>СОДЕРЖАНИЕ НОЧЬЮ</small><b>−${shiftForecast.projectedNightCost}</b></div><div><small>ЗАНЯТО НОМЕРОВ</small><b>${shiftForecast.occupiedRooms} / 8</b></div></div>{shiftForecast.potentialGuestPrice !== null && <div className="forecast-offer"><div><small>ПРЕДЛОЖЕНИЕ У СТОЙКИ · НЕ ПОЛУЧЕННЫЙ ДОХОД</small><b>+${shiftForecast.potentialGuestPrice} за ночь</b><span>Прогноз после заселения: <strong>${shiftForecast.projectedBalanceIfAccepted}</strong></span></div><p>Заселение добавит $4 к расходам на ночь. Возможные происшествия и дополнительные траты не включены.</p></div>}{shiftForecast.projectedBalance<0 && <p className="forecast-warning">ВНИМАНИЕ: при текущем положении дел мотель уйдёт в минус к утру.</p>}<div className="forecast-stock"><span>СВОБОДНЫЕ НОМЕРА <b>${shiftForecast.freeRooms}</b></span><span>ТРЕБУЮТ УБОРКИ <b>${shiftForecast.dirtyRooms}</b></span><span>ЧИСТОЕ БЕЛЬЁ <b>${shiftForecast.cleanLaundry}</b></span><span>ГРЯЗНОЕ БЕЛЬЁ <b>${shiftForecast.dirtyLaundry}</b></span></div>{shiftForecast.dirtyRooms>shiftForecast.cleanLaundry && <p className="forecast-warning">Не хватает ${shiftForecast.dirtyRooms-shiftForecast.cleanLaundry} комплектов чистого белья, чтобы подготовить все грязные номера.</p>}</section>}{financeDays.length > 0 && <section className="finance-file"><div className="finance-heading"><span>ROUTE 9 · КАССОВАЯ КНИГА</span><b>ТЕКУЩИЙ БАЛАНС · ${game.money}</b></div>{financeDays.map(day => <article className="finance-day" key={day.day}><header><strong>ДЕНЬ {day.day}</strong><span>Доход $ {day.income} · Расход $ {day.expenses} · Итог {day.net >= 0 ? '+' : '−'}$ {Math.abs(day.net)}</span></header>{day.entries.map(entry => <div className={entry.amount > 0 ? 'finance-row income' : 'finance-row expense'} key={entry.id}><time>{entry.time}</time><span>{entry.description}</span><b>{entry.amount > 0 ? '+' : '−'}${Math.abs(entry.amount)}</b></div>)}</article>)}</section>}{game.evidence.length > 0 && <section className="evidence-file"><div className="evidence-heading"><span>CASE FILE · ROUTE 9</span><b>НАЙДЕННЫЕ УЛИКИ · {game.evidence.length}</b></div>{game.evidence.map(item=><article className="evidence-item" key={item.id}><small>{item.location}</small><b>{item.title}</b><p>{item.detail}</p></article>)}</section>}<div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div></div>}
