@@ -1,10 +1,74 @@
-import { useEffect, useState } from 'react';
-import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight, DoorOpen } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight, DoorOpen, Volume2, VolumeX } from 'lucide-react';
 import {
   STORAGE_KEY, advanceShift, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest,
   loadGame, resolveGuest, resolveNightEvent, serializeGame, verifyGuestDocuments,
   discoverEvidence, inspectCamera, recordCameraFigure, takeInventoryItem, useInventoryItem, resolvePhoneWhisper, guestGreeting, guestDocumentAssessment, confrontGuestLie, type Evidence, type Entry, type GameState, type InventoryItem
 } from './game/engine';
+
+
+function AmbientAudio({ night }: { night: boolean }) {
+  const [enabled, setEnabled] = useState(false);
+  const audio = useRef<{ context: AudioContext; rain: GainNode; drone: GainNode } | null>(null);
+
+  useEffect(() => {
+    const current = audio.current;
+    if (!current) return;
+    current.rain.gain.setTargetAtTime(night ? 0.105 : 0.07, current.context.currentTime, 1.8);
+    current.drone.gain.setTargetAtTime(night ? 0.032 : 0.012, current.context.currentTime, 2.4);
+  }, [night]);
+
+  const toggle = () => {
+    if (enabled) {
+      void audio.current?.context.suspend();
+      setEnabled(false);
+      return;
+    }
+    if (!audio.current) {
+      const context = new AudioContext();
+      const master = context.createGain();
+      master.gain.value = 0.72;
+      master.connect(context.destination);
+
+      const buffer = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * 0.55;
+      const noise = context.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+      const rainFilter = context.createBiquadFilter();
+      rainFilter.type = 'lowpass';
+      rainFilter.frequency.value = 1050;
+      rainFilter.Q.value = 0.35;
+      const rain = context.createGain();
+      rain.gain.value = night ? 0.105 : 0.07;
+      noise.connect(rainFilter);
+      rainFilter.connect(rain);
+      rain.connect(master);
+      noise.start();
+
+      const oscillator = context.createOscillator();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = 53;
+      const droneFilter = context.createBiquadFilter();
+      droneFilter.type = 'lowpass';
+      droneFilter.frequency.value = 115;
+      const drone = context.createGain();
+      drone.gain.value = night ? 0.032 : 0.012;
+      oscillator.connect(droneFilter);
+      droneFilter.connect(drone);
+      drone.connect(master);
+      oscillator.start();
+      audio.current = { context, rain, drone };
+    }
+    void audio.current.context.resume();
+    setEnabled(true);
+  };
+
+  return <button className={enabled ? 'sound-toggle enabled' : 'sound-toggle'} onClick={toggle} aria-pressed={enabled} aria-label={enabled ? 'Выключить атмосферный звук' : 'Включить атмосферный звук'} title={enabled ? 'Атмосферный звук включён' : 'Включить атмосферный звук'}>
+    {enabled ? <Volume2 size={15}/> : <VolumeX size={15}/>}<span>{enabled ? 'ЗВУК ВКЛ' : 'ЗВУК ВЫКЛ'}</span>
+  </button>;
+}
 
 
 function LobbyScene({ time, night, hasGuest, guestId, guestMood, onNotice, onGuest, onPhone, onBook, onNavigate }: { time: string; night: boolean; hasGuest: boolean; guestId: string | null; guestMood: 'neutral' | 'guarded'; onNotice: (message: string) => void; onGuest: () => void; onPhone: () => void; onBook: () => void; onNavigate: (target: string) => void }) {
@@ -358,7 +422,7 @@ export default function App() {
   };
 
   return <main className="shell">
-    <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></header>
+    <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></div></header>
     <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
       {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} guestId={game.guest?.id ?? null} guestMood={game.guest?.id === 'bell' && game.flags.includes('guest-bell-exposed') ? 'guarded' : 'neutral'} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div></>}
       {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
