@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 2.6
+# THE MOTEL — prototype 2.7
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -19,8 +19,8 @@ The central dilemma is financial: ordinary guests provide predictable income, wh
 - Guest inspection, document verification, questioning, contradictions, personal requests and persistent case-file evidence.
 - Suspicious check-in decisions with explicit payment and overnight risk.
 - Clock-driven night incidents, surveillance cameras, resident movement, corridor encounters, confession echoes and the room 08 mystery.
-- Motel finances: guest income, operating costs, housekeeping, laundry, maintenance repairs, cash ledger and an evening cash-flow forecast.
-- Guest-room housekeeping consumes 20 in-game minutes. Temporary repairs consume 15 minutes; full repairs consume 45 minutes. Laundry cycles consume 30 minutes.
+- Motel finances: guest income, operating costs, housekeeping, laundry, maintenance repairs, cash ledger, evening cash-flow forecast and an in-world morning settlement report.
+- Guest-room housekeeping consumes 20 in-game minutes. Temporary repairs consume 15 minutes; full repairs consume 45 minutes. Laundry cycles consume 30 minutes. A dawn report summarises income, expenses, operating costs, closing balance, room cleaning and linen needs.
 - Heating, plumbing and electrical condition affect operating costs, room service and the visual atmosphere.
 - Automatic browser saves and three manual save slots. Existing save data has backwards-compatible migrations.
 - Procedural rain, low ambience, phone ring and camera interference through Web Audio. Audio starts only after the player enables it.
@@ -51,11 +51,11 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **105 test scenarios**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **106 test scenarios**.
 
 Latest verified production build:
-- Commit: `557329ef1ab4794fa020f528fcb5b0e65e721eb5`
-- Vitest: 105 passed
+- Commit: `cbe4d97280969a128323cf44c8d3cf53eecfe131`
+- Vitest: 106 passed
 - TypeScript: passed
 - Vite: passed
 - Render deployment: live
@@ -81,3 +81,11 @@ Next major work:
 4. Expand the night horror event system and narrative campaign.
 5. Upgrade final art, animation and authored sound.
 6. Implement cross-device saves and prepare the release build.
+
+
+## Morning settlement report · 2.7
+- After each night, an in-world report summarises the completed shift's income, expenses, net result, opening and closing cash, operating cost, rooms to clean and linen stock.
+- The report highlights maintenance systems that need attention and appears over the reception scene before the player continues the next shift.
+- The report is derived from the existing finance ledger; no additional save fields or migration are needed.
+- Added regression coverage for check-in income, dawn operating settlement, net result, closing balance and room/laundry state.
+- Render build for commit `cbe4d97280969a128323cf44c8d3cf53eecfe131` reached `live`; all 106 tests passed, TypeScript and Vite build succeeded.
