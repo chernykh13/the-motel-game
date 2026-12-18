@@ -1189,15 +1189,6 @@ export function triggerParkingEvent(state: GameState): GameState {
   if (!state.night || state.eventSeen) return state;
   return advanceNightTime({ ...state, nightMinute: 25 * 60 + 20 }, 20).state;
 }
- + cost + '.' };
-  const nextCondition = Math.min(100, condition + gain);
-  const description = (mode === 'temporary' ? 'Временная починка системы: ' : 'Полный ремонт системы: ') + system;
-  const next = { ...recordFinance(state, 'maintenance', description, -cost), money: state.money - cost, maintenance: { ...state.maintenance, [system]: nextCondition } };
-  const labels: Record<MaintenanceSystem, string> = { heating: 'отопление', plumbing: 'водопровод', electrical: 'электрика' };
-  const repairLabel = mode === 'temporary' ? 'Временная починка' : 'Проведён полный ремонт';
-  return { state: appendJournal(next, repairLabel + ': ' + labels[system] + '. Состояние системы — ' + nextCondition + '%. Расходы: 
-}
-
 export function getDailyOperatingCost(state: GameState): number {
   const occupied = Object.values(state.rooms).filter(status => status === 'occupied').length;
   return DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST + getMaintenanceSurcharge(state.maintenance);
