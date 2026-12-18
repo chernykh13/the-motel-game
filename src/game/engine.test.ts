@@ -307,6 +307,24 @@ describe('THE MOTEL game loop', () => {
     expect(nextGuestAdmitted.state.rooms['01']).toBe('occupied');
   });
 
+  it('returns an accepted repeat guest to their previous room when it is free', () => {
+    const initial = createInitialState();
+    const memory = {
+      miller: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 2, wasInspected: false, documentsChecked: true, lastRoom: '01' }
+    };
+    const returned = guestForShift(1, 2, initial.rooms, memory);
+    expect(returned?.id).toBe('miller');
+    expect(returned?.room).toBe('01');
+    const occupiedLastRoom = { ...initial.rooms, '01': 'occupied' as const };
+    const fallback = guestForShift(1, 2, occupiedLastRoom, memory);
+    expect(fallback?.room).toBe('02');
+    const refusedMemory = {
+      miller: { ...memory.miller, lastOutcome: 'refused' as const }
+    };
+    const afterRefusal = guestForShift(1, 2, initial.rooms, refusedMemory);
+    expect(afterRefusal?.room).toBe('02');
+  });
+
   it('repairs a saved waiting guest assignment when their old room is no longer available', () => {
     const initial = createInitialState();
     const stale = { ...initial, guest: { ...initial.guest!, room: '04' }, rooms: { ...initial.rooms, '04': 'dirty' as const } };
