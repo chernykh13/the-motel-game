@@ -247,3 +247,12 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The guest dialogue explicitly frames the decision: take the unusually high payment and accept the overnight risk, or refuse and forfeit the money.
 - Admitting Bell records his room assignment and changes the 03:10 room incident into a direct response from room 07. Refusing him records the refusal and forfeits the offered payment.
 - Added regression scenarios for the financial trade-off, occupant assignment and Bell-specific overnight consequence.
+
+
+## More suspicious high-paying guests · 1.8
+- June Holloway offers $58/night. Her ID is valid, but her soaked clothes and completely dry suitcase contradict each other; she asks the owner not to open the luggage.
+- Nora Whitcomb offers $52/night. Her ID is valid, but she knows room 06 before it is offered and carries an unnumbered key.
+- Both guests are explicitly marked as suspicious in the check-in scene. The warning distinguishes behavioral anomalies from Bell's unverifiable identity document.
+- Their existing night incidents remain conditional on accepting them: June's suitcase incident at 02:20 and Nora's knock at 02:50.
+- Refusing either guest forfeits the offered payment; accepting records the room occupant and pays the nightly rate.
+- Added regression coverage for valid documents, increased rates, refusal and admission.
