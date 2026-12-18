@@ -41,6 +41,29 @@ describe('THE MOTEL game loop', () => {
     expect(loadGame(JSON.stringify(returning)).guestMemory[first.id].visits).toBe(1);
   });
 
+  it('makes returning guests react to trust and document checks', () => {
+    const guest = createInitialState().guest!;
+    let state = verifyGuestDocuments(inspectGuest(createInitialState()));
+    state = resolveGuest(state, 'accept').state;
+    const returning = { ...state, day: 2, guest: guest };
+    expect(guestGreeting(returning, guest)).toMatch(/помогли|вы мне помогли/i);
+
+    let refused = resolveGuest(createInitialState(), 'refuse').state;
+    refused = resolveGuest({ ...refused, guest, guestIndex: 0 }, 'refuse').state;
+    const repeatRefusal = { ...refused, day: 2, guest };
+    expect(guestGreeting(repeatRefusal, guest)).toMatch(/дважды/i);
+  });
+
+  it('records guest-specific outcomes and keeps legacy guest memories safe', () => {
+    let state = resolveGuest(createInitialState(), 'refuse').state;
+    expect(state.flags).toContain('guest-evelyn-refused');
+    const legacy = { ...createInitialState(), guestMemory: { evelyn: { visits: 1, lastOutcome: 'accepted', lastDay: 1, trust: 99 } } };
+    const restored = loadGame(JSON.stringify(legacy));
+    expect(restored.guestMemory.evelyn.trust).toBe(3);
+    expect(restored.guestMemory.evelyn.wasInspected).toBe(false);
+    expect(restored.guestMemory.evelyn.documentsChecked).toBe(false);
+  });
+
   it('checks out occupied rooms at dawn and allows cleaning them', () => {
     let state = createInitialState();
     state = resolveGuest(verifyGuestDocuments(state), 'accept').state;
