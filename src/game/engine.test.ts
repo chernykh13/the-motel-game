@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation
+  inspectRoom08, resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift, getGuestRequest
 } from './engine';
 
 describe('THE MOTEL game loop', () => {
@@ -10,6 +10,34 @@ describe('THE MOTEL game loop', () => {
     expect(state.day).toBe(1);
     expect(state.guest?.id).toBe('evelyn');
     expect(state.rooms['04']).toBe('free');
+  });
+
+  it('offers six distinct visitors during each shift and rotates the arrival order by day', () => {
+    const firstDay = Array.from({ length: 6 }, (_, index) => guestForShift(1, index)?.id);
+    const secondDay = Array.from({ length: 6 }, (_, index) => guestForShift(2, index)?.id);
+    expect(firstDay).toHaveLength(6);
+    expect(new Set(firstDay).size).toBe(6);
+    expect(firstDay).toContain('june');
+    expect(firstDay).toContain('frank');
+    expect(firstDay).toContain('nora');
+    expect(secondDay[0]).toBe('bell');
+    expect(guestForShift(1, 6)).toBeNull();
+  });
+
+  it('gives the new visitors individual clues, testimony and requests', () => {
+    const base = createInitialState();
+    const june = { ...base, guest: { ...base.guest!, id: 'june', name: 'June Holloway' } };
+    const frank = { ...base, guest: { ...base.guest!, id: 'frank', name: 'Frank Dwyer' } };
+    const nora = { ...base, guest: { ...base.guest!, id: 'nora', name: 'Nora Whitcomb' } };
+    expect(inspectGuest(june).evidence[0].detail).toContain('чемодан');
+    expect(questionGuestAboutObservation(inspectGuest(june)).response).toContain('чемодан');
+    expect(getGuestRequest(june.guest!)?.id).toBe('keep-luggage-closed');
+    expect(inspectGuest(frank).evidence[0].detail).toContain('краски');
+    expect(questionGuestAboutObservation(inspectGuest(frank)).response).toContain('дверь');
+    expect(getGuestRequest(frank.guest!)?.id).toBe('wake-early');
+    expect(inspectGuest(nora).evidence[0].detail).toContain('ключ');
+    expect(questionGuestAboutObservation(inspectGuest(nora)).response).toContain('шестой номер');
+    expect(getGuestRequest(nora.guest!)?.id).toBe('room-six');
   });
 
   it('turns a guest inspection into a one-time persistent clue', () => {
