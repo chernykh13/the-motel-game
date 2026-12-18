@@ -123,6 +123,23 @@ export function recordCameraFigure(state: GameState): GameState {
   };
 }
 
+export function recordResidentMovement(state: GameState, roomId: string): GameState {
+  const flag = 'resident-movement-room-' + roomId;
+  if (!state.night || !state.flags.includes(flag) || !state.flags.includes('camera-viewed-hall') || state.flags.includes('camera-recorded-resident-movement')) return state;
+  const evidence: Evidence = {
+    id: 'camera-resident-movement-' + roomId,
+    title: 'Ночная запись · номер ' + roomId,
+    detail: 'На записи коридора дверь номера ' + roomId + ' остаётся закрытой, но тень под ней движется так, будто кто-то ходит по комнате. На исходной записи звука нет.',
+    location: 'Комната наблюдения · камера 02'
+  };
+  return {
+    ...state,
+    flags: [...state.flags, 'camera-recorded-resident-movement'],
+    evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
+    journal: [{ time: formatNightTime(state.nightMinute), text: 'Сохранена запись движения за дверью номера ' + roomId + '.', kind: 'warning' as const }, ...state.journal].slice(0, 40)
+  };
+}
+
 export function discoverEvidence(state: GameState, evidence: Evidence): GameState {
   if (state.evidence.some(item => item.id === evidence.id)) return state;
   return { ...state, evidence: [evidence, ...state.evidence] };
@@ -480,6 +497,7 @@ export type NightEvent = {
 
 const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
   { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+  { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') && !state.flags.some(flag => flag.startsWith('resident-movement-room-')) },
   { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
   { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') }
 ];
@@ -499,7 +517,16 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
   const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
-  const event = due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
+  const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.rooms).find(([, roomState]) => roomState === 'occupied')?.[0] : undefined;
+  const movementGuest = movementRoom ? getResidentForRoom(state, movementRoom) : null;
+  const movementTrust = movementGuest ? state.guestMemory[movementGuest.id]?.trust ?? 0 : 0;
+  const event = due.event.id === 'resident-movement' && movementRoom
+    ? { ...due.event, title: 'Шаги за дверью · номер ' + movementRoom, description: movementTrust >= 2
+      ? 'Из номера ' + movementRoom + ' доносится тихий стук. Затем голос постояльца произносит твоё имя — хотя ты никому не говорил, как тебя зовут.'
+      : movementTrust < 0
+        ? 'Из номера ' + movementRoom + ' доносятся три быстрых удара. Когда ты подходишь ближе, за дверью мгновенно становится тихо.'
+        : 'Из номера ' + movementRoom + ' доносится медленный скрип пола. Шаги подходят к двери и останавливаются прямо за ней.' }
+    : due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
     ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
     : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')
       ? { ...due.event, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' }
@@ -517,7 +544,7 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
     nightMinute: due.minute,
     activeEvent: event.id,
     eventSeen: true,
-    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : state.flags,
+    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : event.id === 'resident-movement' && movementRoom ? [...state.flags, 'resident-movement-room-' + movementRoom] : state.flags,
     journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
   };
   return { state: nextState, event };
