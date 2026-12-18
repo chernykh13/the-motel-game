@@ -8,6 +8,7 @@ export type GuestMemory = { visits: number; lastOutcome: 'accepted' | 'refused';
 export type GameState = {
   day: number;
   night: boolean;
+  shiftMinute: number;
   money: number;
   rooms: Record<string, RoomState>;
   guestIndex: number;
@@ -41,7 +42,7 @@ export function guestForShift(day: number, index: number): Guest | null {
 
 export function createInitialState(): GameState {
   return {
-    day: 1, night: false, money: 126,
+    day: 1, night: false, shiftMinute: 18 * 60 + 40, money: 126,
     rooms: { '01':'free','02':'free','03':'dirty','04':'free','05':'free','06':'free','07':'free','08':'free' },
     guestIndex: 0, guest: guestForShift(1, 0), inspected: false, docs: false, eventSeen: false,
     nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
@@ -77,6 +78,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
           ...(typeof memory.lastRoom === 'string' ? { lastRoom: memory.lastRoom } : {})
         } satisfies GuestMemory]];
       })) : {},
+      shiftMinute: Number.isFinite(parsed.shiftMinute) ? Math.min(21 * 60 + 59, Math.max(18 * 60 + 40, Number(parsed.shiftMinute))) : 18 * 60 + 40,
       nightMinute: Number.isFinite(parsed.nightMinute) ? Math.min(29 * 60 + 59, Math.max(22 * 60, Number(parsed.nightMinute))) : 22 * 60,
       activeEvent: typeof parsed.activeEvent === 'string' ? parsed.activeEvent : null,
       resolvedEvents: Array.isArray(parsed.resolvedEvents) ? parsed.resolvedEvents : []
@@ -172,7 +174,7 @@ export function serializeGame(state: GameState): string {
 }
 
 export function appendJournal(state: GameState, text: string, kind: Entry['kind'] = 'normal'): GameState {
-  const entry: Entry = { time: state.night ? formatNightTime(state.nightMinute) : '18:40', text, kind };
+  const entry: Entry = { time: state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute), text, kind };
   return { ...state, journal: [entry, ...state.journal].slice(0, 40) };
 }
 
@@ -341,6 +343,12 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
   { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') }
 ];
+
+
+export function advanceDayTime(state: GameState, minutes = 5): GameState {
+  if (state.night || minutes <= 0) return state;
+  return { ...state, shiftMinute: Math.min(21 * 60 + 59, state.shiftMinute + minutes) };
+}
 
 export function formatNightTime(minute: number): string {
   const normalized = ((minute % 1440) + 1440) % 1440;
@@ -600,7 +608,7 @@ export function triggerParkingEvent(state: GameState): GameState {
     kind: money < 0 ? 'warning' : 'normal'
   };
   return {
-    ...state, rooms, day, money, night: false, guestIndex: 0, nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
+    ...state, rooms, day, money, night: false, shiftMinute: 18 * 60 + 40, guestIndex: 0, nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
     guest: guestForShift(day, 0), inspected: false, docs: false, eventSeen: false,
     journal: [balanceEntry, ...state.journal].slice(0, 40)
   };
@@ -675,7 +683,7 @@ export function triggerParkingEvent(state: GameState): GameState {
   const flag = decision === 'fulfill' ? fulfilledFlag : declinedFlag;
   const amount = decision === 'fulfill' ? request.cost : 0;
   const entry: Entry = {
-    time: state.night ? formatNightTime(state.nightMinute) : '18:40',
+    time: state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute),
     text: decision === 'fulfill' ? request.fulfilledText : request.declinedText,
     kind: decision === 'fulfill' ? 'good' : 'warning'
   };
