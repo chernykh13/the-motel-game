@@ -323,6 +323,8 @@ export function resolveResidentConversation(state: GameState, roomId: string, de
   const flags = [...state.flags, key];
   if (isConfrontation && !flags.includes(discussedFlag)) flags.push(discussedFlag);
   if (isConfrontation && !flags.includes(reactionFlag)) flags.push(reactionFlag);
+  const guestReactionFlag = trust >= 2 ? 'resident-movement-admitted-guest-' + guest.id : 'resident-movement-denied-guest-' + guest.id;
+  if (isConfrontation && !flags.includes(guestReactionFlag)) flags.push(guestReactionFlag);
   return {
     state: {
       ...state,
@@ -436,6 +438,8 @@ export function resolveGuestRequest(state: GameState, decision: 'fulfill' | 'dec
 
 export function guestGreeting(state: GameState, guest: Guest): string {
   if (guest.id === 'bell' && state.flags.includes('guest-bell-exposed')) return 'Я не говорил, что это удостоверение. Вы сами решили, что я хотел вас обмануть.';
+  if (state.flags.includes('resident-movement-admitted-guest-' + guest.id)) return 'Я вернулся, потому что вы поверили мне в прошлый раз. Только, пожалуйста, не спрашивайте, что было под кроватью.';
+  if (state.flags.includes('resident-movement-denied-guest-' + guest.id)) return 'Я уже объяснял вам: в номере ничего не было. Неужели вы до сих пор думаете, что я что-то скрываю?';
   const memory = state.guestMemory[guest.id];
   if (!memory) return guest.line;
   if (memory.lastOutcome === 'refused') {
