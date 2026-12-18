@@ -105,6 +105,10 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
       merged.inspected = false;
       merged.docs = false;
     }
+    if (!merged.night && merged.guest && merged.rooms[merged.guest.room] !== 'free') {
+      const availableRoom = Object.entries(merged.rooms).find(([, status]) => status === 'free')?.[0];
+      if (availableRoom) merged.guest = { ...merged.guest, room: availableRoom };
+    }
     return merged;
   } catch {
     return fallback;
