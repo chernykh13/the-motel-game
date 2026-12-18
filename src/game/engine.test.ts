@@ -102,6 +102,39 @@ describe('THE MOTEL game loop', () => {
     expect(recordResidentMovement(recorded, '04')).toEqual(recorded);
   });
 
+  it('changes the resident conversation after the player finds the night movement trace', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const incident = advanceNightTime({ ...admitted, night: true, nightMinute: 24 * 60 }, 20).state;
+    const trace = discoverEvidence(incident, {
+      id: 'resident-movement-room-04',
+      title: 'Следы внутри номера 04',
+      detail: 'Влажные следы у кровати.',
+      location: 'Номер 04 · кровать'
+    });
+    expect(getResidentDialogue(trace, '04')).toMatch(/Это не мои следы/i);
+    const questioned = resolveResidentConversation(trace, '04', 'ask');
+    expect(questioned.state.flags).toContain('resident-movement-discussed-1-04');
+    expect(questioned.state.flags).toContain('resident-movement-denied-04');
+    expect(questioned.state.journal[0].text).toMatch(/отверг объяснение/i);
+  });
+
+  it('lets a trusted resident admit what happened after the evidence is found', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const trusted = { ...admitted, guestMemory: { ...admitted.guestMemory, evelyn: { ...admitted.guestMemory.evelyn, trust: 2 } } };
+    const incident = advanceNightTime({ ...trusted, night: true, nightMinute: 24 * 60 }, 20).state;
+    const trace = discoverEvidence(incident, {
+      id: 'resident-movement-room-04',
+      title: 'Следы внутри номера 04',
+      detail: 'Влажные следы у кровати.',
+      location: 'Номер 04 · кровать'
+    });
+    expect(getResidentDialogue(trace, '04')).toMatch(/под ней/i);
+    const questioned = resolveResidentConversation(trace, '04', 'ask');
+    expect(questioned.state.flags).toContain('resident-movement-admitted-04');
+    expect(questioned.state.journal[0].text).toMatch(/признался/i);
+    expect(questioned.state.guestMemory.evelyn.trust).toBe(3);
+  });
+
   it('lets the player visit an occupied room and build trust through conversation', () => {
     const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
     expect(getResidentForRoom(admitted, '04')?.id).toBe('evelyn');
