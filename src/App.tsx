@@ -195,7 +195,7 @@ function LobbyScene({ time, night, hasGuest, guestId, guestMood, onNotice, onGue
 }
 
 
-function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRecordMovement }: { game: GameState; time: string; onAdvance: () => void; onNotice: (message: string) => void; onInspect: (cameraId: string) => void; onRecord: () => void; onRecordMovement: () => void }) {
+function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRecordMovement, onRecordCorridor }: { game: GameState; time: string; onAdvance: () => void; onNotice: (message: string) => void; onInspect: (cameraId: string) => void; onRecord: () => void; onRecordMovement: () => void; onRecordCorridor: () => void }) {
   const cameras = [
     { id: 'parking', label: 'PARKING', place: 'ВЪЕЗД С ТРАССЫ 9', status: 'OUTDOOR' },
     { id: 'hall', label: 'HALLWAY', place: 'ГОСТЕВОЙ КОРИДОР', status: 'INDOOR' },
@@ -209,14 +209,16 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRe
   const minute = game.nightMinute;
   const signalLost = game.night && active === 'stairs' && minute >= 24 * 60 + 40 && minute < 25 * 60;
   const movementRoom = game.flags.find(flag => flag.startsWith('resident-movement-room-'))?.slice('resident-movement-room-'.length) ?? null;
+  const corridorPresenceRoom = getResidentCorridorRoom(game);
   const hallMovement = game.night && active === 'hall' && !!movementRoom && !game.flags.includes('camera-recorded-resident-movement');
-  const hallShadow = (game.night && active === 'hall' && minute >= 26 * 60 + 10 && minute < 26 * 60 + 30) || hallMovement;
+  const hallCorridorPresence = game.night && active === 'hall' && !!corridorPresenceRoom && !game.flags.includes('camera-recorded-resident-corridor');
+  const hallShadow = (game.night && active === 'hall' && minute >= 26 * 60 + 10 && minute < 26 * 60 + 30) || hallMovement || hallCorridorPresence;
   const signalFlicker = game.night && !signalLost && ((minute >= 23 * 60 + 50 && minute < 23 * 60 + 55) || (minute >= 27 * 60 + 40 && minute < 27 * 60 + 50));
   const inspect = () => {
     onInspect(active);
     const messages: Record<string,string> = {
       parking: anomaly ? 'На парковке неподвижно стоит человек. Камера не фиксирует ни одного движения.' : 'Мокрый асфальт отражает вывеску мотеля. У обочины никого нет.',
-      hall: hallMovement && movementRoom ? 'Коридор пуст. Под дверью номера ' + movementRoom + ' движется тень, хотя дверь не открывается.' : 'Коридор пуст. Свет у номера 04 иногда мерцает.',
+      hall: hallCorridorPresence && corridorPresenceRoom ? 'В конце коридора стоит постоялец из номера ' + corridorPresenceRoom + '. Его дверь закрыта, а на записи он не двигается.' : hallMovement && movementRoom ? 'Коридор пуст. Под дверью номера ' + movementRoom + ' движется тень, хотя дверь не открывается.' : 'Коридор пуст. Свет у номера 04 иногда мерцает.',
       laundry: 'Сушильная машина остановилась. Дверца медленно покачивается.',
       stairs: 'Запасная дверь закрыта. На полу виден мокрый след.'
     };
@@ -243,6 +245,7 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRe
     </div>
     <div className="camera-selector">{cameras.map((camera,i)=><button key={camera.id} className={active===camera.id?'selected':''} onClick={()=>setActive(camera.id)}><span>0{i+1}</span><b>{camera.label}</b><small>{scanned.includes(camera.id)?'VIEWED':'SIGNAL OK'}</small></button>)}</div>
     <div className="camera-actions"><button className="secondary-action" onClick={inspect}> <Camera size={15}/> Осмотреть кадр</button><button className="primary" disabled={!game.night || !!game.activeEvent || game.nightMinute >= 29 * 60 + 59} onClick={onAdvance}><ShieldAlert size={16}/>{game.activeEvent ? 'Разберись с событием' : game.night ? 'Сканировать · +20 мин.' : 'Ожидание ночной смены'}</button></div>
+    {active === 'hall' && hallCorridorPresence && corridorPresenceRoom && <div className="camera-record"><div><b>ПОСТОЯЛЕЦ В КОРИДОРЕ · {corridorPresenceRoom}</b><small>{scanned.includes('hall') ? 'КАДР МОЖНО СОХРАНИТЬ' : 'СНАЧАЛА ОСМОТРИ КАДР'}</small></div><button disabled={!scanned.includes('hall')} onClick={onRecordCorridor}>СОХРАНИТЬ КАДР</button></div>}
     {active === 'hall' && hallMovement && movementRoom && <div className="camera-record"><div><b>ДВИЖЕНИЕ ЗА ДВЕРЬЮ · {movementRoom}</b><small>{scanned.includes('hall') ? 'ЗАПИСЬ ДОСТУПНА' : 'СНАЧАЛА ОСМОТРИ КАДР'}</small></div><button disabled={!scanned.includes('hall')} onClick={onRecordMovement}>СОХРАНИТЬ КАДР</button></div>}
     {active === 'parking' && anomaly && <div className="camera-record"><div><b>НЕСООТВЕТСТВИЕ В КАДРЕ</b><small>{game.flags.includes('camera-recorded-figure') ? 'ЗАПИСЬ СОХРАНЕНА В ДЕЛО' : scanned.includes('parking') ? 'ОБЪЕКТ ДОСТУПЕН ДЛЯ ФИКСАЦИИ' : 'СНАЧАЛА ОСМОТРИ КАДР'}</small></div><button disabled={!scanned.includes('parking') || game.flags.includes('camera-recorded-figure')} onClick={onRecord}>{game.flags.includes('camera-recorded-figure') ? 'ЗАПИСАНО ✓' : 'СОХРАНИТЬ КАДР'}</button></div>}
     <p className="camera-footnote">Камеры записывают изображение с задержкой. Иногда запись показывает то, чего нет перед глазами.</p>
