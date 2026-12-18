@@ -171,3 +171,10 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Night exterior scenes deepen the darkness and rain; the corridor has restrained light movement and a brief peripheral light sweep.
 - CCTV interference now includes a short screen flicker while the signal is unstable.
 - Motion effects respect `prefers-reduced-motion`.
+
+
+## Character reaction pass 0.8
+- Reception guests visibly shift their posture when wary or guarded, including after inspection and document confrontation.
+- The guest conversation portrait now carries a small in-world reaction cue: waiting, tense, watching the player's hands, or refusing to break eye contact.
+- Reactions are derived from existing persistent game state; no extra save fields or migration are required.
+- Motion respects `prefers-reduced-motion`.
