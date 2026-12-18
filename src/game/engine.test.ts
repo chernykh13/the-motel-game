@@ -1012,8 +1012,9 @@ describe('THE MOTEL game loop', () => {
 
   it('records cleaning, laundry and service expenses in the financial ledger', () => {
     const accepted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
-    const service = resolveRoomServiceIssue(accepted, '04').state;
-    expect(service.finance[0]).toMatchObject({ category: 'service', amount: 0 });
+    const serviceReady = { ...accepted, serviceIssues: accepted.serviceIssues.map(issue => ({ ...issue, cost: 4 })) };
+    const service = resolveRoomServiceIssue(serviceReady, '04').state;
+    expect(service.finance[0]).toMatchObject({ category: 'service', amount: -4 });
     const dirty = { ...service, rooms: { ...service.rooms, '03': 'dirty' as const }, cleanLaundry: 1, money: 100 };
     const cleaned = cleanRoom(dirty, '03');
     expect(cleaned.finance[0]).toMatchObject({ category: 'housekeeping', amount: -6 });
