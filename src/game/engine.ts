@@ -949,6 +949,41 @@ export function getShiftForecast(state: GameState): ShiftForecast {
   };
 }
 
+export type ShiftReport = {
+  day: number;
+  income: number;
+  expenses: number;
+  net: number;
+  operatingCost: number;
+  openingBalance: number;
+  closingBalance: number;
+  roomsToClean: number;
+  dirtyLaundry: number;
+  cleanLaundry: number;
+  maintenanceWarnings: MaintenanceSystem[];
+};
+
+export function getLastShiftReport(state: GameState): ShiftReport | null {
+  if (state.day <= 1) return null;
+  const day = state.day - 1;
+  const entries = state.finance.filter(entry => entry.day === day);
+  const income = entries.reduce((sum, entry) => sum + Math.max(0, entry.amount), 0);
+  const expenses = entries.reduce((sum, entry) => sum + Math.max(0, -entry.amount), 0);
+  const net = income - expenses;
+  const operatingCost = entries
+    .filter(entry => entry.category === 'operations')
+    .reduce((sum, entry) => sum + Math.max(0, -entry.amount), 0);
+  return {
+    day, income, expenses, net, operatingCost,
+    openingBalance: state.money - net,
+    closingBalance: state.money,
+    roomsToClean: Object.values(state.rooms).filter(status => status === 'dirty').length,
+    dirtyLaundry: state.dirtyLaundry,
+    cleanLaundry: state.cleanLaundry,
+    maintenanceWarnings: getMaintenanceWarnings(state.maintenance)
+  };
+}
+
 export const LAUNDRY_WASH_COST = 3;
 export const LAUNDRY_WASH_MINUTES = 30;
 
