@@ -346,3 +346,17 @@
   .brand small{font-size:7px}
   .heading h1{font-size:21px}
 }
+
+
+/* Reposition reception hotspots over the purpose-built portrait artwork. */
+.hotspot-window{left:7%;top:9%;width:86%;height:39%}
+.hotspot-book{left:7%;top:67%;width:25%;height:12%}
+.hotspot-keys{right:4%;top:48%;width:18%;height:15%}
+.hotspot-guest{left:34%;top:31%;width:32%;height:36%}
+.hotspot-phone{right:5%;bottom:18%;width:24%;height:12%}
+.scene-interaction-window{left:8%;top:8%}
+.scene-interaction-book{left:4%;top:56%}
+.scene-interaction-keys{right:2%;top:39%}
+.scene-interaction-guest{left:31%;top:33%}
+.scene-interaction-phone{right:3%;top:57%}
+.lobby-scene .lamp-aura{transform-origin:73px 403px;animation:lamp-breathe 4.8s ease-in-out infinite}
