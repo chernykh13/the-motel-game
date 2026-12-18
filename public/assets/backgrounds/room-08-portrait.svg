@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" fill="none">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="390" y2="500" gradientUnits="userSpaceOnUse"><stop stop-color="#4a4134"/><stop offset=".48" stop-color="#332f28"/><stop offset="1" stop-color="#171a17"/></linearGradient>
+    <linearGradient id="floor" x1="195" y1="560" x2="195" y2="844" gradientUnits="userSpaceOnUse"><stop stop-color="#40372d"/><stop offset="1" stop-color="#151816"/></linearGradient>
+    <linearGradient id="window" x1="42" y1="130" x2="168" y2="390" gradientUnits="userSpaceOnUse"><stop stop-color="#182126"/><stop offset=".55" stop-color="#0b1215"/><stop offset="1" stop-color="#090d10"/></linearGradient>
+    <linearGradient id="bed" x1="176" y1="420" x2="345" y2="660" gradientUnits="userSpaceOnUse"><stop stop-color="#a79b82"/><stop offset=".52" stop-color="#645d4e"/><stop offset="1" stop-color="#2b2c26"/></linearGradient>
+    <linearGradient id="sheet" x1="210" y1="456" x2="333" y2="630" gradientUnits="userSpaceOnUse"><stop stop-color="#c1b59a"/><stop offset=".5" stop-color="#827a68"/><stop offset="1" stop-color="#45463d"/></linearGradient>
+    <linearGradient id="door" x1="285" y1="80" x2="375" y2="560" gradientUnits="userSpaceOnUse"><stop stop-color="#554637"/><stop offset="1" stop-color="#211e19"/></linearGradient>
+    <radialGradient id="lampGlow" cx="0" cy="0" r="1" gradientTransform="matrix(105 120 -80 70 245 340)" gradientUnits="userSpaceOnUse"><stop stop-color="#d6b77c" stop-opacity=".28"/><stop offset="1" stop-color="#d6b77c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="vignette" cx="0" cy="0" r="1" gradientTransform="matrix(0 600 -310 0 195 420)" gradientUnits="userSpaceOnUse"><stop offset=".45" stop-color="#080b0a" stop-opacity="0"/><stop offset="1" stop-color="#050807" stop-opacity=".82"/></radialGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+    <pattern id="paper" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M5 0v28M19 0v28" stroke="#b09b75" stroke-opacity=".09"/><circle cx="12" cy="9" r="1" fill="#c6b28a" fill-opacity=".08"/></pattern>
+  </defs>
+  <path fill="#101310" d="M0 0h390v844H0z"/>
+  <path fill="url(#wall)" d="M0 0h390v578H0z"/>
+  <path fill="url(#paper)" d="M0 0h390v578H0z"/>
+  <path fill="#1a1b17" d="M0 0h390v32H0z"/>
+  <path fill="#66563e" fill-opacity=".34" d="M0 28h390v5H0z"/>
+  <path fill="#24251f" d="M0 562h390v20H0z"/>
+  <path fill="url(#floor)" d="M0 582h390v262H0z"/>
+  <path d="M0 632h390M0 704h390M0 779h390" stroke="#b49a6d" stroke-opacity=".12"/>
+  <path d="M45 582l-22 262M142 582l-5 262M250 582l18 262M344 582l43 262" stroke="#090c0b" stroke-opacity=".4" stroke-width="2"/>
+  <ellipse cx="243" cy="380" rx="118" ry="155" fill="url(#lampGlow)" filter="url(#blur)"/>
+  <!-- window -->
+  <path d="M28 105h142v292H28z" fill="#171c1b" stroke="#171713" stroke-width="12"/>
+  <path d="M39 117h120v268H39z" fill="url(#window)" stroke="#76674e" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M99 117v268M39 250h120" stroke="#84765b" stroke-opacity=".48" stroke-width="5"/>
+  <path d="M47 135l-7 58m28-48-9 85m88-90-12 73m-45 75-8 46" stroke="#9ba5a0" stroke-opacity=".25" stroke-width="2"/>
+  <path d="M31 108c-9 34-8 66 0 96v-96Zm136 0c-8 30-7 63 0 96v-96Z" fill="#63523e"/>
+  <path d="M22 100h155v14H22z" fill="#302b22"/>
+  <!-- door 08 -->
+  <path d="M283 70h92v492h-92z" fill="#151714" stroke="#191a16" stroke-width="8"/>
+  <path d="M291 80h77v468h-77z" fill="url(#door)" stroke="#8c7450" stroke-opacity=".3" stroke-width="2"/>
+  <path d="M302 96h55v437h-55z" stroke="#9d8057" stroke-opacity=".16" stroke-width="3"/>
+  <path d="M304 98h51v431h-51z" stroke="#080b09" stroke-opacity=".55"/>
+  <rect x="311" y="126" width="36" height="24" rx="2" fill="#b09a6b" fill-opacity=".28" stroke="#c5a977" stroke-opacity=".4"/>
+  <text x="329" y="143" text-anchor="middle" fill="#d0bc91" fill-opacity=".55" font-size="12" font-family="Georgia,serif">08</text>
+  <circle cx="351" cy="318" r="4" fill="#b39a69" fill-opacity=".72"/>
+  <path d="M350 318c-8 0-8 10-1 12" stroke="#b39a69" stroke-opacity=".4" stroke-width="2"/>
+  <!-- mirror -->
+  <path d="M205 102h58v182h-58z" fill="#181a17" stroke="#796b50" stroke-width="5"/>
+  <path d="M213 111h42v164h-42z" fill="#222b2b" stroke="#b29a6d" stroke-opacity=".35"/>
+  <path d="M218 120c20 22 17 42 5 61s-9 44 14 74" stroke="#c1b28e" stroke-opacity=".22" stroke-width="3"/>
+  <path d="M231 133c-8 13-9 24-1 35m3 32c-11 13-7 27 3 35" stroke="#0a0e0e" stroke-width="9" stroke-linecap="round" stroke-opacity=".65"/>
+  <!-- nightstand and lamp -->
+  <path d="M183 330h83v88h-83z" fill="#342b21" stroke="#161815" stroke-width="6"/>
+  <path d="M190 339h69v30h-69z" fill="#5a4833" fill-opacity=".6"/>
+  <path d="M190 379h69v30h-69z" fill="#211e19"/>
+  <circle cx="250" cy="393" r="2" fill="#b99b6a"/>
+  <path d="M217 326h36l-7-31h-22z" fill="#a28d67"/>
+  <path d="M211 297h48l-8-28h-32z" fill="#c1a678"/>
+  <path d="M214 270h42l-4-10h-34z" fill="#dfc08a" fill-opacity=".7"/>
+  <ellipse cx="235" cy="269" rx="30" ry="8" fill="#e1c38a" fill-opacity=".16" filter="url(#blur)"/>
+  <!-- bed -->
+  <path d="M163 452h198v165H163z" fill="#171916" stroke="#0c100e" stroke-width="10"/>
+  <path d="M176 436h172v159H176z" fill="url(#bed)" stroke="#9d8a66" stroke-opacity=".25" stroke-width="3"/>
+  <path d="M190 452h72v46h-72z" fill="#c5b99c"/>
+  <path d="M269 452h65v46h-65z" fill="#a99e83"/>
+  <path d="M180 505c32-20 66-10 91 8 25 18 42 25 74 9v65H180z" fill="url(#sheet)"/>
+  <path d="M181 513c31 9 44 20 62 31m28-27c15 8 35 13 57 9" stroke="#d0c3a2" stroke-opacity=".3" stroke-width="3"/>
+  <path d="M173 592h188v18H173z" fill="#30271e"/>
+  <path d="M184 610v34m158-34v34" stroke="#171915" stroke-width="8"/>
+  <path d="M175 444h178" stroke="#c1b18e" stroke-opacity=".35" stroke-width="4"/>
+  <!-- rug -->
+  <path d="M75 635c66-26 168-23 245 0l-18 126c-72 28-155 27-209-3z" fill="#34312a" stroke="#8a7653" stroke-opacity=".25" stroke-width="3"/>
+  <path d="M88 652c64-18 156-16 221 1m-224 90c65 16 153 18 213 1" stroke="#9b8967" stroke-opacity=".15" stroke-width="2"/>
+  <!-- uneasy light under the door -->
+  <path d="M290 556h78v8h-78z" fill="#d6b27a" fill-opacity=".18"/>
+  <path d="M294 557h68v3h-68z" fill="#d6b27a" fill-opacity=".35"/>
+  <path fill="url(#vignette)" d="M0 0h390v844H0z"/>
+  <path d="M0 0h390v844H0z" stroke="#090d0b" stroke-opacity=".8" stroke-width="14"/>
+</svg>
