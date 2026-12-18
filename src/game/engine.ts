@@ -863,6 +863,8 @@ export const OCCUPIED_ROOM_COST = 4;
 
 export const MAINTENANCE_REPAIR_COST: Record<MaintenanceSystem, number> = { heating: 24, plumbing: 20, electrical: 18 };
 export const MAINTENANCE_REPAIR_GAIN = 45;
+export const MAINTENANCE_PATCH_COST: Record<MaintenanceSystem, number> = { heating: 8, plumbing: 7, electrical: 6 };
+export const MAINTENANCE_PATCH_GAIN = 15;
 
 export function getMaintenanceSurcharge(maintenance: MaintenanceState): number {
   return (maintenance.heating < 50 ? 8 : 0) + (maintenance.plumbing < 50 ? 7 : 0) + (maintenance.electrical < 50 ? 6 : 0);
@@ -880,16 +882,608 @@ export function isCameraSignalLost(state: GameState, cameraId: string): boolean 
   return scheduledBackDoorOutage || electricalFailure;
 }
 
-export function repairMaintenance(state: GameState, system: MaintenanceSystem): { state: GameState; error?: string } {
+export function repairMaintenance(state: GameState, system: MaintenanceSystem, mode: 'temporary' | 'full' = 'full'): { state: GameState; error?: string } {
   if (!['heating', 'plumbing', 'electrical'].includes(system)) return { state, error: 'Неизвестная система мотеля.' };
   const condition = state.maintenance[system];
   if (condition >= 100) return { state, error: 'Эта система уже в хорошем состоянии.' };
-  const cost = MAINTENANCE_REPAIR_COST[system];
-  if (state.money < cost) return { state, error: 'Не хватает денег. Ремонт обойдётся в $' + cost + '.' };
-  const nextCondition = Math.min(100, condition + MAINTENANCE_REPAIR_GAIN);
-  const next = { ...recordFinance(state, 'maintenance', 'Ремонт системы: ' + system, -cost), money: state.money - cost, maintenance: { ...state.maintenance, [system]: nextCondition } };
+  if (mode !== 'temporary' && mode !== 'full') return { state, error: 'Неизвестный тип ремонта.' };
+  const cost = mode === 'temporary' ? MAINTENANCE_PATCH_COST[system] : MAINTENANCE_REPAIR_COST[system];
+  const gain = mode === 'temporary' ? MAINTENANCE_PATCH_GAIN : MAINTENANCE_REPAIR_GAIN;
+  if (state.money < cost) return { state, error: 'Не хватает денег. ' + (mode === 'temporary' ? 'Временная починка' : 'Полный ремонт') + ' обойдётся в 
+}
+
+export function getDailyOperatingCost(state: GameState): number {
+  const occupied = Object.values(state.rooms).filter(status => status === 'occupied').length;
+  return DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST + getMaintenanceSurcharge(state.maintenance);
+}
+
+export const LAUNDRY_WASH_COST = 3;
+export const LAUNDRY_WASH_MINUTES = 30;
+
+export function washLaundry(state: GameState): { state: GameState; error?: string } {
+  if (state.dirtyLaundry < 1) return { state, error: 'Корзина пуста. Грязного белья для стирки нет.' };
+  if (state.money < LAUNDRY_WASH_COST) return { state, error: 'Не хватает денег на моющее средство и электричество.' };
+  const next = {
+    ...recordFinance(state, 'laundry', 'Стирка одной загрузки белья', -LAUNDRY_WASH_COST),
+    dirtyLaundry: state.dirtyLaundry - 1,
+    cleanLaundry: state.cleanLaundry + 1,
+    money: state.money - LAUNDRY_WASH_COST
+  };
+  return { state: appendJournal(next, 'Постирана одна загрузка белья. Расходы: $' + LAUNDRY_WASH_COST + '.', 'normal') };
+}
+
+export function cleanRoom(state: GameState, roomId: string): GameState {
+  if (state.rooms[roomId] !== 'dirty' || state.money < ROOM_CLEANING_COST || state.cleanLaundry < 1) return state;
+  const rooms = { ...state.rooms, [roomId]: 'free' as const };
+  return { ...recordFinance(state, 'housekeeping', 'Уборка номера ' + roomId, -ROOM_CLEANING_COST), money: state.money - ROOM_CLEANING_COST, cleanLaundry: state.cleanLaundry - 1, rooms, guest: state.guest ? guestForShift(state.day, state.guestIndex, rooms) : null };
+}
+
+export function advanceShift(state: GameState): GameState {
+  if (!state.night) return { ...state, night: true, eventSeen: false, nightMinute: 22 * 60, activeEvent: null };
+  const occupied = Object.values(state.rooms).filter(status => status === 'occupied').length;
+  const maintenance: MaintenanceState = {
+    heating: Math.max(0, state.maintenance.heating - 8),
+    plumbing: Math.max(0, state.maintenance.plumbing - 6),
+    electrical: Math.max(0, state.maintenance.electrical - 5)
+  };
+  const dailyCost = DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST + getMaintenanceSurcharge(maintenance);
+  const rooms = Object.fromEntries(Object.entries(state.rooms).map(([id, status]) => [id, status === 'occupied' ? 'dirty' : status])) as Record<string, RoomState>;
+  const day = state.day + 1;
+  const missed = state.serviceIssues.filter(issue => issue.status === 'pending');
+  const serviceIssues = state.serviceIssues.map(issue => issue.status === 'pending' ? { ...issue, status: 'missed' as const } : issue);
+  const guestMemory = { ...state.guestMemory };
+  for (const issue of missed) {
+    const memory = guestMemory[issue.guestId];
+    if (memory) guestMemory[issue.guestId] = { ...memory, trust: Math.max(-3, memory.trust - 1) };
+  }
+  const settledState = recordFinance(state, 'operations', 'Содержание мотеля за ночь', -dailyCost, state.day);
+  const balanceEntry: Entry = {
+    time: '06:00',
+    text: 'Утренний расчёт: коммунальные услуги и содержание мотеля — $' + dailyCost + ' (база $18, занятые номера $' + occupied * OCCUPIED_ROOM_COST + ', износ систем $' + getMaintenanceSurcharge(maintenance) + ').',
+    kind: 'warning'
+  };
+  const missedEntries: Entry[] = missed.map(issue => ({
+    time: '06:00',
+    text: 'Жалоба из номера ' + issue.roomId + ' осталась без ответа: «' + issue.title + '». Доверие постояльца снизилось.',
+    kind: 'warning'
+  }));
+  return {
+    ...settledState,
+    rooms,
+    roomResidents: {},
+    dirtyLaundry: state.dirtyLaundry + occupied,
+    day,
+    money: state.money - dailyCost,
+    maintenance,
+    night: false,
+    shiftMinute: 18 * 60 + 40,
+    guestIndex: 0,
+    nightMinute: 22 * 60,
+    activeEvent: null,
+    resolvedEvents: [],
+    guest: guestForShift(day, 0, rooms),
+    inspected: false,
+    docs: false,
+    eventSeen: false,
+    serviceIssues,
+    guestMemory,
+    journal: [balanceEntry, ...missedEntries, ...state.journal].slice(0, 40)
+  };
+}
+
+export type NightEvent = {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  kind: Entry['kind'];
+};
+
+const confessionEchoOrder = ['evelyn', 'bell', 'miller', 'june', 'frank', 'nora'] as const;
+
+function pendingConfessionEcho(state: GameState): typeof confessionEchoOrder[number] | null {
+  return confessionEchoOrder.find(id =>
+    state.flags.some(flag => flag.startsWith('guest-confession-' + id + '-')) &&
+    !state.flags.includes('confession-echo-' + id)
+  ) ?? null;
+}
+
+export function getConfessionEchoEvent(state: GameState): NightEvent | null {
+  if (state.activeEvent !== 'confession-echo') return null;
+  const guestId = pendingConfessionEcho(state);
+  if (!guestId) return null;
+  const echoes: Record<typeof confessionEchoOrder[number], { title: string; description: string }> = {
+    evelyn: { title: 'Кто-то вошёл раньше тебя', description: 'В холле тихо щёлкает входной замок. На записи камеры дверь не открывается, но силуэт Эвелин уже стоит за стойкой — спиной к объективу.' },
+    bell: { title: 'Отражение на табличке', description: 'Латунная табличка за стойкой отражает комнату, которой здесь нет. В отражении прежний владелец стирает с металла чьё-то лицо.' },
+    miller: { title: 'Вызов в 02:17', description: 'Из старого радиоприёмника звучит твой голос. Он спокойно сообщает диспетчеру, что мотель уже закрыт. Ты ещё не произносил этих слов.' },
+    june: { title: 'Голос из пустого номера', description: 'Из пустого коридора доносится тихая колыбельная. Последняя строчка произносится голосом, которым Джун назвала свою мать.' },
+    frank: { title: 'Царапины под краской', description: 'За стеной старого крыла трижды скребут по дереву. На белой краске у служебной двери проступают свежие борозды — изнутри наружу.' },
+    nora: { title: 'Ключ на шестом крючке', description: 'На доске ключей появляется старый ключ без номера. Он висит на крючке комнаты 06, хотя ты помнишь, что оставил его в запертом ящике.' }
+  };
+  const echo = echoes[guestId];
+  return { id: 'confession-echo', title: echo.title, description: echo.description, time: '23:50', kind: 'warning' };
+}
+
+const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
+  { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+  { minute: 23 * 60 + 50, event: { id: 'confession-echo', title: 'Отголосок признания', description: 'После разговора с постояльцем мотель будто повторяет его слова. Что-то изменилось за стенами.', time: '23:50', kind: 'warning' }, requires: state => pendingConfessionEcho(state) !== null },
+
+  { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
+  { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.resolvedEvents.includes('resident-movement') && Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
+  { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
+  { minute: 26 * 60 + 20, event: { id: 'june-suitcase', title: 'Шорох в чемодане', description: 'Из номера Джун доносится сухой скребущий звук. Затем кто-то трижды стучит изнутри чемодана.', time: '02:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('june') },
+  { minute: 26 * 60 + 50, event: { id: 'nora-knock', title: 'Просьба из шестого номера', description: 'Из коридора доносится голос Норы. Она просит переселить её немедленно. Но голос звучит не из того номера, где она заселена.', time: '02:50', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('nora') },
+  { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
+  { minute: 27 * 60 + 40, event: { id: 'frank-engine', title: 'Двигатель на парковке', description: 'На парковке сам собой запускается двигатель. Фрэнк просил разбудить его до четырёх, но его номер по-прежнему занят.', time: '03:40', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('frank') }
+];
+
+export function advanceDayTime(state: GameState, minutes = 5): GameState {
+  if (state.night || minutes <= 0) return state;
+  return { ...state, shiftMinute: Math.min(21 * 60 + 59, state.shiftMinute + minutes) };
+}
+
+export function formatNightTime(minute: number): string {
+  const normalized = ((minute % 1440) + 1440) % 1440;
+  return String(Math.floor(normalized / 60)).padStart(2, '0') + ':' + String(normalized % 60).padStart(2, '0');
+}
+
+export function advanceNightTime(state: GameState, minutes = 20): { state: GameState; event: NightEvent | null } {
+  if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
+  const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
+  const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
+  if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
+  const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
+  const corridorRoom = due.event.id === 'resident-corridor' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
+  const movementGuest = movementRoom ? getResidentForRoom(state, movementRoom) : null;
+  const movementTrust = movementGuest ? state.guestMemory[movementGuest.id]?.trust ?? 0 : 0;
+  const corridorGuest = corridorRoom ? getResidentForRoom(state, corridorRoom) : null;
+  const corridorTrust = corridorGuest ? state.guestMemory[corridorGuest.id]?.trust ?? 0 : 0;
+  const event = due.event.id === 'resident-corridor' && corridorRoom
+    ? { ...due.event, title: 'Силуэт в коридоре · номер ' + corridorRoom, description: corridorTrust >= 2
+      ? 'Ты замечаешь постояльца в конце коридора. Он стоит неподвижно, будто ждал, когда ты выйдешь из комнаты наблюдения.'
+      : corridorTrust < 0
+        ? 'В конце коридора кто-то резко отступает за угол. На полу остаются мокрые следы, ведущие к номеру ' + corridorRoom + '.'
+        : 'В конце коридора стоит человек в одежде постояльца. Его дверь закрыта, а ключ всё ещё висит на доске за стойкой.'
+    }
+    : due.event.id === 'resident-movement' && movementRoom
+    ? { ...due.event, title: 'Шаги за дверью · номер ' + movementRoom, description: movementTrust >= 2
+      ? 'Из номера ' + movementRoom + ' доносится тихий стук. Затем голос постояльца произносит твоё имя — хотя ты никому не говорил, как тебя зовут.'
+      : movementTrust < 0
+        ? 'Из номера ' + movementRoom + ' доносятся три быстрых удара. Когда ты подходишь ближе, за дверью мгновенно становится тихо.'
+        : 'Из номера ' + movementRoom + ' доносится медленный скрип пола. Шаги подходят к двери и останавливаются прямо за ней.' }
+    : due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
+    ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' }
+      : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-refused')
+        ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
+        : due.event.id === 'room-knock' && state.flags.includes('guest-bell-exposed-admitted')
+          ? { ...due.event, title: 'Ответ из номера 07', description: 'Из номера 07 доносится тихий голос: «Вы ведь уже всё поняли». Ты слышишь, как внутри медленно поворачивают ключ, хотя дверь заперта снаружи.' }
+          : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted') && state.flags.includes('guest-request-bell-no-ledger-fulfilled')
+            ? { ...due.event, title: 'Стук без записи', description: 'Три коротких удара доносятся из номера 07. Ты согласился не вносить Белла в обычную запись о посетителях. Теперь в книге нет ни имени, ни объяснения, кому принадлежит этот номер.' }
+            : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
+              ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
+              : due.event.id === 'confession-echo'
+                ? getConfessionEchoEvent({ ...state, activeEvent: 'confession-echo' }) ?? due.event
+                : due.event;
+  const nextState: GameState = {
+    ...state,
+    nightMinute: due.minute,
+    activeEvent: event.id,
+    eventSeen: true,
+    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure')
+      ? [...state.flags, 'parking-figure']
+      : event.id === 'resident-movement' && movementRoom
+        ? [...state.flags, 'resident-movement-room-' + movementRoom]
+        : event.id === 'resident-corridor' && corridorRoom
+          ? [...state.flags, 'resident-corridor-room-' + corridorRoom]
+          : state.flags,
+    journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
+  };
+  return { state: nextState, event };
+}
+
+export function resolveGuestNightIncident(state: GameState, decision: 'keep' | 'open' | 'wake' | 'ignore' | 'check' | 'leave'): GameState {
+  const eventId = state.activeEvent;
+  if (!eventId || !['june-suitcase', 'frank-engine', 'nora-knock'].includes(eventId)) return state;
+  if (eventId === 'june-suitcase' && decision !== 'keep' && decision !== 'open') return state;
+  if (eventId === 'frank-engine' && decision !== 'wake' && decision !== 'ignore') return state;
+  if (eventId === 'nora-knock' && decision !== 'check' && decision !== 'leave') return state;
+  const guestId = eventId === 'june-suitcase' ? 'june' : eventId === 'frank-engine' ? 'frank' : 'nora';
+  const memory = state.guestMemory[guestId];
+  const trustDelta = eventId === 'june-suitcase'
+    ? decision === 'keep' ? 1 : -2
+    : eventId === 'frank-engine'
+      ? decision === 'wake' ? 1 : -1
+      : decision === 'leave' ? 1 : -2;
+  const title = eventId === 'june-suitcase' ? 'Содержимое чемодана Джун'
+    : eventId === 'frank-engine' ? 'Ночная проверка Фрэнка'
+    : 'Голос у номера ' + (memory?.lastRoom ?? '06');
+  const detail = eventId === 'june-suitcase'
+    ? decision === 'keep'
+      ? 'Ты не стал открывать чемодан. Скрежет прекратился, но на ковре остались три маленьких влажных отпечатка, направленные к двери.'
+      : 'Ты расстегнул чемодан. Внутри оказалась пустая подкладка, мокрая изнутри. На ткани проступил отпечаток маленькой ладони.'
+    : eventId === 'frank-engine'
+      ? decision === 'wake'
+        ? 'Ты разбудил Фрэнка. Он вышел к машине и вернулся через несколько минут: двигатель был холодным, хотя из-под капота шёл тёплый воздух.'
+        : 'Ты не стал будить Фрэнка. Утром его кровать оказалась нетронутой, а ключ от номера лежал на стойке.'
+      : decision === 'leave'
+        ? 'Ты не открыл дверь и не стал менять Нору местами. Голос повторил просьбу ещё раз, уже из-за твоей спины.'
+        : 'Ты открыл дверь. Нора спала внутри. Из пустого коридора за твоей спиной донёсся звук закрывающегося замка.';
+  const evidence: Evidence = {
+    id: eventId + '-' + state.day,
+    title,
+    detail,
+    location: eventId === 'june-suitcase' ? 'Гостевой номер Джун' : eventId === 'frank-engine' ? 'Парковка мотеля' : 'Гостевой коридор'
+  };
+  const flags = [...state.flags, eventId + '-' + decision + '-' + state.day];
+  const lastingOutcome = eventId === 'june-suitcase' ? (decision === 'keep' ? 'june-suitcase-kept' : 'june-suitcase-opened')
+    : eventId === 'frank-engine' ? (decision === 'wake' ? 'frank-woken' : 'frank-engine-ignored')
+    : decision === 'leave' ? 'nora-door-left' : 'nora-door-checked';
+  if (!flags.includes(lastingOutcome)) flags.push(lastingOutcome);
+  if (eventId === 'june-suitcase' && decision === 'open' && state.flags.includes('guest-request-june-keep-luggage-closed-fulfilled')) flags.push('june-promise-broken');
+  if (eventId === 'frank-engine' && decision === 'ignore' && state.flags.includes('guest-request-frank-wake-early-fulfilled')) flags.push('frank-promise-broken');
+  if (eventId === 'nora-knock' && decision === 'check' && state.flags.includes('guest-request-nora-room-six-fulfilled')) flags.push('nora-promise-broken');
+  const nextMemory = memory ? { ...memory, trust: memory.trust + trustDelta } : memory;
+  return {
+    ...state,
+    activeEvent: null,
+    resolvedEvents: state.resolvedEvents.includes(eventId) ? state.resolvedEvents : [...state.resolvedEvents, eventId],
+    flags,
+    guestMemory: nextMemory ? { ...state.guestMemory, [guestId]: nextMemory } : state.guestMemory,
+    evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
+    journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: decision === 'keep' || decision === 'wake' || decision === 'leave' ? 'good' as const : 'warning' as const }, ...state.journal].slice(0, 40)
+  };
+}
+
+export function resolveConfessionEcho(state: GameState, decision: 'investigate' | 'stay'): GameState {
+  if (state.activeEvent !== 'confession-echo' || (decision !== 'investigate' && decision !== 'stay')) return state;
+  const guestId = pendingConfessionEcho(state);
+  if (!guestId) return state;
+  const event = getConfessionEchoEvent(state);
+  if (!event) return state;
+  const flag = 'confession-echo-' + guestId;
+  const evidence: Evidence = {
+    id: flag,
+    title: 'Отголосок признания · ' + guests.find(guest => guest.id === guestId)!.name,
+    detail: decision === 'investigate'
+      ? event.description + ' Ты проверил источник и нашёл подтверждение: это не было воспоминанием или помехой. Событие произошло в мотеле, хотя никто не входил и не выходил.'
+      : 'Ты остался за стойкой и не стал искать источник звука. Когда всё стихло, на записи камер не оказалось ни одного движения.',
+    location: 'Мотель · ночное наблюдение'
+  };
+  const flags = [...state.flags, flag, decision === 'investigate' ? 'confession-echo-investigated-' + guestId : 'confession-echo-avoided-' + guestId];
+  const next: GameState = {
+    ...state,
+    flags,
+    evidence: decision === 'investigate' ? [evidence, ...state.evidence.filter(item => item.id !== evidence.id)] : state.evidence,
+    journal: [{ time: formatNightTime(state.nightMinute), text: decision === 'investigate' ? evidence.detail : 'Ты не стал искать источник отголоска признания ' + guests.find(guest => guest.id === guestId)!.name + '.', kind: 'warning' as const }, ...state.journal].slice(0, 40)
+  };
+  return resolveNightEvent(next);
+}
+
+export function resolveNightEvent(state: GameState): GameState {
+  if (!state.activeEvent) return state;
+  return { ...state, activeEvent: null, resolvedEvents: state.resolvedEvents.includes(state.activeEvent) ? state.resolvedEvents : [...state.resolvedEvents, state.activeEvent] };
+}
+
+export function resolvePhoneWhisper(state: GameState, decision: 'answer' | 'ignore' | 'follow-note'): GameState {
+  if (state.activeEvent !== 'phone-whisper') return state;
+  if (decision === 'follow-note' && !state.inventory.some(item => item.id === 'warning-card')) return state;
+  const messages = {
+    answer: 'Вы подняли трубку. Женский голос предупредил не открывать дверь, если на парковке появится женщина.',
+    ignore: 'Телефон продолжал звонить. Вы не ответили. Через несколько секунд звонок прекратился.',
+    'follow-note': 'Вы вспомнили предупреждение на карточке и не прикоснулись к трубке. Звонок оборвался сам собой.'
+  };
+  const flag = decision === 'answer' ? 'answered-phone' : decision === 'ignore' ? 'ignored-phone' : 'followed-warning';
+  const next = { ...state, flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag] };
+  return resolveNightEvent(appendJournal(next, messages[decision], 'warning'));
+}
+
+export function triggerParkingEvent(state: GameState): GameState {
+  if (!state.night || state.eventSeen) return state;
+  return advanceNightTime({ ...state, nightMinute: 25 * 60 + 20 }, 20).state;
+}
+ + cost + '.' };
+  const nextCondition = Math.min(100, condition + gain);
+  const description = (mode === 'temporary' ? 'Временная починка системы: ' : 'Полный ремонт системы: ') + system;
+  const next = { ...recordFinance(state, 'maintenance', description, -cost), money: state.money - cost, maintenance: { ...state.maintenance, [system]: nextCondition } };
   const labels: Record<MaintenanceSystem, string> = { heating: 'отопление', plumbing: 'водопровод', electrical: 'электрика' };
-  return { state: appendJournal(next, 'Проведён ремонт: ' + labels[system] + '. Состояние системы — ' + nextCondition + '%. Расходы: $' + cost + '.', 'good') };
+  const repairLabel = mode === 'temporary' ? 'Временная починка' : 'Проведён полный ремонт';
+  return { state: appendJournal(next, repairLabel + ': ' + labels[system] + '. Состояние системы — ' + nextCondition + '%. Расходы: 
+}
+
+export function getDailyOperatingCost(state: GameState): number {
+  const occupied = Object.values(state.rooms).filter(status => status === 'occupied').length;
+  return DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST + getMaintenanceSurcharge(state.maintenance);
+}
+
+export const LAUNDRY_WASH_COST = 3;
+export const LAUNDRY_WASH_MINUTES = 30;
+
+export function washLaundry(state: GameState): { state: GameState; error?: string } {
+  if (state.dirtyLaundry < 1) return { state, error: 'Корзина пуста. Грязного белья для стирки нет.' };
+  if (state.money < LAUNDRY_WASH_COST) return { state, error: 'Не хватает денег на моющее средство и электричество.' };
+  const next = {
+    ...recordFinance(state, 'laundry', 'Стирка одной загрузки белья', -LAUNDRY_WASH_COST),
+    dirtyLaundry: state.dirtyLaundry - 1,
+    cleanLaundry: state.cleanLaundry + 1,
+    money: state.money - LAUNDRY_WASH_COST
+  };
+  return { state: appendJournal(next, 'Постирана одна загрузка белья. Расходы: $' + LAUNDRY_WASH_COST + '.', 'normal') };
+}
+
+export function cleanRoom(state: GameState, roomId: string): GameState {
+  if (state.rooms[roomId] !== 'dirty' || state.money < ROOM_CLEANING_COST || state.cleanLaundry < 1) return state;
+  const rooms = { ...state.rooms, [roomId]: 'free' as const };
+  return { ...recordFinance(state, 'housekeeping', 'Уборка номера ' + roomId, -ROOM_CLEANING_COST), money: state.money - ROOM_CLEANING_COST, cleanLaundry: state.cleanLaundry - 1, rooms, guest: state.guest ? guestForShift(state.day, state.guestIndex, rooms) : null };
+}
+
+export function advanceShift(state: GameState): GameState {
+  if (!state.night) return { ...state, night: true, eventSeen: false, nightMinute: 22 * 60, activeEvent: null };
+  const occupied = Object.values(state.rooms).filter(status => status === 'occupied').length;
+  const maintenance: MaintenanceState = {
+    heating: Math.max(0, state.maintenance.heating - 8),
+    plumbing: Math.max(0, state.maintenance.plumbing - 6),
+    electrical: Math.max(0, state.maintenance.electrical - 5)
+  };
+  const dailyCost = DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST + getMaintenanceSurcharge(maintenance);
+  const rooms = Object.fromEntries(Object.entries(state.rooms).map(([id, status]) => [id, status === 'occupied' ? 'dirty' : status])) as Record<string, RoomState>;
+  const day = state.day + 1;
+  const missed = state.serviceIssues.filter(issue => issue.status === 'pending');
+  const serviceIssues = state.serviceIssues.map(issue => issue.status === 'pending' ? { ...issue, status: 'missed' as const } : issue);
+  const guestMemory = { ...state.guestMemory };
+  for (const issue of missed) {
+    const memory = guestMemory[issue.guestId];
+    if (memory) guestMemory[issue.guestId] = { ...memory, trust: Math.max(-3, memory.trust - 1) };
+  }
+  const settledState = recordFinance(state, 'operations', 'Содержание мотеля за ночь', -dailyCost, state.day);
+  const balanceEntry: Entry = {
+    time: '06:00',
+    text: 'Утренний расчёт: коммунальные услуги и содержание мотеля — $' + dailyCost + ' (база $18, занятые номера $' + occupied * OCCUPIED_ROOM_COST + ', износ систем $' + getMaintenanceSurcharge(maintenance) + ').',
+    kind: 'warning'
+  };
+  const missedEntries: Entry[] = missed.map(issue => ({
+    time: '06:00',
+    text: 'Жалоба из номера ' + issue.roomId + ' осталась без ответа: «' + issue.title + '». Доверие постояльца снизилось.',
+    kind: 'warning'
+  }));
+  return {
+    ...settledState,
+    rooms,
+    roomResidents: {},
+    dirtyLaundry: state.dirtyLaundry + occupied,
+    day,
+    money: state.money - dailyCost,
+    maintenance,
+    night: false,
+    shiftMinute: 18 * 60 + 40,
+    guestIndex: 0,
+    nightMinute: 22 * 60,
+    activeEvent: null,
+    resolvedEvents: [],
+    guest: guestForShift(day, 0, rooms),
+    inspected: false,
+    docs: false,
+    eventSeen: false,
+    serviceIssues,
+    guestMemory,
+    journal: [balanceEntry, ...missedEntries, ...state.journal].slice(0, 40)
+  };
+}
+
+export type NightEvent = {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  kind: Entry['kind'];
+};
+
+const confessionEchoOrder = ['evelyn', 'bell', 'miller', 'june', 'frank', 'nora'] as const;
+
+function pendingConfessionEcho(state: GameState): typeof confessionEchoOrder[number] | null {
+  return confessionEchoOrder.find(id =>
+    state.flags.some(flag => flag.startsWith('guest-confession-' + id + '-')) &&
+    !state.flags.includes('confession-echo-' + id)
+  ) ?? null;
+}
+
+export function getConfessionEchoEvent(state: GameState): NightEvent | null {
+  if (state.activeEvent !== 'confession-echo') return null;
+  const guestId = pendingConfessionEcho(state);
+  if (!guestId) return null;
+  const echoes: Record<typeof confessionEchoOrder[number], { title: string; description: string }> = {
+    evelyn: { title: 'Кто-то вошёл раньше тебя', description: 'В холле тихо щёлкает входной замок. На записи камеры дверь не открывается, но силуэт Эвелин уже стоит за стойкой — спиной к объективу.' },
+    bell: { title: 'Отражение на табличке', description: 'Латунная табличка за стойкой отражает комнату, которой здесь нет. В отражении прежний владелец стирает с металла чьё-то лицо.' },
+    miller: { title: 'Вызов в 02:17', description: 'Из старого радиоприёмника звучит твой голос. Он спокойно сообщает диспетчеру, что мотель уже закрыт. Ты ещё не произносил этих слов.' },
+    june: { title: 'Голос из пустого номера', description: 'Из пустого коридора доносится тихая колыбельная. Последняя строчка произносится голосом, которым Джун назвала свою мать.' },
+    frank: { title: 'Царапины под краской', description: 'За стеной старого крыла трижды скребут по дереву. На белой краске у служебной двери проступают свежие борозды — изнутри наружу.' },
+    nora: { title: 'Ключ на шестом крючке', description: 'На доске ключей появляется старый ключ без номера. Он висит на крючке комнаты 06, хотя ты помнишь, что оставил его в запертом ящике.' }
+  };
+  const echo = echoes[guestId];
+  return { id: 'confession-echo', title: echo.title, description: echo.description, time: '23:50', kind: 'warning' };
+}
+
+const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
+  { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+  { minute: 23 * 60 + 50, event: { id: 'confession-echo', title: 'Отголосок признания', description: 'После разговора с постояльцем мотель будто повторяет его слова. Что-то изменилось за стенами.', time: '23:50', kind: 'warning' }, requires: state => pendingConfessionEcho(state) !== null },
+
+  { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
+  { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.resolvedEvents.includes('resident-movement') && Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
+  { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
+  { minute: 26 * 60 + 20, event: { id: 'june-suitcase', title: 'Шорох в чемодане', description: 'Из номера Джун доносится сухой скребущий звук. Затем кто-то трижды стучит изнутри чемодана.', time: '02:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('june') },
+  { minute: 26 * 60 + 50, event: { id: 'nora-knock', title: 'Просьба из шестого номера', description: 'Из коридора доносится голос Норы. Она просит переселить её немедленно. Но голос звучит не из того номера, где она заселена.', time: '02:50', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('nora') },
+  { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
+  { minute: 27 * 60 + 40, event: { id: 'frank-engine', title: 'Двигатель на парковке', description: 'На парковке сам собой запускается двигатель. Фрэнк просил разбудить его до четырёх, но его номер по-прежнему занят.', time: '03:40', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('frank') }
+];
+
+export function advanceDayTime(state: GameState, minutes = 5): GameState {
+  if (state.night || minutes <= 0) return state;
+  return { ...state, shiftMinute: Math.min(21 * 60 + 59, state.shiftMinute + minutes) };
+}
+
+export function formatNightTime(minute: number): string {
+  const normalized = ((minute % 1440) + 1440) % 1440;
+  return String(Math.floor(normalized / 60)).padStart(2, '0') + ':' + String(normalized % 60).padStart(2, '0');
+}
+
+export function advanceNightTime(state: GameState, minutes = 20): { state: GameState; event: NightEvent | null } {
+  if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
+  const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
+  const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
+  if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
+  const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
+  const corridorRoom = due.event.id === 'resident-corridor' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
+  const movementGuest = movementRoom ? getResidentForRoom(state, movementRoom) : null;
+  const movementTrust = movementGuest ? state.guestMemory[movementGuest.id]?.trust ?? 0 : 0;
+  const corridorGuest = corridorRoom ? getResidentForRoom(state, corridorRoom) : null;
+  const corridorTrust = corridorGuest ? state.guestMemory[corridorGuest.id]?.trust ?? 0 : 0;
+  const event = due.event.id === 'resident-corridor' && corridorRoom
+    ? { ...due.event, title: 'Силуэт в коридоре · номер ' + corridorRoom, description: corridorTrust >= 2
+      ? 'Ты замечаешь постояльца в конце коридора. Он стоит неподвижно, будто ждал, когда ты выйдешь из комнаты наблюдения.'
+      : corridorTrust < 0
+        ? 'В конце коридора кто-то резко отступает за угол. На полу остаются мокрые следы, ведущие к номеру ' + corridorRoom + '.'
+        : 'В конце коридора стоит человек в одежде постояльца. Его дверь закрыта, а ключ всё ещё висит на доске за стойкой.'
+    }
+    : due.event.id === 'resident-movement' && movementRoom
+    ? { ...due.event, title: 'Шаги за дверью · номер ' + movementRoom, description: movementTrust >= 2
+      ? 'Из номера ' + movementRoom + ' доносится тихий стук. Затем голос постояльца произносит твоё имя — хотя ты никому не говорил, как тебя зовут.'
+      : movementTrust < 0
+        ? 'Из номера ' + movementRoom + ' доносятся три быстрых удара. Когда ты подходишь ближе, за дверью мгновенно становится тихо.'
+        : 'Из номера ' + movementRoom + ' доносится медленный скрип пола. Шаги подходят к двери и останавливаются прямо за ней.' }
+    : due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
+    ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' }
+      : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-refused')
+        ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
+        : due.event.id === 'room-knock' && state.flags.includes('guest-bell-exposed-admitted')
+          ? { ...due.event, title: 'Ответ из номера 07', description: 'Из номера 07 доносится тихий голос: «Вы ведь уже всё поняли». Ты слышишь, как внутри медленно поворачивают ключ, хотя дверь заперта снаружи.' }
+          : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted') && state.flags.includes('guest-request-bell-no-ledger-fulfilled')
+            ? { ...due.event, title: 'Стук без записи', description: 'Три коротких удара доносятся из номера 07. Ты согласился не вносить Белла в обычную запись о посетителях. Теперь в книге нет ни имени, ни объяснения, кому принадлежит этот номер.' }
+            : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
+              ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
+              : due.event.id === 'confession-echo'
+                ? getConfessionEchoEvent({ ...state, activeEvent: 'confession-echo' }) ?? due.event
+                : due.event;
+  const nextState: GameState = {
+    ...state,
+    nightMinute: due.minute,
+    activeEvent: event.id,
+    eventSeen: true,
+    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure')
+      ? [...state.flags, 'parking-figure']
+      : event.id === 'resident-movement' && movementRoom
+        ? [...state.flags, 'resident-movement-room-' + movementRoom]
+        : event.id === 'resident-corridor' && corridorRoom
+          ? [...state.flags, 'resident-corridor-room-' + corridorRoom]
+          : state.flags,
+    journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
+  };
+  return { state: nextState, event };
+}
+
+export function resolveGuestNightIncident(state: GameState, decision: 'keep' | 'open' | 'wake' | 'ignore' | 'check' | 'leave'): GameState {
+  const eventId = state.activeEvent;
+  if (!eventId || !['june-suitcase', 'frank-engine', 'nora-knock'].includes(eventId)) return state;
+  if (eventId === 'june-suitcase' && decision !== 'keep' && decision !== 'open') return state;
+  if (eventId === 'frank-engine' && decision !== 'wake' && decision !== 'ignore') return state;
+  if (eventId === 'nora-knock' && decision !== 'check' && decision !== 'leave') return state;
+  const guestId = eventId === 'june-suitcase' ? 'june' : eventId === 'frank-engine' ? 'frank' : 'nora';
+  const memory = state.guestMemory[guestId];
+  const trustDelta = eventId === 'june-suitcase'
+    ? decision === 'keep' ? 1 : -2
+    : eventId === 'frank-engine'
+      ? decision === 'wake' ? 1 : -1
+      : decision === 'leave' ? 1 : -2;
+  const title = eventId === 'june-suitcase' ? 'Содержимое чемодана Джун'
+    : eventId === 'frank-engine' ? 'Ночная проверка Фрэнка'
+    : 'Голос у номера ' + (memory?.lastRoom ?? '06');
+  const detail = eventId === 'june-suitcase'
+    ? decision === 'keep'
+      ? 'Ты не стал открывать чемодан. Скрежет прекратился, но на ковре остались три маленьких влажных отпечатка, направленные к двери.'
+      : 'Ты расстегнул чемодан. Внутри оказалась пустая подкладка, мокрая изнутри. На ткани проступил отпечаток маленькой ладони.'
+    : eventId === 'frank-engine'
+      ? decision === 'wake'
+        ? 'Ты разбудил Фрэнка. Он вышел к машине и вернулся через несколько минут: двигатель был холодным, хотя из-под капота шёл тёплый воздух.'
+        : 'Ты не стал будить Фрэнка. Утром его кровать оказалась нетронутой, а ключ от номера лежал на стойке.'
+      : decision === 'leave'
+        ? 'Ты не открыл дверь и не стал менять Нору местами. Голос повторил просьбу ещё раз, уже из-за твоей спины.'
+        : 'Ты открыл дверь. Нора спала внутри. Из пустого коридора за твоей спиной донёсся звук закрывающегося замка.';
+  const evidence: Evidence = {
+    id: eventId + '-' + state.day,
+    title,
+    detail,
+    location: eventId === 'june-suitcase' ? 'Гостевой номер Джун' : eventId === 'frank-engine' ? 'Парковка мотеля' : 'Гостевой коридор'
+  };
+  const flags = [...state.flags, eventId + '-' + decision + '-' + state.day];
+  const lastingOutcome = eventId === 'june-suitcase' ? (decision === 'keep' ? 'june-suitcase-kept' : 'june-suitcase-opened')
+    : eventId === 'frank-engine' ? (decision === 'wake' ? 'frank-woken' : 'frank-engine-ignored')
+    : decision === 'leave' ? 'nora-door-left' : 'nora-door-checked';
+  if (!flags.includes(lastingOutcome)) flags.push(lastingOutcome);
+  if (eventId === 'june-suitcase' && decision === 'open' && state.flags.includes('guest-request-june-keep-luggage-closed-fulfilled')) flags.push('june-promise-broken');
+  if (eventId === 'frank-engine' && decision === 'ignore' && state.flags.includes('guest-request-frank-wake-early-fulfilled')) flags.push('frank-promise-broken');
+  if (eventId === 'nora-knock' && decision === 'check' && state.flags.includes('guest-request-nora-room-six-fulfilled')) flags.push('nora-promise-broken');
+  const nextMemory = memory ? { ...memory, trust: memory.trust + trustDelta } : memory;
+  return {
+    ...state,
+    activeEvent: null,
+    resolvedEvents: state.resolvedEvents.includes(eventId) ? state.resolvedEvents : [...state.resolvedEvents, eventId],
+    flags,
+    guestMemory: nextMemory ? { ...state.guestMemory, [guestId]: nextMemory } : state.guestMemory,
+    evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
+    journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: decision === 'keep' || decision === 'wake' || decision === 'leave' ? 'good' as const : 'warning' as const }, ...state.journal].slice(0, 40)
+  };
+}
+
+export function resolveConfessionEcho(state: GameState, decision: 'investigate' | 'stay'): GameState {
+  if (state.activeEvent !== 'confession-echo' || (decision !== 'investigate' && decision !== 'stay')) return state;
+  const guestId = pendingConfessionEcho(state);
+  if (!guestId) return state;
+  const event = getConfessionEchoEvent(state);
+  if (!event) return state;
+  const flag = 'confession-echo-' + guestId;
+  const evidence: Evidence = {
+    id: flag,
+    title: 'Отголосок признания · ' + guests.find(guest => guest.id === guestId)!.name,
+    detail: decision === 'investigate'
+      ? event.description + ' Ты проверил источник и нашёл подтверждение: это не было воспоминанием или помехой. Событие произошло в мотеле, хотя никто не входил и не выходил.'
+      : 'Ты остался за стойкой и не стал искать источник звука. Когда всё стихло, на записи камер не оказалось ни одного движения.',
+    location: 'Мотель · ночное наблюдение'
+  };
+  const flags = [...state.flags, flag, decision === 'investigate' ? 'confession-echo-investigated-' + guestId : 'confession-echo-avoided-' + guestId];
+  const next: GameState = {
+    ...state,
+    flags,
+    evidence: decision === 'investigate' ? [evidence, ...state.evidence.filter(item => item.id !== evidence.id)] : state.evidence,
+    journal: [{ time: formatNightTime(state.nightMinute), text: decision === 'investigate' ? evidence.detail : 'Ты не стал искать источник отголоска признания ' + guests.find(guest => guest.id === guestId)!.name + '.', kind: 'warning' as const }, ...state.journal].slice(0, 40)
+  };
+  return resolveNightEvent(next);
+}
+
+export function resolveNightEvent(state: GameState): GameState {
+  if (!state.activeEvent) return state;
+  return { ...state, activeEvent: null, resolvedEvents: state.resolvedEvents.includes(state.activeEvent) ? state.resolvedEvents : [...state.resolvedEvents, state.activeEvent] };
+}
+
+export function resolvePhoneWhisper(state: GameState, decision: 'answer' | 'ignore' | 'follow-note'): GameState {
+  if (state.activeEvent !== 'phone-whisper') return state;
+  if (decision === 'follow-note' && !state.inventory.some(item => item.id === 'warning-card')) return state;
+  const messages = {
+    answer: 'Вы подняли трубку. Женский голос предупредил не открывать дверь, если на парковке появится женщина.',
+    ignore: 'Телефон продолжал звонить. Вы не ответили. Через несколько секунд звонок прекратился.',
+    'follow-note': 'Вы вспомнили предупреждение на карточке и не прикоснулись к трубке. Звонок оборвался сам собой.'
+  };
+  const flag = decision === 'answer' ? 'answered-phone' : decision === 'ignore' ? 'ignored-phone' : 'followed-warning';
+  const next = { ...state, flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag] };
+  return resolveNightEvent(appendJournal(next, messages[decision], 'warning'));
+}
+
+export function triggerParkingEvent(state: GameState): GameState {
+  if (!state.night || state.eventSeen) return state;
+  return advanceNightTime({ ...state, nightMinute: 25 * 60 + 20 }, 20).state;
+}
+ + cost + '.', mode === 'temporary' ? 'warning' : 'good') };
 }
 
 export function getDailyOperatingCost(state: GameState): number {
