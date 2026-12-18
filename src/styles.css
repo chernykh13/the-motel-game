@@ -1017,3 +1017,42 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
   .shell.scene-entering::after{animation-duration:1ms}
   button,.corridor-door,.scene-portal,.hotspot,[data-hotspot]{transition:none}
 }
+
+
+/* 0.7 — living world pass: subtle movement, practical light and weather */
+.lobby-scene .lobby-guest{transform-origin:180px 420px;animation:guest-presence 5.8s ease-in-out infinite}
+.lobby-scene .lobby-guest.waiting{animation-duration:4.7s}
+.lobby-scene .lobby-guest image{transform-box:fill-box;transform-origin:50% 100%;animation:guest-breath 4.7s ease-in-out infinite}
+.lobby-scene .lobby-guest.waiting image{animation-duration:3.9s}
+@keyframes guest-presence{0%,100%{transform:translateY(0)}48%{transform:translateY(-1.7px)}}
+@keyframes guest-breath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.008)}}
+.lobby-scene.night>svg{filter:brightness(.82) saturate(.86)}
+.lobby-scene.night .lamp-aura{opacity:.9;animation:lamp-breathe 3.2s ease-in-out infinite}
+.lobby-scene.night .rain-streaks{opacity:.55;animation-duration:3.8s}
+.lobby-scene.night:before{content:'';position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(180deg,#07101918,#07101955 72%,#08090738);mix-blend-mode:multiply}
+.lobby-scene.night:after{z-index:2}
+.lobby-scene.night .lobby-guest{filter:drop-shadow(0 5px 8px #0009)}
+.lobby-scene .scene-hotspot,.lobby-scene .scene-interaction{z-index:4}
+.lobby-scene .scene-portals{z-index:4}
+.resident-presence img{animation:resident-idle 5.2s ease-in-out infinite;transform-origin:50% 100%}
+.resident-presence:after{content:'';position:absolute;left:25%;right:25%;bottom:2px;height:7px;border-radius:50%;background:#0009;filter:blur(5px);animation:resident-shadow 5.2s ease-in-out infinite}
+@keyframes resident-idle{0%,100%{transform:translateY(0) scale(1)}46%{transform:translateY(-2px) scale(1.004)}}
+@keyframes resident-shadow{0%,100%{transform:scaleX(1);opacity:.75}46%{transform:scaleX(.88);opacity:.55}}
+.room-interior.room-dark .resident-presence{filter:brightness(.72) saturate(.72);animation:presence-fade 7s ease-in-out infinite}
+@keyframes presence-fade{0%,100%{opacity:.86}50%{opacity:.68}}
+.parking-art.night .parking-artwork{filter:brightness(.7) saturate(.78) contrast(1.08)}
+.parking-art.night:after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 52% 62%,transparent 12%,#020508a8 100%),linear-gradient(180deg,#07111c38,#03060855);mix-blend-mode:multiply}
+.parking-art.night .parking-rain{opacity:.8;animation-duration:2.6s}
+.parking-art.night .parking-figure-shadow{animation:figure-breathe 8s ease-in-out infinite}
+@keyframes figure-breathe{0%,100%{opacity:.45;transform:scaleX(1)}50%{opacity:.72;transform:scaleX(1.08)}}
+.corridor-scene:before{content:'';position:absolute;z-index:2;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 20%,#05050466 100%);animation:corridor-darken 9s ease-in-out infinite}
+.corridor-scene:after{content:'';position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 0 42%,#e0bd7540 50%,transparent 58%);opacity:0;animation:corridor-glance 13s ease-in-out infinite}
+@keyframes corridor-darken{0%,100%{opacity:.55}48%{opacity:.78}}
+@keyframes corridor-glance{0%,76%,100%{opacity:0;transform:translateX(-12%)}80%{opacity:.35}86%{opacity:0;transform:translateX(12%)}}
+.corridor-scene .corridor-door{transition:filter .25s,transform .25s,box-shadow .25s}
+.corridor-scene .corridor-door:active{transform:translateY(2px);filter:brightness(1.2)}
+.cctv-picture.signal-flicker{animation:crt-flicker .16s steps(2,end) infinite}
+@keyframes crt-flicker{0%,100%{filter:brightness(1)}45%{filter:brightness(.65)}70%{filter:brightness(1.22)}}
+@media(prefers-reduced-motion:reduce){
+ .lobby-scene .lobby-guest,.lobby-scene .lobby-guest image,.resident-presence img,.resident-presence:after,.room-interior.room-dark .resident-presence,.parking-art.night .parking-figure-shadow,.corridor-scene:before,.corridor-scene:after,.cctv-picture.signal-flicker{animation:none!important}
+}
