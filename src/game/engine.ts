@@ -745,6 +745,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
       ...(decision === 'accept' && !isRegularGuest(guest) ? [residentIssueForGuest(guest, state.day)] : []),
       ...maintenanceIssues
     ].slice(-60),
+    finance: decision === 'accept' ? recordFinance(state, 'income', 'Оплата номера ' + guest.room + ' · ' + guest.name, guest.price).finance : state.finance,
     money: decision === 'accept' ? state.money + guest.price : state.money,
     flags: decision === 'refuse' && guest.suspicious && !flags.includes('refused-stranger') ? [...flags, 'refused-stranger'] : flags,
     guestMemory: { ...state.guestMemory, [guest.id]: memory }
