@@ -725,3 +725,54 @@
 .laundry-stock span{font-size:9px;color:#9e9686}
 .laundry-stock p{grid-column:1/-1;margin:0;color:#b9ad99;font-size:10px;line-height:1.5}
 @media(max-width:520px){.laundry-scene{min-height:420px}.laundry-washer{height:200px}.laundry-object-card{bottom:4%}}
+
+
+/* Former owner's room: investigation happens directly on objects in the scene. */
+.owner-room{position:relative;display:grid;gap:12px}
+.owner-scene{position:relative;min-height:clamp(390px,70vh,650px);overflow:hidden;background:linear-gradient(180deg,#29251f 0%,#1d1b18 60%,#121311 100%);border:1px solid #554b3c;box-shadow:inset 0 0 90px #000b}
+.owner-wallpaper{position:absolute;inset:0 0 20%;background:repeating-linear-gradient(90deg,#40392f 0 34px,#4a4134 35px 36px,#383329 37px 70px);opacity:.72}
+.owner-wallpaper:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0c0b99,transparent 30%,transparent 72%,#08090999)}
+.owner-window{position:absolute;left:8%;top:12%;width:32%;height:34%;border:8px solid #554b3b;background:linear-gradient(180deg,#10191a,#26302e 60%,#171d1c);box-shadow:inset 0 0 30px #000b,0 5px 14px #0009}
+.owner-window:before,.owner-window:after{content:"";position:absolute;background:#786b52}
+.owner-window:before{left:49%;top:0;bottom:0;width:4px}
+.owner-window:after{top:48%;left:0;right:0;height:4px}
+.owner-window i{position:absolute;inset:0;background:repeating-linear-gradient(110deg,transparent 0 22px,#a9b5b222 23px 24px)}
+.owner-window span{position:absolute;z-index:1;bottom:8px;left:0;right:0;text-align:center;color:#b9a984;font:7px 'DM Mono';letter-spacing:2px}
+.owner-lamp{position:absolute;right:19%;top:12%;width:52px;height:85px}
+.owner-lamp:before{content:"";position:absolute;left:23px;top:38px;height:44px;width:5px;background:#76674e}
+.owner-lamp i{position:absolute;left:0;top:0;width:52px;height:40px;background:linear-gradient(180deg,#c8a86d,#786243);clip-path:polygon(24% 0,76% 0,100% 100%,0 100%);box-shadow:0 0 28px #d4ae6a55}
+.owner-bookshelf{position:absolute;right:5%;top:28%;width:30%;height:28%;border:5px solid #514435;background:repeating-linear-gradient(0deg,#31291f 0 38px,#746047 39px 43px);box-shadow:0 6px 14px #0009}
+.owner-bookshelf i{display:inline-block;width:12%;height:30px;margin:5px 2px 0;background:#79634b;transform:rotate(-3deg)}
+.owner-bookshelf i:nth-child(2){height:24px;background:#4f594d;transform:rotate(4deg)}
+.owner-bookshelf i:nth-child(3){height:35px;background:#65534b}
+.owner-bookshelf b{display:block;color:#bba47a;font:8px 'DM Mono';letter-spacing:2px;padding:4px}
+.owner-desk{position:absolute;left:13%;right:12%;bottom:15%;height:31%}
+.owner-desk-top{position:absolute;top:0;left:0;right:0;height:20px;background:linear-gradient(#8a7050,#4e3e2e);border:2px solid #a48a61;box-shadow:0 7px 12px #0009}
+.owner-desk-front{position:absolute;top:19px;left:6%;right:6%;bottom:0;background:linear-gradient(90deg,#493829,#72563d 45%,#3b2e23);border:2px solid #443426;box-shadow:inset 0 0 22px #0007}
+.owner-desk-front i{position:absolute;left:12%;right:12%;height:29%;top:16%;border:1px solid #927653;background:linear-gradient(#69513a,#493726)}
+.owner-desk-front i:nth-child(2){top:55%}
+.owner-object{position:absolute;z-index:3;border:1px solid #b39a6b88;background:#171612;box-shadow:0 5px 12px #0009;color:#d9c7a2;cursor:pointer;transition:transform .18s,border-color .18s}
+.owner-object:hover,.owner-object.selected{border-color:#e1c58c;transform:translateY(-3px)}
+.owner-ledger{left:26%;bottom:43%;width:27%;height:42px;transform:rotate(-4deg);background:linear-gradient(135deg,#594632,#332b20)}
+.owner-ledger span{font:8px 'DM Mono';letter-spacing:1px}
+.owner-ledger i{position:absolute;top:5px;bottom:5px;left:8px;width:3px;background:#a78c5c}
+.owner-photo{left:58%;bottom:43%;width:48px;height:60px;border:5px solid #8a7654;background:linear-gradient(160deg,#a79a7b,#343a32 48%,#171a18)}
+.owner-photo span{font:7px 'DM Mono';color:#ddd0ad}
+.owner-photo i{position:absolute;inset:12px 10px 8px;background:radial-gradient(ellipse at 50% 20%,#b4a98e 0 15%,transparent 17%),linear-gradient(90deg,transparent 25%,#343a33 26% 74%,transparent 75%)}
+.owner-drawer{left:36%;bottom:20%;width:28%;height:34px;background:linear-gradient(#71563d,#433326);border-color:#9c8057}
+.owner-drawer i{display:block;width:19px;height:5px;margin:0 auto 4px;background:#b79c6c;border-radius:4px}
+.owner-drawer span{font:7px 'DM Mono';letter-spacing:1px}
+.owner-floor{position:absolute;bottom:0;left:0;right:0;height:15%;background:repeating-linear-gradient(90deg,#332d25 0 48px,#27241f 49px 51px);border-top:5px solid #574938}
+.owner-scene-label{position:absolute;top:5%;right:5%;font:8px 'DM Mono';letter-spacing:2px;color:#bca77e99}
+.owner-object-card{position:absolute;z-index:6;left:5%;right:5%;bottom:4%;display:grid;gap:8px;padding:14px 12px 12px;background:#171714f5;border:1px solid #947b54;box-shadow:0 12px 28px #000c;color:#e5d7bd}
+.owner-object-card>small{font:8px 'DM Mono';letter-spacing:1.2px;color:#c6a36d}
+.owner-object-card>b{font:600 16px Georgia,serif}
+.owner-object-card>p{margin:0;color:#c5b9a4;font-size:10px;line-height:1.55}
+.owner-object-card>.primary{min-height:38px}
+.owner-card-close{position:absolute;top:7px;right:8px;border:0;background:none;color:#b9a986;font-size:22px}
+.owner-progress{display:grid;grid-template-columns:75px 1fr;gap:12px;align-items:center;padding:12px;background:#201e19;border:1px solid #4d4538;color:#d7c8ad}
+.owner-progress>div{display:grid;gap:4px}
+.owner-progress small{font:7px 'DM Mono';letter-spacing:1px;color:#b99a69}
+.owner-progress b{font:22px Georgia,serif}
+.owner-progress p{margin:0;color:#b9ad99;font-size:10px;line-height:1.5}
+@media(max-width:520px){.owner-scene{min-height:440px}.owner-object-card{bottom:3%}}
