@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
@@ -959,6 +959,31 @@ describe('THE MOTEL game loop', () => {
     expect(result.state.money).toBe(100 - MAINTENANCE_REPAIR_COST.heating);
     expect(result.state.maintenance.heating).toBe(85);
     expect(result.state.journal[0].text).toContain('отопление');
+  });
+
+  it('offers a low-cost temporary patch that restores 15 condition points', () => {
+    const initial = { ...createInitialState(), money: 30, maintenance: { heating: 40, plumbing: 72, electrical: 100 } };
+    const result = repairMaintenance(initial, 'heating', 'temporary');
+    expect(result.error).toBeUndefined();
+    expect(result.state.money).toBe(30 - MAINTENANCE_PATCH_COST.heating);
+    expect(result.state.maintenance.heating).toBe(55);
+    expect(result.state.finance[0]).toMatchObject({ category: 'maintenance', amount: -8, description: 'Временная починка системы: heating' });
+    expect(result.state.journal[0].text).toContain('Временная починка');
+  });
+
+  it('keeps temporary repairs from clearing a critical failure when the system is too worn', () => {
+    const initial = { ...createInitialState(), money: 30, maintenance: { heating: 30, plumbing: 100, electrical: 100 } };
+    const result = repairMaintenance(initial, 'heating', 'temporary');
+    expect(result.state.maintenance.heating).toBe(45);
+    expect(getMaintenanceWarnings(result.state.maintenance)).toContain('heating');
+    expect(getMaintenanceSurcharge(result.state.maintenance)).toBe(8);
+  });
+
+  it('blocks a temporary patch when cash is insufficient without changing the state', () => {
+    const initial = { ...createInitialState(), money: 7, maintenance: { heating: 40, plumbing: 100, electrical: 100 } };
+    const result = repairMaintenance(initial, 'heating', 'temporary');
+    expect(result.state).toEqual(initial);
+    expect(result.error).toContain('Временная починка');
   });
 
   it('blocks repairs when funds are insufficient and does not charge for a healthy system', () => {
