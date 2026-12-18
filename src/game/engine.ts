@@ -716,16 +716,23 @@ export function resolveGuestRequest(state: GameState, decision: 'fulfill' | 'dec
 }
 
 export function guestGreeting(state: GameState, guest: Guest): string {
+  const memory = state.guestMemory[guest.id];
+  if (!memory) return guest.line;
+  const daysAway = Math.max(0, state.day - memory.lastDay);
+  if (guest.id === 'june' && state.flags.includes('june-promise-broken')) return 'Я ведь просила не открывать его. Теперь он знает, как вы выглядите. Я не уверена, что он останется в чемодане.';
+  if (guest.id === 'frank' && state.flags.includes('frank-promise-broken')) return 'Вы не разбудили меня. Машина снова стояла у въезда. Только на этот раз ключ был у меня в кармане.';
+  if (guest.id === 'nora' && state.flags.includes('nora-promise-broken')) return 'Вы открыли дверь тому голосу. Я слышала, как он вошёл. Не говорите, что никого не было.';
+  if (guest.id === 'nora' && state.flags.includes('nora-door-left')) return 'Спасибо, что не открыли. Я слышала, как кто-то пытался повернуть ручку снаружи. Он ушёл только под утро.';
+  if (guest.id === 'frank' && state.flags.includes('frank-woken')) return 'Вы всё-таки разбудили меня. Я проверил машину. Под капотом было тепло, а двигатель снят уже много лет.';
+  if (guest.id === 'june' && state.flags.includes('june-suitcase-kept')) return 'Вы не открыли чемодан. Хорошо. Ночью он снова стучал, но теперь я знаю, что он вас не тронет.';
   if (guest.id === 'bell' && state.flags.includes('guest-bell-exposed')) return 'Я не говорил, что это удостоверение. Вы сами решили, что я хотел вас обмануть.';
   if (state.flags.includes('resident-movement-admitted-guest-' + guest.id)) return 'Я вернулся, потому что вы поверили мне в прошлый раз. Только, пожалуйста, не спрашивайте, что было под кроватью.';
   if (state.flags.includes('resident-movement-denied-guest-' + guest.id)) return 'Я уже объяснял вам: в номере ничего не было. Неужели вы до сих пор думаете, что я что-то скрываю?';
-  const memory = state.guestMemory[guest.id];
-  if (!memory) return guest.line;
   if (memory.lastOutcome === 'refused') {
-    if (memory.trust <= -2) return 'Вы уже дважды дали понять, что мне здесь не рады. Я всё равно вернулся.';
-    return 'В прошлый раз вы отказали мне. Сегодня всё будет иначе?';
+    if (memory.trust <= -2) return daysAway >= 2 ? 'Прошло ' + daysAway + ' дня, а вы всё ещё не рады меня видеть. Я всё равно вернулся.' : 'Вы уже дали понять, что мне здесь не рады. Я всё равно вернулся.';
+    return daysAway >= 2 ? 'Давно не виделись. Надеюсь, на этот раз вы хотя бы выслушаете меня.' : 'В прошлый раз вы отказали мне. Сегодня всё будет иначе?';
   }
-  if (memory.trust >= 2) return 'Я помню, что вы мне помогли. Здесь хотя бы можно немного выдохнуть.';
+  if (memory.trust >= 2) return daysAway >= 2 ? 'Я специально вернулся сюда. Вы оказались единственным человеком, которому я могу доверять.' : 'Я помню, что вы мне помогли. Здесь хотя бы можно немного выдохнуть.';
   if (memory.documentsChecked) return 'Вы снова будете сверять мои документы? В прошлый раз вы проверяли каждую строчку.';
   if (memory.wasInspected) return 'Вы снова будете меня разглядывать? В прошлый раз вы долго изучали меня.';
   return 'Спасибо, что тогда не задавали лишних вопросов. Мне снова нужен номер.';
@@ -925,6 +932,10 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
     location: eventId === 'june-suitcase' ? 'Гостевой номер Джун' : eventId === 'frank-engine' ? 'Парковка мотеля' : 'Гостевой коридор'
   };
   const flags = [...state.flags, eventId + '-' + decision + '-' + state.day];
+  const lastingOutcome = eventId === 'june-suitcase' ? (decision === 'keep' ? 'june-suitcase-kept' : 'june-suitcase-opened')
+    : eventId === 'frank-engine' ? (decision === 'wake' ? 'frank-woken' : 'frank-promise-broken')
+    : decision === 'leave' ? 'nora-door-left' : 'nora-promise-broken';
+  if (!flags.includes(lastingOutcome)) flags.push(lastingOutcome);
   if (eventId === 'june-suitcase' && decision === 'open' && state.flags.includes('guest-request-june-keep-luggage-closed-fulfilled')) flags.push('june-promise-broken');
   if (eventId === 'frank-engine' && decision === 'ignore' && state.flags.includes('guest-request-frank-wake-early-fulfilled')) flags.push('frank-promise-broken');
   if (eventId === 'nora-knock' && decision === 'check' && state.flags.includes('guest-request-nora-room-six-fulfilled')) flags.push('nora-promise-broken');
