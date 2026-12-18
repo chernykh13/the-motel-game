@@ -64,3 +64,5 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Separate three-slot manual saves from the continuous autosave; players can save a checkpoint, overwrite a slot, and load a previous local state.
 
 - Charge daily motel overhead at dawn ($18 base plus $4 per occupied room), record the settlement in the journal, and charge $6 for each cleaned room; housekeeping is blocked when cash is insufficient.
+
+- Add one-time guest service requests during check-in: Evelyn asks for discretion, Thomas can be served coffee for $3, and Mr Bell asks to avoid the guest ledger. Fulfilment/decline is recorded, takes five minutes, and affects guest trust; requests cannot be repeated.
