@@ -199,3 +199,11 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Each new visitor has a unique illustrated portrait, inspection clue, trust-sensitive testimony, personal request and room-service issue.
 - Their details are saved through the existing guest-memory, evidence, journal and service systems; no new save fields or migration are required.
 - The roster rotates by day, so the order changes while each shift remains finite. Six arrivals fit the motel's prepared-room capacity at the start of a shift.
+
+
+## Guest-specific night incidents · 1.2
+- June's suitcase can be left closed or opened when it begins making sounds at night. Keeping the promise protects trust; opening it after promising not to breaks the promise and reveals a physical clue.
+- Frank's car starts by itself before dawn. The player can wake him as promised or ignore the incident; the outcome changes trust and records what was found outside.
+- A second voice using Nora's voice asks for a room change. The player can keep the door closed or investigate, with trust and evidence consequences.
+- Each incident is scheduled only when its named guest is actually assigned to an occupied room. Decisions are recorded in the existing journal, evidence, flags and guest-memory systems.
+- Added regression coverage for all three event triggers, consequences, broken promises and invalid choices. The existing save schema is unchanged.
