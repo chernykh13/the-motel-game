@@ -264,3 +264,12 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The owner can inspect the maintenance board in the former owner's room and repair a system for $24/$20/$18, restoring up to 45 condition points.
 - Repairs consume the same guest income used for housekeeping, laundry and operating costs; insufficient funds block the action.
 - Older saves migrate with all three systems at 100%. Added regression coverage for migration, repair costs, affordability, wear and operating surcharges.
+
+
+## Visible maintenance consequences · 2.0
+- Critical heating wear now creates a cold, desaturated haze in the guest corridor and occupied rooms.
+- Critical plumbing wear adds visible pooled-water reflections in the laundry and guest-room scenes.
+- Critical electrical wear causes brief, restrained light dips in the reception, corridor, rooms, laundry and security room.
+- In-world warning labels identify the failing system without adding a separate management screen. The existing operating-cost surcharge remains the financial consequence.
+- Effects respect reduced-motion preferences and do not intercept scene interactions.
+- Added regression coverage for the exact critical threshold and combined system warnings.
