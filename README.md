@@ -54,3 +54,5 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Gentle guest idle movement and slow washing-machine drum rotation.
 - Analog CRT reflection sweep in the security monitor.
 - All ambient motion respects the operating system's reduced-motion preference.
+
+- Add short procedural analog static bursts while the player is viewing the security monitors during scheduled interference windows; the effect follows the same opt-in sound control and stops outside those windows.
