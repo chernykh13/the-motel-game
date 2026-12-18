@@ -184,3 +184,10 @@ The schedule checks the current motel state and prior decisions. For example, re
 - A close inspection now records one distinct physical anomaly for each named guest: Evelyn's missing wet footprints, Bell's delayed reflection, or Miller's stopped watch at 02:17.
 - Each observation is added to the case file and journal, appears in the guest conversation, and is recorded only once per guest per day.
 - Clues use the existing evidence and save systems; no new save fields or migration are required.
+
+
+## Guest testimony and trust-based dialogue · 1.0
+- After inspecting a guest, the player can ask about the specific anomaly directly inside the conversation.
+- Evelyn, Mr Bell and Thomas Miller each have distinct answers. Their wording changes according to remembered trust: a trusted guest may reveal a disturbing detail, while a wary guest deflects or warns the owner off.
+- The answer is stored as testimony in the case file and journal, and can only be obtained once per guest per day.
+- The feature reuses existing flags, evidence, guest memory and save serialization; no new save fields are introduced.
