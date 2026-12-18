@@ -484,11 +484,16 @@ export default function App() {
     setNotice('Несоответствие зафиксировано в деле. Белл больше не выглядит дружелюбным.');
   };
   const respondToRequest = (decision: 'fulfill' | 'decline') => {
+    const guest = game.guest;
+    const request = guest ? getGuestRequest(guest) : null;
     const result = resolveGuestRequest(game, decision);
     if (result.error) { setNotice(result.error); return; }
     setGame(timed(result.state, 5));
-    const request = game.guest ? getGuestRequest(game.guest) : null;
-    setNotice(decision === 'fulfill' ? 'Просьба выполнена. Доверие гостя выросло.' + (request?.cost ? ' Расходы: 
+    setNotice(decision === 'fulfill'
+      ? 'Просьба выполнена. Доверие гостя выросло.' + (request?.cost ? ' Расходы: $' + request.cost + '.' : '')
+      : 'Ты отказал. Гость это запомнит.');
+  };
+  const accept = () => {
     const guest = game.guest;
     const result = resolveGuest(game, 'accept');
     if (result.error) { setNotice(result.error); return; }
@@ -522,10 +527,15 @@ export default function App() {
     else setNotice('На записи ничего необычного. Время: ' + formatNightTime(result.state.nightMinute) + '.');
   };
   const handleRoom = (id: string, status: string) => {
-    if (status === 'dirty') {
-      if (game.money < 6) {
-        setNotice('Недостаточно денег на уборку. Нужно $6, сейчас у мотеля 
-  const enterRoom = (id: string) => { setGame(g => timed(g, 5)); setSelectedRoom(id); setScreen('guest-room'); setNotice(''); };
+    if (status !== 'dirty') return;
+    if (game.money < 6) {
+      setNotice('Недостаточно денег на уборку. Нужно $6, сейчас у мотеля $' + game.money + '.');
+      return;
+    }
+    setGame(g => cleanRoom(g, id));
+    setNotice('Номер ' + id + ' убран. Расходы на уборку: $6.');
+    log('Проведена уборка номера ' + id + '. Расходы: $6.', 'good');
+  };
   const activeGuestRequest = game.guest ? getGuestRequest(game.guest) : null;
   const locationTitles: Record<string,string> = {
     desk:'Ресепшен', rooms:'Гостевой коридор', 'guest-room':'Номер '+selectedRoom,
