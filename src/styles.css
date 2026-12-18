@@ -300,3 +300,19 @@
 @media(max-width:390px){
   .lobby-scene{height:auto;aspect-ratio:9/16;width:100%}
 }
+
+
+/* Keep every explorable world scene in the same portrait-first camera frame. */
+.corridor-scene,.room-interior,.parking-art{
+  width:min(100%,430px);
+  height:auto;
+  aspect-ratio:9/16;
+  margin-left:auto;
+  margin-right:auto;
+}
+.corridor-scene{min-height:520px}
+.room-interior{min-height:520px}
+.parking-art{min-height:520px}
+@media(max-width:390px){
+  .corridor-scene,.room-interior,.parking-art{width:100%;height:auto;aspect-ratio:9/16}
+}
