@@ -771,14 +771,6 @@ export function triggerParkingEvent(state: GameState): GameState {
   if (!state.night || state.eventSeen) return state;
   return advanceNightTime({ ...state, nightMinute: 25 * 60 + 20 }, 20).state;
 }
- + LAUNDRY_WASH_COST + '.', 'normal') };
-}
-
-export function cleanRoom(state: GameState, roomId: string): GameState {
-  if (state.rooms[roomId] !== 'dirty' || state.money < ROOM_CLEANING_COST || state.cleanLaundry < 1) return state;
-  const rooms = { ...state.rooms, [roomId]: 'free' as const };
-  return { ...state, money: state.money - ROOM_CLEANING_COST, cleanLaundry: state.cleanLaundry - 1, rooms, guest: state.guest ? guestForShift(state.day, state.guestIndex, rooms) : null };
-}
 
 export function advanceShift(state: GameState): GameState {
   if (!state.night) return { ...state, night: true, eventSeen: false, nightMinute: 22 * 60, activeEvent: null };
