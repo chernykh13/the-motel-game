@@ -625,3 +625,6 @@
 .resident-service>p{margin:0;color:#b9ad99;font-size:10px;line-height:1.5}
 .resident-service .world-object-use{width:100%;margin-top:3px}
 .resident-service .world-object-use:disabled{opacity:.4;cursor:not-allowed}
+
+.corridor-door.service-needed{border-color:#b9955d;box-shadow:0 0 0 1px #b9955d66,inset 0 0 14px #b9955d20}
+.corridor-door.service-needed small{color:#e0bb7a;text-shadow:0 0 8px #d3a65c}
