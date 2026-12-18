@@ -889,7 +889,13 @@ export function repairMaintenance(state: GameState, system: MaintenanceSystem, m
   if (mode !== 'temporary' && mode !== 'full') return { state, error: 'Неизвестный тип ремонта.' };
   const cost = mode === 'temporary' ? MAINTENANCE_PATCH_COST[system] : MAINTENANCE_REPAIR_COST[system];
   const gain = mode === 'temporary' ? MAINTENANCE_PATCH_GAIN : MAINTENANCE_REPAIR_GAIN;
-  if (state.money < cost) return { state, error: 'Не хватает денег. ' + (mode === 'temporary' ? 'Временная починка' : 'Полный ремонт') + ' обойдётся в 
+  if (state.money < cost) return { state, error: 'Не хватает денег. ' + (mode === 'temporary' ? 'Временная починка' : 'Полный ремонт') + ' обойдётся в $' + cost + '.' };
+  const nextCondition = Math.min(100, condition + gain);
+  const description = (mode === 'temporary' ? 'Временная починка системы: ' : 'Полный ремонт системы: ') + system;
+  const next = { ...recordFinance(state, 'maintenance', description, -cost), money: state.money - cost, maintenance: { ...state.maintenance, [system]: nextCondition } };
+  const labels: Record<MaintenanceSystem, string> = { heating: 'отопление', plumbing: 'водопровод', electrical: 'электрика' };
+  const repairLabel = mode === 'temporary' ? 'Временная починка' : 'Проведён полный ремонт';
+  return { state: appendJournal(next, repairLabel + ': ' + labels[system] + '. Состояние системы — ' + nextCondition + '%. Расходы: $' + cost + '.', mode === 'temporary' ? 'warning' : 'good') };
 }
 
 export function getDailyOperatingCost(state: GameState): number {
