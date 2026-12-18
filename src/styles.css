@@ -790,3 +790,49 @@
 .room08-interaction>.primary{min-height:36px}
 .room08-close{position:absolute;right:7px;top:5px;border:0;background:none;color:#b9a986;font-size:21px}
 @media(max-width:390px){.room08-interaction{bottom:5%;padding:10px}}
+
+
+/* THE MOTEL: immersive, edge-to-edge mobile game presentation. */
+html,body,#root{width:100%;min-width:320px;min-height:100%;margin:0}
+body{overflow:hidden;background:#10110f}
+.shell{position:relative;width:100%;max-width:none;height:100dvh;min-height:100dvh;margin:0;padding:0;overflow:hidden;background:#11120f}
+.game-hud{position:fixed;z-index:20;top:0;left:0;right:0;width:100%;height:calc(66px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));border:0;background:linear-gradient(180deg,#11120ff2 0%,#11120fc9 68%,transparent 100%);pointer-events:none}
+.game-hud>*{pointer-events:auto}
+.game-hud .brand{gap:9px}
+.game-hud .mark{width:31px;height:31px}
+.game-hud .brand b{font-size:11px}
+.game-hud .brand small{font-size:7px}
+.game-hud .topbar-tools{display:flex;align-items:center;gap:10px}
+.game-hud .status{gap:10px;font-size:10px}
+.game-hud .status small{display:none}
+.game-hud .top-save{width:34px;height:34px;padding:7px;background:#1a1a16b8;border-color:#756443}
+.content{position:absolute;inset:0;width:100%;height:100%;padding:0!important;overflow:hidden}
+.content>.heading{display:none}
+.lobby-scene{position:fixed;z-index:1;inset:0;width:100vw;height:100dvh;min-height:100dvh;border:0;box-shadow:none;background:#171714;overflow:hidden}
+.lobby-scene>svg{width:100%;height:100%;display:block}
+.lobby-scene:after{background:linear-gradient(180deg,#08090855 0%,transparent 17%,transparent 73%,#08090899 100%),linear-gradient(90deg,#090a0b20,transparent 18%,transparent 82%,#090a0b30)}
+.lobby-scene .lamp-aura{animation:lamp-breathe 4.8s ease-in-out infinite;opacity:.1}
+@keyframes lamp-breathe{0%,100%{opacity:.08}46%{opacity:.14}52%{opacity:.06}58%{opacity:.11}}
+.scene-caption{position:fixed;z-index:12;left:max(18px,env(safe-area-inset-left));right:18px;bottom:calc(84px + env(safe-area-inset-bottom));margin:0;padding:8px 11px;background:#11120fb8;border:1px solid #78644255;backdrop-filter:blur(8px);font:8px 'DM Mono';letter-spacing:1px;color:#d0c3a9}
+.shift{position:fixed;z-index:14;left:0;right:0;bottom:env(safe-area-inset-bottom);min-height:64px;margin:0;padding:9px 16px max(9px,env(safe-area-inset-bottom));border:0;background:linear-gradient(0deg,#10110ff5 0%,#10110fdc 72%,transparent 100%);gap:10px}
+.shift>div{display:none}
+.shift .primary{min-width:150px;min-height:42px;padding:10px 14px;border:1px solid #c0a16c;background:#b89a65;color:#171510;font-size:11px;box-shadow:0 4px 20px #0007}
+.scene-portals{z-index:9}
+.scene-hotspot{z-index:8}
+.scene-interaction{z-index:15}
+.toast{z-index:30;bottom:calc(74px + env(safe-area-inset-bottom))}
+.backdrop{z-index:40;padding:0;align-items:flex-end}
+.modal{width:100%;max-width:620px;max-height:min(82dvh,760px);padding:24px 20px calc(22px + env(safe-area-inset-bottom));border:1px solid #806c4f;border-bottom:0}
+@media(min-width:650px){
+  .game-hud{padding-left:28px;padding-right:28px}
+  .shift{left:50%;right:auto;width:min(620px,100%);transform:translateX(-50%);justify-content:flex-end}
+  .shift>div{display:block;margin-right:auto}
+  .modal{border:1px solid #806c4f;border-radius:4px}
+}
+@media(max-width:390px){
+  .game-hud{padding-left:12px;padding-right:12px}
+  .game-hud .status{font-size:9px;gap:7px}
+  .game-hud .mark{width:29px;height:29px}
+  .scene-caption{font-size:7px;letter-spacing:.7px;bottom:calc(78px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.lobby-scene .lamp-aura{animation:none;opacity:.1}}
