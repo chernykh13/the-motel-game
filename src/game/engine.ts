@@ -623,8 +623,8 @@ export type NightEvent = {
 const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
   { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
 
-  { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') && !state.flags.some(flag => flag.startsWith('resident-movement-room-')) },
-  { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.flags.some(flag => flag.startsWith('resident-movement-room-')) && Object.values(state.rooms).some(room => room === 'occupied') && !state.flags.some(flag => flag.startsWith('resident-corridor-room-')) },
+  { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') },
+  { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.resolvedEvents.includes('resident-movement') && Object.values(state.rooms).some(room => room === 'occupied') },
   { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
   { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') }
 ];
@@ -645,7 +645,7 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
   const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.rooms).find(([, roomState]) => roomState === 'occupied')?.[0] : undefined;
-  const corridorRoom = due.event.id === 'resident-corridor' ? Object.entries(state.rooms).find(([roomId, roomState]) => roomState === 'occupied' && state.flags.includes('resident-movement-room-' + roomId))?.[0] : undefined;
+  const corridorRoom = due.event.id === 'resident-corridor' ? Object.entries(state.rooms).find(([, roomState]) => roomState === 'occupied')?.[0] : undefined;
   const movementGuest = movementRoom ? getResidentForRoom(state, movementRoom) : null;
   const movementTrust = movementGuest ? state.guestMemory[movementGuest.id]?.trust ?? 0 : 0;
   const corridorGuest = corridorRoom ? getResidentForRoom(state, corridorRoom) : null;
