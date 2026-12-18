@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift
+  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift, guestGreeting
 } from './engine';
 
 describe('THE MOTEL game loop', () => {
@@ -73,6 +73,25 @@ describe('THE MOTEL game loop', () => {
     expect(noraResult.flags).not.toContain('nora-promise-broken');
     expect(noraResult.guestMemory.nora.trust).toBe(1);
     expect(noraResult.evidence[0].id).toBe('nora-knock-1');
+  });
+
+  it('makes returning guests remember the outcome of their previous night', () => {
+    const base = createInitialState();
+    const june = { ...base, day: 4, guestMemory: { june: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 1, wasInspected: false, documentsChecked: true } }, flags: ['june-promise-broken'] };
+    const frank = { ...base, day: 4, guestMemory: { frank: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 0, wasInspected: false, documentsChecked: true } }, flags: ['frank-woken'] };
+    const nora = { ...base, day: 4, guestMemory: { nora: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 1, wasInspected: false, documentsChecked: true } }, flags: ['nora-door-left'] };
+    expect(guestGreeting(june, guests.find(item => item.id === 'june')!)).toContain('чемодан');
+    expect(guestGreeting(frank, guests.find(item => item.id === 'frank')!)).toContain('разбудили');
+    expect(guestGreeting(nora, guests.find(item => item.id === 'nora')!)).toContain('не открыли');
+  });
+
+  it('distinguishes a long absence from a next-day return in guest greetings', () => {
+    const base = createInitialState();
+    const memory = { visits: 2, lastOutcome: 'refused' as const, lastDay: 1, trust: -2, wasInspected: false, documentsChecked: false };
+    const returnedAfterDays = { ...base, day: 4, guestMemory: { evelyn: memory } };
+    const nextDay = { ...base, day: 2, guestMemory: { evelyn: memory } };
+    expect(guestGreeting(returnedAfterDays, guests.find(item => item.id === 'evelyn')!)).toContain('Прошло 3 дня');
+    expect(guestGreeting(nextDay, guests.find(item => item.id === 'evelyn')!)).toContain('не рады');
   });
 
   it('does not resolve a guest night incident through the ordinary event dismissal', () => {
