@@ -244,7 +244,11 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
   const event = due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
     ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
-    : due.event;
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
+        ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
+        : due.event;
   const nextState: GameState = {
     ...state, nightMinute: due.minute, activeEvent: event.id, eventSeen: true,
     flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : state.flags,
