@@ -143,7 +143,7 @@ export function canUseInventoryItem(state: GameState, itemId: string, targetId: 
 export function useInventoryItem(state: GameState, itemId: string, targetId: string, targetLabel: string): GameState {
   if (!canUseInventoryItem(state, itemId, targetId)) return state;
   const item = state.inventory.find(existing => existing.id === itemId)!;
-  const usedAt = targetLabel + ' · ' + (state.night ? formatNightTime(state.nightMinute) : '18:40');
+  const usedAt = targetLabel + ' · ' + (state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute));
   const flag = 'used-item-' + item.id + '-' + targetId;
   const flags = state.flags.includes(flag) ? state.flags : [...state.flags, flag];
   if (itemId === 'warning-card' && !flags.includes('warning-card-prepared')) flags.push('warning-card-prepared');
