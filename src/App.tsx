@@ -426,6 +426,7 @@ function WorldExits({ screen, onNavigate }: { screen: string; onNavigate: (targe
     ],
     rooms: [
       { id:'desk', label:'РЕСЕПШЕН', direction:'left' },
+      { id:'laundry', label:'ПРАЧЕЧНАЯ', direction:'forward' },
       { id:'parking', label:'НАРУЖУ · ПАРКОВКА', direction:'right' }
     ],
     'guest-room': [{ id:'rooms', label:'ВЫЙТИ В КОРИДОР', direction:'left' }],\n    laundry: [{ id:'rooms', label:'ГОСТЕВОЙ КОРИДОР', direction:'left' }, { id:'desk', label:'РЕСЕПШЕН', direction:'right' }],
@@ -580,15 +581,25 @@ export default function App() {
   };
   const handleRoom = (id: string, status: string) => {
     if (status !== 'dirty') return;
+    if (game.cleanLaundry < 1) {
+      setNotice('Нет чистого белья. Сначала зайди в прачечную и запусти стирку.');
+      return;
+    }
     if (game.money < 6) {
       setNotice('Недостаточно денег на уборку. Нужно $6, сейчас у мотеля $' + game.money + '.');
       return;
     }
     setGame(g => cleanRoom(g, id));
-    setNotice('Номер ' + id + ' убран. Расходы на уборку: $6.');
-    log('Проведена уборка номера ' + id + '. Расходы: $6.', 'good');
+    setNotice('Номер ' + id + ' убран. Использован один комплект чистого белья и $6.');
+    log('Проведена уборка номера ' + id + '. Использован комплект белья. Расходы: $6.', 'good');
   };
-  const handleWashLaundry = () => {\n    const result = washLaundry(game);\n    if (result.error) { setNotice(result.error); return; }\n    setGame(timed(result.state, LAUNDRY_WASH_MINUTES));\n    setNotice('Цикл стирки завершён. Чистое бельё готово для уборки номера.');\n  };\n  const activeGuestRequest = game.guest ? getGuestRequest(game.guest) : null;
+  const handleWashLaundry = () => {
+    const result = washLaundry(game);
+    if (result.error) { setNotice(result.error); return; }
+    setGame(timed(result.state, LAUNDRY_WASH_MINUTES));
+    setNotice('Цикл стирки завершён. Чистое бельё готово для уборки номера.');
+  };
+  const activeGuestRequest = game.guest ? getGuestRequest(game.guest) : null;
   const enterRoom = (roomId: string) => {
     if (!Object.prototype.hasOwnProperty.call(game.rooms, roomId)) return;
     setSelectedRoom(roomId);
@@ -643,7 +654,7 @@ export default function App() {
       {screen === 'phone' && <section className="phone-room"><div className="phone-heading"><small>МЕЖДУГОРОДНЯЯ ЛИНИЯ · 01</small><span className={game.activeEvent === 'phone-whisper' ? 'phone-led ringing' : 'phone-led'}>{game.activeEvent === 'phone-whisper' ? 'INCOMING' : 'STANDBY'}</span></div><div className="phone-table"><div className="phone-shadow"/><div className="phone-handset"><i/><b/><i/></div><div className="phone-base"><div className="phone-speaker"/><div className="phone-dial"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>*</span><span>0</span><span>#</span></div><div className="phone-label">BELL SYSTEM · 1989</div></div></div><div className="phone-status"><b>{game.activeEvent === 'phone-whisper' ? 'ЛИНИЯ ЗАНЯТА' : 'НЕТ ВХОДЯЩИХ ЗВОНКОВ'}</b><p>{game.activeEvent === 'phone-whisper' ? 'Телефон звонит, хотя никто не набирал номер. Трубка слегка дрожит на рычаге.' : 'В трубке слышен ровный гудок. На корпусе пожелтела наклейка с номером мотеля.'}</p><button className="primary wide" onClick={() => setNotice(game.activeEvent === 'phone-whisper' ? 'Звонок ещё не закончился. Решение нужно принять в появившемся окне.' : 'Гудок обрывается. На линии никого нет.')}>Проверить линию</button></div><p className="phone-footnote">НЕ ОСТАВЛЯЙ ТРУБКУ СНЯТОЙ НА НОЧЬ.</p></section>}
       {screen === 'journal' && <div className="journal-screen">{game.evidence.length > 0 && <section className="evidence-file"><div className="evidence-heading"><span>CASE FILE · ROUTE 9</span><b>НАЙДЕННЫЕ УЛИКИ · {game.evidence.length}</b></div>{game.evidence.map(item=><article className="evidence-item" key={item.id}><small>{item.location}</small><b>{item.title}</b><p>{item.detail}</p></article>)}</section>}<div className="journal">{game.journal.map((e, i) => <article className={e.kind} key={i}><time>{e.time}</time><p>{e.text}</p></article>)}</div></div>}
       {screen === 'plan' && <div className="plan">{['РЕСЕПШЕН|Стойка, книга, телефон','ГОСТЕВЫЕ НОМЕРА|Коридор и восемь комнат','ПРАЧЕЧНАЯ|Служебное помещение','КОМНАТА НАБЛЮДЕНИЯ|Мониторы камер','КОМНАТА ВЛАДЕЛЬЦА|Личные вещи прежнего хозяина','ПАРКОВКА|Въезд с трассы 9'].map((v, i) => <button key={v} className="plan-place" onClick={()=>{if(i===0)setScreen('desk');else if(i===1)setScreen('rooms');else if(i===2)setScreen('laundry');else if(i===3)setScreen('cameras');else if(i===5)setScreen('parking');else setNotice('Эта локация появится в следующем этапе разработки.')}}><b>0{i+1}</b><strong>{v.split('|')[0]}</strong><small>{v.split('|')[1]}</small></button>)}</div>}
-      {['phone','journal','plan','cameras','laundry'].includes(screen) && <WorldExits screen={screen} onNavigate={(target) => { setScreen(target); setModal(null); setNotice(''); }}/>}
+      {['phone','journal','plan','cameras'].includes(screen) && <WorldExits screen={screen} onNavigate={(target) => { setScreen(target); setModal(null); setNotice(''); }}/>}
       <div className="shift"><div><b>{game.night ? 'НОЧНАЯ СМЕНА' : 'ВЕЧЕРНЯЯ СМЕНА'}</b><small>{game.night ? 'До рассвета' : 'До закрытия мотеля'}</small></div><button className="primary" disabled={game.night && (game.nightMinute < 29 * 60 + 59 || !!game.activeEvent)} onClick={nextShift}>{game.night ? <Sun size={16}/> : <Moon size={16}/>} {game.night ? (game.nightMinute < 29 * 60 + 59 ? 'Дождаться рассвета' : 'Закончить смену') : 'Закончить день'}</button></div>
     </section>
     {notice && <button className="toast" onClick={() => setNotice('')}>{notice}<X size={14}/></button>}
