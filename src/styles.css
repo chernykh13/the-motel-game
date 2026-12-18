@@ -1072,3 +1072,19 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
 .guest-dialog-portrait.reaction-exposed img{filter:brightness(.88) contrast(1.12)}
 @keyframes reaction-caption-pulse{0%,100%{opacity:.72}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.lobby-scene .lobby-guest.mood-wary,.lobby-scene .lobby-guest.mood-guarded,.guest-reaction-caption{animation:none!important}}
+
+/* In-world maintenance board and repair ledger */
+.owner-maintenance{left:7%;top:43%;width:92px;height:58px;display:grid;place-items:center;transform:rotate(-2deg);background:linear-gradient(145deg,#4b4030,#211f19);border-color:#9a8058;color:#d4bd91;font:7px 'DM Mono';letter-spacing:1px}
+.owner-maintenance i{position:absolute;inset:5px;border:1px dashed #b49b6a66;pointer-events:none}
+.owner-maintenance:hover,.owner-maintenance.selected{transform:rotate(0) translateY(-3px)}
+.maintenance-card{gap:9px}
+.maintenance-card>p{margin:0 0 2px}
+.maintenance-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:8px;background:#25231d;border:1px solid #554832}
+.maintenance-row>div{min-width:0;display:grid;gap:4px}
+.maintenance-row>div>b{font:600 11px Georgia,serif;color:#e3d4b8}
+.maintenance-row>div>span{font:8px 'DM Mono';color:#aa9a7d}
+.maintenance-row>div>i{height:4px;background:#514b3d;overflow:hidden}
+.maintenance-row>div>i>em{display:block;height:100%;background:#a98c5c}
+.maintenance-row>button{padding:8px 7px;border:1px solid #92784f;background:#302a20;color:#d7c49f;font:7px 'DM Mono';white-space:nowrap}
+.maintenance-row>button:disabled{opacity:.42}
+@media(max-width:520px){.owner-maintenance{left:5%;top:42%;width:84px;height:52px}.maintenance-row{grid-template-columns:1fr auto;gap:5px}.maintenance-row>button{font-size:6px;padding:7px 5px}}
