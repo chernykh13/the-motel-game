@@ -262,18 +262,304 @@ export function guestGreeting(state: GameState, guest: Guest): string {
   return 'Спасибо, что тогда не задавали лишних вопросов. Мне снова нужен номер.';
 }
 
+export const ROOM_CLEANING_COST = 6;
+export const DAILY_BASE_COST = 18;
+export const OCCUPIED_ROOM_COST = 4;
+
+export function getDailyOperatingCost(state: GameState): number {
+  const occupied = Object.values(state.rooms).filter(status => status === 'occupied').length;
+  return DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST;
+}
+
 export function cleanRoom(state: GameState, roomId: string): GameState {
-  if (state.rooms[roomId] !== 'dirty') return state;
-  return { ...state, rooms: { ...state.rooms, [roomId]: 'free' } };
+  if (state.rooms[roomId] !== 'dirty' || state.money < ROOM_CLEANING_COST) return state;
+  return { ...state, money: state.money - ROOM_CLEANING_COST, rooms: { ...state.rooms, [roomId]: 'free' } };
 }
 
 export function advanceShift(state: GameState): GameState {
   if (!state.night) return { ...state, night: true, eventSeen: false, nightMinute: 22 * 60, activeEvent: null };
+  const occupied = Object.values(state.rooms).filter(status => status === 'occupied').length;
+  const dailyCost = DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST;
   const rooms = Object.fromEntries(Object.entries(state.rooms).map(([id, status]) => [id, status === 'occupied' ? 'dirty' : status])) as Record<string, RoomState>;
   const day = state.day + 1;
+  const money = state.money - dailyCost;
+  const balanceEntry: Entry = {
+    time: '06:00',
+    text: 'Утренний расчёт: коммунальные услуги и содержание мотеля — 
+
+export type NightEvent = {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  kind: Entry['kind'];
+};
+
+const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
+  { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+  { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
+  { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') }
+];
+
+export function formatNightTime(minute: number): string {
+  const normalized = ((minute % 1440) + 1440) % 1440;
+  return String(Math.floor(normalized / 60)).padStart(2, '0') + ':' + String(normalized % 60).padStart(2, '0');
+}
+
+export function advanceNightTime(state: GameState, minutes = 20): { state: GameState; event: NightEvent | null } {
+  if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
+  const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
+  const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
+  if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
+  const event = due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
+    ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-exposed-admitted')
+        ? { ...due.event, title: 'Ответ из номера 07', description: 'Из номера 07 доносится тихий голос: «Вы ведь уже всё поняли». Ты слышишь, как внутри медленно поворачивают ключ, хотя дверь заперта снаружи.' }
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
+        ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
+        : due.event;
+  const nextState: GameState = {
+    ...state, nightMinute: due.minute, activeEvent: event.id, eventSeen: true,
+    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : state.flags,
+    journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
+  };
+  return { state: nextState, event };
+}
+
+export function resolveNightEvent(state: GameState): GameState {
+  if (!state.activeEvent) return state;
+  return { ...state, activeEvent: null, resolvedEvents: state.resolvedEvents.includes(state.activeEvent) ? state.resolvedEvents : [...state.resolvedEvents, state.activeEvent] };
+}
+
+export function resolvePhoneWhisper(state: GameState, decision: 'answer' | 'ignore' | 'follow-note'): GameState {
+  if (state.activeEvent !== 'phone-whisper') return state;
+  if (decision === 'follow-note' && !state.inventory.some(item => item.id === 'warning-card')) return state;
+  const messages = {
+    answer: 'Вы подняли трубку. Женский голос предупредил не открывать дверь, если на парковке появится женщина.',
+    ignore: 'Телефон продолжал звонить. Вы не ответили. Через несколько секунд звонок прекратился.',
+    'follow-note': 'Вы вспомнили предупреждение на карточке и не прикоснулись к трубке. Звонок оборвался сам собой.'
+  };
+  const flag = decision === 'answer' ? 'answered-phone' : decision === 'ignore' ? 'ignored-phone' : 'followed-warning';
+  const next = { ...state, flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag] };
+  return resolveNightEvent(appendJournal(next, messages[decision], 'warning'));
+}
+
+export function triggerParkingEvent(state: GameState): GameState {
+  if (!state.night || state.eventSeen) return state;
+  return advanceNightTime({ ...state, nightMinute: 25 * 60 + 20 }, 20).state;
+}
+ + dailyCost + ' (базовые расходы 
+
+export type NightEvent = {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  kind: Entry['kind'];
+};
+
+const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
+  { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+  { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
+  { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') }
+];
+
+export function formatNightTime(minute: number): string {
+  const normalized = ((minute % 1440) + 1440) % 1440;
+  return String(Math.floor(normalized / 60)).padStart(2, '0') + ':' + String(normalized % 60).padStart(2, '0');
+}
+
+export function advanceNightTime(state: GameState, minutes = 20): { state: GameState; event: NightEvent | null } {
+  if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
+  const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
+  const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
+  if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
+  const event = due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
+    ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-exposed-admitted')
+        ? { ...due.event, title: 'Ответ из номера 07', description: 'Из номера 07 доносится тихий голос: «Вы ведь уже всё поняли». Ты слышишь, как внутри медленно поворачивают ключ, хотя дверь заперта снаружи.' }
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
+        ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
+        : due.event;
+  const nextState: GameState = {
+    ...state, nightMinute: due.minute, activeEvent: event.id, eventSeen: true,
+    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : state.flags,
+    journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
+  };
+  return { state: nextState, event };
+}
+
+export function resolveNightEvent(state: GameState): GameState {
+  if (!state.activeEvent) return state;
+  return { ...state, activeEvent: null, resolvedEvents: state.resolvedEvents.includes(state.activeEvent) ? state.resolvedEvents : [...state.resolvedEvents, state.activeEvent] };
+}
+
+export function resolvePhoneWhisper(state: GameState, decision: 'answer' | 'ignore' | 'follow-note'): GameState {
+  if (state.activeEvent !== 'phone-whisper') return state;
+  if (decision === 'follow-note' && !state.inventory.some(item => item.id === 'warning-card')) return state;
+  const messages = {
+    answer: 'Вы подняли трубку. Женский голос предупредил не открывать дверь, если на парковке появится женщина.',
+    ignore: 'Телефон продолжал звонить. Вы не ответили. Через несколько секунд звонок прекратился.',
+    'follow-note': 'Вы вспомнили предупреждение на карточке и не прикоснулись к трубке. Звонок оборвался сам собой.'
+  };
+  const flag = decision === 'answer' ? 'answered-phone' : decision === 'ignore' ? 'ignored-phone' : 'followed-warning';
+  const next = { ...state, flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag] };
+  return resolveNightEvent(appendJournal(next, messages[decision], 'warning'));
+}
+
+export function triggerParkingEvent(state: GameState): GameState {
+  if (!state.night || state.eventSeen) return state;
+  return advanceNightTime({ ...state, nightMinute: 25 * 60 + 20 }, 20).state;
+}
+ + DAILY_BASE_COST + ' + 
+
+export type NightEvent = {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  kind: Entry['kind'];
+};
+
+const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
+  { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+  { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
+  { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') }
+];
+
+export function formatNightTime(minute: number): string {
+  const normalized = ((minute % 1440) + 1440) % 1440;
+  return String(Math.floor(normalized / 60)).padStart(2, '0') + ':' + String(normalized % 60).padStart(2, '0');
+}
+
+export function advanceNightTime(state: GameState, minutes = 20): { state: GameState; event: NightEvent | null } {
+  if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
+  const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
+  const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
+  if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
+  const event = due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
+    ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-exposed-admitted')
+        ? { ...due.event, title: 'Ответ из номера 07', description: 'Из номера 07 доносится тихий голос: «Вы ведь уже всё поняли». Ты слышишь, как внутри медленно поворачивают ключ, хотя дверь заперта снаружи.' }
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
+        ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
+        : due.event;
+  const nextState: GameState = {
+    ...state, nightMinute: due.minute, activeEvent: event.id, eventSeen: true,
+    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : state.flags,
+    journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
+  };
+  return { state: nextState, event };
+}
+
+export function resolveNightEvent(state: GameState): GameState {
+  if (!state.activeEvent) return state;
+  return { ...state, activeEvent: null, resolvedEvents: state.resolvedEvents.includes(state.activeEvent) ? state.resolvedEvents : [...state.resolvedEvents, state.activeEvent] };
+}
+
+export function resolvePhoneWhisper(state: GameState, decision: 'answer' | 'ignore' | 'follow-note'): GameState {
+  if (state.activeEvent !== 'phone-whisper') return state;
+  if (decision === 'follow-note' && !state.inventory.some(item => item.id === 'warning-card')) return state;
+  const messages = {
+    answer: 'Вы подняли трубку. Женский голос предупредил не открывать дверь, если на парковке появится женщина.',
+    ignore: 'Телефон продолжал звонить. Вы не ответили. Через несколько секунд звонок прекратился.',
+    'follow-note': 'Вы вспомнили предупреждение на карточке и не прикоснулись к трубке. Звонок оборвался сам собой.'
+  };
+  const flag = decision === 'answer' ? 'answered-phone' : decision === 'ignore' ? 'ignored-phone' : 'followed-warning';
+  const next = { ...state, flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag] };
+  return resolveNightEvent(appendJournal(next, messages[decision], 'warning'));
+}
+
+export function triggerParkingEvent(state: GameState): GameState {
+  if (!state.night || state.eventSeen) return state;
+  return advanceNightTime({ ...state, nightMinute: 25 * 60 + 20 }, 20).state;
+}
+ + (occupied * OCCUPIED_ROOM_COST) + ' за занятые номера). Остаток: 
+
+export type NightEvent = {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  kind: Entry['kind'];
+};
+
+const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
+  { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+  { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
+  { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') }
+];
+
+export function formatNightTime(minute: number): string {
+  const normalized = ((minute % 1440) + 1440) % 1440;
+  return String(Math.floor(normalized / 60)).padStart(2, '0') + ':' + String(normalized % 60).padStart(2, '0');
+}
+
+export function advanceNightTime(state: GameState, minutes = 20): { state: GameState; event: NightEvent | null } {
+  if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
+  const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
+  const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
+  if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
+  const event = due.event.id === 'parking-figure' && state.flags.includes('followed-warning')
+    ? { ...due.event, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' }
+    : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-refused')
+      ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-exposed-admitted')
+        ? { ...due.event, title: 'Ответ из номера 07', description: 'Из номера 07 доносится тихий голос: «Вы ведь уже всё поняли». Ты слышишь, как внутри медленно поворачивают ключ, хотя дверь заперта снаружи.' }
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
+        ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
+        : due.event;
+  const nextState: GameState = {
+    ...state, nightMinute: due.minute, activeEvent: event.id, eventSeen: true,
+    flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure') ? [...state.flags, 'parking-figure'] : state.flags,
+    journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
+  };
+  return { state: nextState, event };
+}
+
+export function resolveNightEvent(state: GameState): GameState {
+  if (!state.activeEvent) return state;
+  return { ...state, activeEvent: null, resolvedEvents: state.resolvedEvents.includes(state.activeEvent) ? state.resolvedEvents : [...state.resolvedEvents, state.activeEvent] };
+}
+
+export function resolvePhoneWhisper(state: GameState, decision: 'answer' | 'ignore' | 'follow-note'): GameState {
+  if (state.activeEvent !== 'phone-whisper') return state;
+  if (decision === 'follow-note' && !state.inventory.some(item => item.id === 'warning-card')) return state;
+  const messages = {
+    answer: 'Вы подняли трубку. Женский голос предупредил не открывать дверь, если на парковке появится женщина.',
+    ignore: 'Телефон продолжал звонить. Вы не ответили. Через несколько секунд звонок прекратился.',
+    'follow-note': 'Вы вспомнили предупреждение на карточке и не прикоснулись к трубке. Звонок оборвался сам собой.'
+  };
+  const flag = decision === 'answer' ? 'answered-phone' : decision === 'ignore' ? 'ignored-phone' : 'followed-warning';
+  const next = { ...state, flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag] };
+  return resolveNightEvent(appendJournal(next, messages[decision], 'warning'));
+}
+
+export function triggerParkingEvent(state: GameState): GameState {
+  if (!state.night || state.eventSeen) return state;
+  return advanceNightTime({ ...state, nightMinute: 25 * 60 + 20 }, 20).state;
+}
+ + money + '.',
+    kind: money < 0 ? 'warning' : 'normal'
+  };
   return {
-    ...state, rooms, day, night: false, guestIndex: 0, nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
-    guest: guestForShift(day, 0), inspected: false, docs: false, eventSeen: false
+    ...state, rooms, day, money, night: false, guestIndex: 0, nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
+    guest: guestForShift(day, 0), inspected: false, docs: false, eventSeen: false,
+    journal: [balanceEntry, ...state.journal].slice(0, 40)
   };
 }
 
