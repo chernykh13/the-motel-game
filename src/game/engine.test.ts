@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getMaintenanceSurcharge, repairMaintenance, MAINTENANCE_REPAIR_COST, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
@@ -945,4 +945,38 @@ describe('THE MOTEL game loop', () => {
     const night = { ...advanceShift(createInitialState()), flags: ['parking-figure', 'camera-viewed-hall'] };
     expect(recordCameraFigure(night).evidence).toHaveLength(0);
   });
+
+  it('migrates old saves with fully maintained motel systems', () => {
+    const old = { ...createInitialState() } as Record<string, unknown>;
+    delete old.maintenance;
+    expect(loadGame(JSON.stringify(old)).maintenance).toEqual({ heating: 100, plumbing: 100, electrical: 100 });
+  });
+
+  it('repairs a motel system for money and restores up to 45 condition points', () => {
+    const initial = { ...createInitialState(), money: 100, maintenance: { heating: 40, plumbing: 72, electrical: 100 } };
+    const result = repairMaintenance(initial, 'heating');
+    expect(result.error).toBeUndefined();
+    expect(result.state.money).toBe(100 - MAINTENANCE_REPAIR_COST.heating);
+    expect(result.state.maintenance.heating).toBe(85);
+    expect(result.state.journal[0].text).toContain('отопление');
+  });
+
+  it('blocks repairs when funds are insufficient and does not charge for a healthy system', () => {
+    const lowFunds = { ...createInitialState(), money: 10, maintenance: { heating: 30, plumbing: 100, electrical: 100 } };
+    expect(repairMaintenance(lowFunds, 'heating').state).toEqual(lowFunds);
+    expect(repairMaintenance(lowFunds, 'heating').error).toContain('Не хватает денег');
+    expect(repairMaintenance(createInitialState(), 'plumbing').error).toContain('хорошем состоянии');
+  });
+
+  it('adds daily surcharges for neglected systems and wears them down after each night', () => {
+    const initial = { ...createInitialState(), maintenance: { heating: 49, plumbing: 49, electrical: 49 } };
+    expect(getMaintenanceSurcharge(initial.maintenance)).toBe(21);
+    expect(getDailyOperatingCost(initial)).toBe(39);
+    const night = { ...advanceShift(initial), nightMinute: 29 * 60 + 59 };
+    const morning = advanceShift(night);
+    expect(morning.maintenance).toEqual({ heating: 41, plumbing: 43, electrical: 44 });
+    expect(morning.money).toBe(initial.money - 39);
+    expect(morning.journal[0].text).toContain('износ систем $21');
+  });
+
 });
