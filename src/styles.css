@@ -1140,6 +1140,10 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
 .room08-heading>span{font:7px 'DM Mono';letter-spacing:.7px;color:#b18a72;text-align:right}
 .room08-interior{position:relative;width:100%;max-width:470px;aspect-ratio:390/844;margin:0 auto;overflow:hidden;background:#0b0f0d;border:1px solid #6f6045;box-shadow:0 16px 42px #0008}
 .room08-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.room08-interior::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 61% 36%,#d7b87a16,transparent 42%),linear-gradient(90deg,transparent 45%,#080b0a1c 58%,transparent 70%);animation:room08-breath 8s ease-in-out infinite}
+.room08-interior::after{content:"";position:absolute;z-index:3;left:53%;top:13%;width:14%;height:20%;pointer-events:none;background:linear-gradient(180deg,transparent,#050807aa 48%,transparent);opacity:0;animation:room08-reflection 11s steps(1,end) infinite}
+@keyframes room08-breath{0%,100%{opacity:.55;filter:brightness(.92)}48%{opacity:1;filter:brightness(1.08)}52%{opacity:.7;filter:brightness(.96)}}
+@keyframes room08-reflection{0%,72%,76%,100%{opacity:0;transform:translateX(0)}73%{opacity:.72;transform:translateX(2px)}74%{opacity:.15;transform:translateX(-1px)}75%{opacity:.62;transform:translateX(0)}}
 .room08-hotspot{position:absolute;z-index:4;border:1px solid #d5bd8b00;background:#d6c39a00;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}
 .room08-hotspot span{position:absolute;right:5px;top:5px;width:22px;height:22px;display:grid;place-items:center;border:1px solid #d6c39a88;border-radius:50%;background:#11140fd9;color:#e4d1a7;font:11px 'DM Mono';opacity:.78}
 .room08-hotspot:active,.room08-hotspot.selected{background:#d8bf8620;border-color:#d6c39a99;box-shadow:inset 0 0 25px #d6c39a18}
@@ -1183,3 +1187,5 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
 .forecast-stock span{display:flex;justify-content:space-between;gap:5px;padding:6px;background:#ffffff08;color:#a79c86;font:7px 'DM Mono'}
 .forecast-stock b{color:#d6c6a5}
 @media(max-width:520px){.shift-forecast{padding:10px}.forecast-balance strong{font-size:25px}.forecast-stock span{font-size:6px}}
+
+@media(prefers-reduced-motion:reduce){.room08-interior::before,.room08-interior::after{animation:none!important;filter:none!important;opacity:.5}}
