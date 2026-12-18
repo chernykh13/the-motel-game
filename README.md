@@ -143,3 +143,10 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The laundry room is an interactive in-world scene. Select the washer and run a 30-minute cycle for $3 to turn one dirty load into one clean linen set.
 - Cleaning a dirty guest room requires one clean linen set and the existing $6 housekeeping fee. Older saves receive a small initial clean-linen stock so the new system does not block existing playthroughs.
 - Laundry quantities and wash costs persist in the save; washing and housekeeping are recorded in the journal.
+
+
+## Former owner's room
+- The owner's room is now an explorable scene available from the motel floor plan.
+- Three clickable objects reveal persistent evidence: the former owner's ledger, a family photograph, and a sealed letter in a locked desk drawer.
+- The drawer unlocks only after examining both the ledger and the photograph. The letter introduces a restrained first clue about room 08 without revealing the larger mystery.
+- Evidence is stored in the existing case file and journal, so progress survives reloads and manual saves.
