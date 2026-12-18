@@ -267,6 +267,22 @@ export function discoverEvidence(state: GameState, evidence: Evidence): GameStat
   return { ...state, evidence: [evidence, ...state.evidence] };
 }
 
+export function inspectRoom08(state: GameState): { state: GameState; error?: string; discovered: boolean } {
+  if (!state.evidence.some(item => item.id === 'owner-letter-sealed')) {
+    return { state, error: 'Ты вспоминаешь предупреждение прежнего владельца. Пока лучше не трогать эту дверь.', discovered: false };
+  }
+  const evidenceId = 'room-08-door-anomaly';
+  if (state.evidence.some(item => item.id === evidenceId)) return { state, discovered: false };
+  const clue: Evidence = {
+    id: evidenceId,
+    title: 'Ответ из-за двери 08',
+    detail: 'Ты приложил ладонь к холодной ручке. Изнутри донёсся тихий щелчок — словно кто-то повернул замок с другой стороны. Но в книге учёта номер 08 отмечен как закрытый, а ключа от него нет.',
+    location: 'Гостевой коридор · номер 08'
+  };
+  const next = discoverEvidence(state, clue);
+  return { state: appendJournal(next, 'У двери номера 08 кто-то ответил на прикосновение. Ты не стал проверять замок.', 'warning'), discovered: true };
+}
+
 export function takeInventoryItem(state: GameState, item: Omit<InventoryItem, 'usedAt'>): GameState {
   if (state.inventory.some(existing => existing.id === item.id)) return state;
   return { ...state, inventory: [{ ...item, usedAt: null }, ...state.inventory] };
