@@ -967,3 +967,53 @@ button{ -webkit-tap-highlight-color:transparent; touch-action:manipulation }
   .parking-scene-wrap .parking-rain,.corridor-room .corridor-sconce,
   .camera-room .cctv-scanlines{animation:none!important}
 }
+
+
+/* 0.6 — diegetic transitions, floating HUD and tactile controls. */
+.topbar.game-hud{
+  position:fixed;z-index:32;top:0;left:0;right:0;height:calc(58px + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-left)) 0;
+  border:0;background:linear-gradient(180deg,#0b0c0bf0 0%,#11120fc9 68%,transparent 100%);
+  pointer-events:none;backdrop-filter:none;
+}
+.topbar.game-hud .brand,.topbar.game-hud .topbar-tools{pointer-events:auto}
+.topbar.game-hud .mark{width:28px;height:28px;border-color:#88734f;background:#1a1a15;color:#d6bd8b}
+.topbar.game-hud .brand b{font-size:10px;letter-spacing:2px}
+.topbar.game-hud .brand small{font-size:7px;letter-spacing:1px;color:#8e826b}
+.topbar.game-hud .status{display:flex;align-items:center;gap:7px}
+.topbar.game-hud .status span{padding:6px 8px;border:1px solid #6f5b3e88;border-radius:3px;background:#11120fbd;color:#e0d1b3;font:9px 'DM Mono';backdrop-filter:blur(8px)}
+.topbar.game-hud .status svg{width:12px;height:12px}
+.topbar.game-hud .top-save,.topbar.game-hud .sound-toggle{min-width:32px;min-height:32px;border:1px solid #6f5b3e88;border-radius:3px;background:#11120fbd;color:#d2c19f;backdrop-filter:blur(8px)}
+.topbar.game-hud .sound-toggle span{display:none}
+.content>.lobby-scene{padding-top:0}
+.content>.lobby-scene,.content>.corridor-room,.content>.guest-room,.content>.parking-scene-wrap,
+.content>.camera-room,.content>.owner-room,.content>.laundry-room,.content>.phone-room,
+.content>.journal-screen,.content>.plan{padding-top:0}
+.shell.scene-entering::after{
+  content:'';position:fixed;z-index:70;inset:0;pointer-events:none;background:#070807;
+  animation:motel-scene-reveal 520ms cubic-bezier(.2,.72,.24,1) forwards;
+}
+@keyframes motel-scene-reveal{
+  0%{opacity:.94;clip-path:inset(0 0 0 0)}
+  38%{opacity:.72}
+  100%{opacity:0;clip-path:inset(0 0 100% 0)}
+}
+button,.corridor-door,.scene-portal,.hotspot,[data-hotspot]{
+  transition:transform 150ms ease,filter 180ms ease,background-color 180ms ease,border-color 180ms ease;
+}
+button:active,.corridor-door:active,.scene-portal:active,.hotspot:active,[data-hotspot]:active{
+  transform:scale(.975);filter:brightness(1.18)
+}
+button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
+  outline:2px solid #c5a36d;outline-offset:3px
+}
+.scene-portals .scene-portal{box-shadow:0 4px 16px #0007,inset 0 1px #ffffff12}
+.corridor-room .corridor-door{filter:drop-shadow(0 3px 4px #0009)}
+.guest-room .room-hotspot,.parking-scene-wrap .parking-hotspot,.owner-room .owner-hotspot,.laundry-room .laundry-hotspot{
+  cursor:pointer;touch-action:manipulation
+}
+.toast{backdrop-filter:blur(12px);box-shadow:0 8px 26px #0008}
+@media(prefers-reduced-motion:reduce){
+  .shell.scene-entering::after{animation-duration:1ms}
+  button,.corridor-door,.scene-portal,.hotspot,[data-hotspot]{transition:none}
+}
