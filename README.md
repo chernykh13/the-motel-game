@@ -178,3 +178,9 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The guest conversation portrait now carries a small in-world reaction cue: waiting, tense, watching the player's hands, or refusing to break eye contact.
 - Reactions are derived from existing persistent game state; no extra save fields or migration are required.
 - Motion respects `prefers-reduced-motion`.
+
+
+## Guest inspection and physical clues · 0.9
+- A close inspection now records one distinct physical anomaly for each named guest: Evelyn's missing wet footprints, Bell's delayed reflection, or Miller's stopped watch at 02:17.
+- Each observation is added to the case file and journal, appears in the guest conversation, and is recorded only once per guest per day.
+- Clues use the existing evidence and save systems; no new save fields or migration are required.
