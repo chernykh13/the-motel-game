@@ -128,3 +128,9 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Current room occupants are tracked explicitly in `roomResidents` instead of inferring identity from historical service requests.
 - Accepting a guest assigns their identity to the room; dawn checkout clears the assignments while marking occupied rooms dirty.
 - Older saves migrate occupant identities from their latest service record, filling any missing room assignment without overwriting valid explicit assignments.
+
+
+## Dynamic guest room allocation
+- Guests keep their preferred room when it is prepared and free; otherwise the next prepared free room is assigned.
+- If no prepared rooms are available, check-in is blocked with a clear message instead of overwriting an occupied or dirty room.
+- Cleaning a room refreshes the waiting guest's assignment immediately, so the player can continue the check-in without reopening the conversation.
