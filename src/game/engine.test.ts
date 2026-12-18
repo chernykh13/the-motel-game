@@ -24,10 +24,11 @@ describe('THE MOTEL game loop', () => {
   });
 
   it('keeps suspicious guest decisions consequential', () => {
-    let state = createInitialState();
-    state = resolveGuest(state, 'refuse').state;
-    state = resolveGuest(verifyGuestDocuments(state), 'accept').state;
+    const initial = createInitialState();
+    const suspiciousGuest = { ...initial, guest: { ...initial.guest!, id: 'bell', name: 'Мистер Белл', suspicious: true } };
+    const state = resolveGuest(suspiciousGuest, 'refuse').state;
     expect(state.flags).toContain('refused-stranger');
+    expect(state.flags).toContain('guest-bell-refused');
     expect(state.money).toBe(126);
   });
 
