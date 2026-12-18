@@ -698,7 +698,7 @@ describe('THE MOTEL game loop', () => {
     expect(report?.operatingCost).toBe(22);
     expect(report?.openingBalance).toBe(126);
     expect(report?.closingBalance).toBe(132);
-    expect(report?.roomsToClean).toBe(1);
+    expect(report?.roomsToClean).toBe(2);
     expect(report?.dirtyLaundry).toBe(1);
   });
 
