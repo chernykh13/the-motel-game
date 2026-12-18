@@ -297,3 +297,11 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Every accepted guest records room income once at check-in; the dawn operating settlement records expenses against that same in-game day without charging guest income again.
 - Housekeeping, laundry, guest service, guest requests, maintenance repairs and nightly operating costs are tracked as separate entries.
 - Older saves migrate to an empty ledger and keep their existing balance unchanged. The ledger is capped at 120 entries to keep saves compact.
+
+
+## Maintenance repair choices · 2.4
+- The maintenance board now offers two repair approaches for each system.
+- Temporary patch: heating $8, plumbing $7, electrical $6; restores 15 condition points and may leave a critical failure active if the system is badly worn.
+- Full repair: heating $24, plumbing $20, electrical $18; restores 45 condition points.
+- Both choices use the same cash balance and are recorded separately in the cash book and journal. Existing calls to the repair function retain full-repair behavior.
+- Added regression scenarios for patch cost, condition gain, persistent critical status and insufficient funds.
