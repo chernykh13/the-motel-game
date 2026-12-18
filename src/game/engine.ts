@@ -93,8 +93,8 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
       resolvedEvents: Array.isArray(parsed.resolvedEvents) ? parsed.resolvedEvents : [],
       roomResidents: parsed.roomResidents && typeof parsed.roomResidents === 'object' && !Array.isArray(parsed.roomResidents)
         ? Object.fromEntries(Object.entries(parsed.roomResidents as Record<string, unknown>).filter(([roomId, guestId]) => Object.prototype.hasOwnProperty.call(fallback.rooms, roomId) && typeof guestId === 'string' && guests.some(guest => guest.id === guestId)))
-        : {}
-,      dirtyLaundry: Number.isFinite(parsed.dirtyLaundry) ? Math.max(0, Math.floor(parsed.dirtyLaundry)) : 0,
+        : {},
+      dirtyLaundry: Number.isFinite(parsed.dirtyLaundry) ? Math.max(0, Math.floor(parsed.dirtyLaundry)) : 0,
       cleanLaundry: Number.isFinite(parsed.cleanLaundry) ? Math.max(0, Math.floor(parsed.cleanLaundry)) : 2
     };
     for (const [roomId, roomState] of Object.entries(merged.rooms)) {
