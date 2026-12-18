@@ -156,3 +156,10 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The former owner's sealed letter unlocks a small in-world inspection hotspot on the room 08 door in the guest corridor.
 - Touching the handle records a restrained anomaly: a quiet lock-like click answers from the other side, despite the room being marked closed and its key missing.
 - The clue is one-time, appears in the case file and journal, and persists through existing saves. The door itself remains part of the normal room interaction system; this first clue does not reveal what is inside.
+
+
+## Immersive game feel · 0.6
+- Add a short dark reveal transition whenever the player changes location, so scenes feel like spaces in one game rather than instantly swapped web pages.
+- Use Telegram Mini App light haptic feedback on in-world buttons, doors, hotspots and portals.
+- Float the status HUD over the scene with a transparent gradient and compact diegetic status chips; remove the feel of a separate website header.
+- Add pressed/focus states to interactive scene objects and portals, while respecting reduced-motion preferences.
