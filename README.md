@@ -134,3 +134,5 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Guests keep their preferred room when it is prepared and free; otherwise the next prepared free room is assigned.
 - If no prepared rooms are available, check-in is blocked with a clear message instead of overwriting an occupied or dirty room.
 - Cleaning a room refreshes the waiting guest's assignment immediately, so the player can continue the check-in without reopening the conversation.
+
+- On load, an older saved waiting guest is reassigned if their stored room is no longer prepared, preserving the current conversation while preventing a blocked stale assignment.
