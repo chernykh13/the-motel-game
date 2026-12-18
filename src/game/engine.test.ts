@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
+  inspectRoom08, resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation
 } from './engine';
 
 describe('THE MOTEL game loop', () => {
@@ -30,6 +30,24 @@ describe('THE MOTEL game loop', () => {
     const miller = inspectGuest({ ...initial, guest: { ...initial.guest!, id: 'miller', name: 'Томас Миллер' } });
     expect(bell.evidence[0].detail).toContain('отражение его пальцев');
     expect(miller.evidence[0].detail).toContain('02:17');
+  });
+
+  it('lets the player question a guest about an observed anomaly once per day', () => {
+    const inspected = inspectGuest(createInitialState());
+    const questioned = questionGuestAboutObservation(inspected);
+    expect(questioned.error).toBeUndefined();
+    expect(questioned.response).toContain('не обязана объяснять');
+    expect(questioned.state.evidence[0].id).toBe('guest-response-evelyn-1');
+    expect(questionGuestAboutObservation(questioned.state).error).toMatch(/уже спрашивал/i);
+    expect(loadGame(JSON.stringify(questioned.state)).evidence[0].id).toBe('guest-response-evelyn-1');
+  });
+
+  it('changes a guest answer when remembered trust is high or negative', () => {
+    const inspected = inspectGuest(createInitialState());
+    const trusted = questionGuestAboutObservation({ ...inspected, guestMemory: { evelyn: { visits: 1, lastOutcome: 'accepted', lastDay: 0, trust: 2, wasInspected: false, documentsChecked: false } } });
+    const wary = questionGuestAboutObservation({ ...inspected, guestMemory: { evelyn: { visits: 1, lastOutcome: 'refused', lastDay: 0, trust: -1, wasInspected: false, documentsChecked: false } } });
+    expect(trusted.response).toContain('уже была внутри');
+    expect(wary.response).toContain('Не смотрите на пол');
   });
 
   it('requires document verification before check-in and then advances to the next guest', () => {
