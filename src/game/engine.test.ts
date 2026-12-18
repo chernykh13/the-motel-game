@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -53,6 +53,37 @@ describe('THE MOTEL game loop', () => {
 
     const refused = resolveGuestRequest(initial, 'decline');
     expect(resolveGuest(refused.state, 'accept').state.guestMemory.evelyn.trust).toBe(-1);
+  });
+
+  it('creates a room service issue after check-in and resolves it through the room object', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const issue = getRoomServiceIssue(admitted, '04');
+    expect(issue?.title).toBe('В номере холодно');
+    expect(issue?.targetObject).toBe('bed');
+    const resolved = resolveRoomServiceIssue(admitted, '04');
+    expect(resolved.error).toBeUndefined();
+    expect(resolved.state.money).toBe(admitted.money - 2);
+    expect(getRoomServiceIssue(resolved.state, '04')).toBeNull();
+    expect(resolved.state.serviceIssues[0].status).toBe('resolved');
+    expect(resolved.state.guestMemory.evelyn.trust).toBe(1);
+    expect(loadGame(JSON.stringify(resolved.state)).serviceIssues[0].status).toBe('resolved');
+  });
+
+  it('blocks room service when the motel cannot afford the repair', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const broke = { ...admitted, money: 1 };
+    const result = resolveRoomServiceIssue(broke, '04');
+    expect(result.error).toMatch(/не хватает денег/i);
+    expect(result.state).toEqual(broke);
+  });
+
+  it('marks unattended resident requests as missed at dawn and lowers trust', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const night = advanceShift(admitted);
+    const morning = advanceShift(night);
+    expect(morning.serviceIssues[0].status).toBe('missed');
+    expect(morning.guestMemory.evelyn.trust).toBe(-1);
+    expect(morning.journal.some(entry => entry.text.includes('осталась без ответа'))).toBe(true);
   });
 
   it('remembers guest visits and changes their greeting after a previous refusal', () => {
