@@ -23,6 +23,27 @@ describe('THE MOTEL game loop', () => {
     expect(guestForShift(1, 6)).toBeNull();
   });
 
+  it('treats June and Nora as high-paying suspicious guests even though their IDs are valid', () => {
+    const initial = createInitialState();
+    const june = guests.find(guest => guest.id === 'june')!;
+    const nora = guests.find(guest => guest.id === 'nora')!;
+    expect(june.suspicious).toBe(true);
+    expect(nora.suspicious).toBe(true);
+    expect(june.price).toBe(58);
+    expect(nora.price).toBe(52);
+    expect(guestDocumentAssessment(june)).toContain('подлинным');
+    expect(guestDocumentAssessment(nora)).toContain('подлинным');
+
+    const juneRefused = resolveGuest(verifyGuestDocuments({ ...initial, guest: june }), 'refuse');
+    expect(juneRefused.state.money).toBe(initial.money);
+    expect(juneRefused.state.flags).toContain('guest-june-refused');
+
+    const noraAccepted = resolveGuest(verifyGuestDocuments({ ...initial, guest: nora }), 'accept');
+    expect(noraAccepted.state.money).toBe(initial.money + 52);
+    expect(noraAccepted.state.roomResidents['06']).toBe('nora');
+    expect(noraAccepted.state.flags).toContain('guest-nora-admitted');
+  });
+
   it('makes a suspicious check-in a real financial trade-off with a recorded overnight risk', () => {
     const initial = createInitialState();
     const bell = guests.find(guest => guest.id === 'bell')!;
