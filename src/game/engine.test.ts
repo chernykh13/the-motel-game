@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -75,6 +75,28 @@ describe('THE MOTEL game loop', () => {
     expect(state.day).toBe(2);
   });
 
+
+  it('charges daily operating costs and increases them for occupied rooms', () => {
+    const empty = createInitialState();
+    expect(getDailyOperatingCost(empty)).toBe(18);
+    const occupied = { ...empty, rooms: { ...empty.rooms, '04':'occupied' as const, '07':'occupied' as const } };
+    expect(getDailyOperatingCost(occupied)).toBe(26);
+    const night = { ...advanceShift(occupied), nightMinute: 29 * 60 + 59 };
+    const morning = advanceShift(night);
+    expect(morning.money).toBe(occupied.money - 26);
+    expect(morning.rooms['04']).toBe('dirty');
+    expect(morning.journal[0].time).toBe('06:00');
+    expect(morning.journal[0].text).toContain('содержание мотеля');
+  });
+
+  it('charges for housekeeping and refuses cleaning when the motel cannot afford it', () => {
+    const dirty = { ...createInitialState(), money: 20, rooms: { ...createInitialState().rooms, '04':'dirty' as const } };
+    const cleaned = cleanRoom(dirty, '04');
+    expect(cleaned.rooms['04']).toBe('free');
+    expect(cleaned.money).toBe(20 - ROOM_CLEANING_COST);
+    const broke = { ...dirty, money: ROOM_CLEANING_COST - 1 };
+    expect(cleanRoom(broke, '04')).toEqual(broke);
+  });
 
   it('advances the night clock while routine actions are performed', () => {
     const night = advanceShift(createInitialState());
@@ -172,13 +194,12 @@ describe('THE MOTEL game loop', () => {
     expect(restored.inventory[0].usedAt).toBeNull();
   });
 
-  it('consumes an item once when it is applied to a world object', () => {
+  it('does not consume an item when it is applied to an unrelated world object', () => {
     const item = { id:'dry-cigarette', title:'Сухая сигарета', detail:'Бумага не намокла.', source:'Парковка · водосток' };
     const state = takeInventoryItem(createInitialState(), item);
-    const used = useInventoryItem(state, 'dry-cigarette', 'window', 'Окно номера 04');
-    expect(used.inventory[0].usedAt).toContain('Окно номера 04');
-    expect(used.flags).toContain('used-item-dry-cigarette-window');
-    expect(useInventoryItem(used, 'dry-cigarette', 'phone', 'Телефон')).toEqual(used);
+    const invalid = useInventoryItem(state, 'dry-cigarette', 'window', 'Окно номера 04');
+    expect(invalid).toEqual(state);
+    expect(invalid.inventory[0].usedAt).toBeNull();
   });
 
   it('only allows meaningful inventory combinations and preserves an item after an invalid target', () => {
