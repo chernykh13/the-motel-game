@@ -273,3 +273,11 @@ The schedule checks the current motel state and prior decisions. For example, re
 - In-world warning labels identify the failing system without adding a separate management screen. The existing operating-cost surcharge remains the financial consequence.
 - Effects respect reduced-motion preferences and do not intercept scene interactions.
 - Added regression coverage for the exact critical threshold and combined system warnings.
+
+
+## Electrical failures affect night surveillance · 2.1
+- When electrical condition drops below 50%, all CCTV feeds temporarily lose signal from 01:30 to 01:50.
+- The camera monitor and camera selector show the outage directly in the scene. Inspecting a blank feed does not mark it as reviewed.
+- Once power returns, the player can inspect the feed normally; this outage does not permanently remove story evidence.
+- The existing scheduled back-door camera outage remains independent of maintenance condition.
+- Added regression coverage for the critical threshold, outage window, daytime behavior and the pre-existing back-door outage.
