@@ -925,6 +925,14 @@ export function getMaintenanceWarnings(maintenance: MaintenanceState): Maintenan
   return (['heating', 'plumbing', 'electrical'] as const).filter(system => maintenance[system] < 50);
 }
 
+function applyIncidentWear(state: GameState, system: MaintenanceSystem, amount: number, source: string): GameState {
+  const before = state.maintenance[system];
+  const after = Math.max(0, before - amount);
+  const labels: Record<MaintenanceSystem, string> = { heating: 'отопление', plumbing: 'водопровод', electrical: 'электрика' };
+  const next = { ...state, maintenance: { ...state.maintenance, [system]: after } };
+  return appendJournal(next, source + ' Повреждение затронуло ' + labels[system] + ': состояние снизилось с ' + before + '% до ' + after + '%. Если не починить систему, содержание мотеля обойдётся дороже.', 'warning');
+}
+
 export function isCameraSignalLost(state: GameState, cameraId: string): boolean {
   if (!state.night) return false;
   const minute = state.nightMinute;
@@ -1251,7 +1259,9 @@ export function formatNightTime(minute: number): string {
 export function advanceNightTime(state: GameState, minutes = 20): { state: GameState; event: NightEvent | null } {
   if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
   const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
-  const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
+  const due = nightSchedule
+    .filter(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)))
+    .sort((left, right) => left.minute - right.minute)[0];
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
   const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
   const corridorRoom = due.event.id === 'resident-corridor' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
@@ -1314,8 +1324,8 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
   if (eventId === 'june-suitcase' && decision === 'open' && state.flags.includes('guest-request-june-keep-luggage-closed-fulfilled')) flags.push('june-promise-broken');
   if (eventId === 'frank-engine' && decision === 'ignore' && state.flags.includes('guest-request-frank-wake-early-fulfilled')) flags.push('frank-promise-broken');
   if (eventId === 'nora-knock' && decision === 'check' && state.flags.includes('guest-request-nora-room-six-fulfilled')) flags.push('nora-promise-broken');
-  const nextMemory = memory ? { ...memory, trust: memory.trust + trustDelta } : memory;
-  return {
+  const nextMemory = memory ? { ...memory, trust: Math.max(-3, Math.min(3, memory.trust + trustDelta)) } : memory;
+  const next: GameState = {
     ...state,
     activeEvent: null,
     resolvedEvents: state.resolvedEvents.includes(eventId) ? state.resolvedEvents : [...state.resolvedEvents, eventId],
@@ -1324,6 +1334,10 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
     evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
     journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: decision === 'keep' || decision === 'wake' || decision === 'leave' ? 'good' as const : 'warning' as const }, ...state.journal].slice(0, 40)
   };
+  if (eventId === 'june-suitcase' && decision === 'open') return applyIncidentWear(next, 'plumbing', 12, 'Вода из чемодана Джун проступила под плинтусом номера.');
+  if (eventId === 'frank-engine' && decision === 'ignore') return applyIncidentWear(next, 'electrical', 10, 'После ночного запуска двигателя парковочное освещение начало мигать.');
+  if (eventId === 'nora-knock' && decision === 'check') return applyIncidentWear(next, 'heating', 8, 'После проверки двери в коридоре резко похолодало; отопление работает с перебоями.');
+  return next;
 }
 
 export function resolveRoom08NightEvent(state: GameState, decision: 'record' | 'switch' | 'listen' | 'leave' | 'answer' | 'hangup' | 'inspect-owner-room' | 'stay-owner-room' | 'check-line' | 'leave-line'): GameState {
@@ -1427,7 +1441,10 @@ export function resolveRoom08NightEvent(state: GameState, decision: 'record' | '
       evidence: investigated && !state.evidence.some(item => item.id === clue.id) ? [clue, ...state.evidence] : state.evidence,
       journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: investigated ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
     };
-    return resolveNightEvent(next);
+    const resolved = resolveNightEvent(next);
+    if (decision === 'inspect-owner-room') return applyIncidentWear(resolved, 'electrical', 8, 'После осмотра комнаты прежнего владельца свет в старом крыле стал нестабильным.');
+    if (decision === 'check-line') return applyIncidentWear(resolved, 'plumbing', 6, 'Под телефонным кабелем проступила вода, хотя труба в этой стене давно отключена.');
+    return resolved;
   }
   return state;
 }
