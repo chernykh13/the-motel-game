@@ -290,3 +290,10 @@ The schedule checks the current motel state and prior decisions. For example, re
 - They are temporary service fixes only; they do not restore the underlying maintenance condition or remove its operating-cost surcharge.
 - Ordinary paying guests are affected too. Leaving a task unresolved at checkout lowers that resident's trust through the existing missed-service system.
 - Added regression scenarios for task creation, in-scene task order, repair costs, persistent system condition and ordinary guest coverage.
+
+
+## Motel cash book · 2.3
+- The journal now includes an in-world cash book with the latest seven active ledger days.
+- Every accepted guest records room income once at check-in; the dawn operating settlement records expenses against that same in-game day without charging guest income again.
+- Housekeeping, laundry, guest service, guest requests, maintenance repairs and nightly operating costs are tracked as separate entries.
+- Older saves migrate to an empty ledger and keep their existing balance unchanged. The ledger is capped at 120 entries to keep saves compact.
