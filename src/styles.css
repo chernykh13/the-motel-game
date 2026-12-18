@@ -591,3 +591,16 @@
   68%{transform:translateY(-.5px) translateX(.2px) rotate(0)}
 }
 @media(prefers-reduced-motion:reduce){.guest-dialog-portrait img.wary{animation:none!important}}
+
+
+/* Manual save slots stay separate from the continuous autosave. */
+.save-manager>p{font-size:11px;color:#a99f8d;line-height:1.55;margin:8px 0 16px}
+.save-slots{display:grid;gap:9px}
+.save-slot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;background:#29261f;border:1px solid #554832}
+.save-slot-info{min-width:0;display:grid;gap:5px}
+.save-slot-info b{font:10px 'DM Mono';letter-spacing:1px;color:#d0b27d}
+.save-slot-info small{font:9px 'DM Mono';color:#9e9482}
+.save-slot-actions{display:flex;gap:6px;flex-shrink:0}
+.save-slot-actions button{border:1px solid #756044;background:#332d22;color:#d7c49f;padding:9px 10px;font-size:10px}
+.save-slot-actions button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:390px){.save-slot{align-items:flex-start;flex-direction:column}.save-slot-actions{width:100%}.save-slot-actions button{flex:1}}
