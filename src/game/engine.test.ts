@@ -115,6 +115,17 @@ describe('THE MOTEL game loop', () => {
     expect(later.event?.description).toMatch(/спиной к мотелю/i);
   });
 
+  it('makes Bell deny the lie after the player exposes his document', () => {
+    const initial = createInitialState();
+    const bell = { ...initial, guestIndex: 1, guest: { ...initial.guest!, id: 'bell', name: 'Мистер Белл', room: '07', suspicious: true, price: 0 } };
+    const exposed = confrontGuestLie(verifyGuestDocuments(bell));
+    expect(guestGreeting(exposed, bell.guest!)).toMatch(/не говорил, что это удостоверение/i);
+    const admitted = resolveGuest(exposed, 'accept').state;
+    expect(admitted.flags).toContain('guest-bell-exposed-admitted');
+    const knock = advanceNightTime({ ...advanceShift(admitted), nightMinute: 27 * 60 }, 15);
+    expect(knock.event?.title).toBe('Ответ из номера 07');
+  });
+
   it('lets the Bell check-in decision alter the later night incident', () => {
     const initial = createInitialState();
     const bell = { ...initial, guestIndex: 1, guest: { ...initial.guest!, id: 'bell', name: 'Мистер Белл', room: '07', suspicious: true, price: 0 } };

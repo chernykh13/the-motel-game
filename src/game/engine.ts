@@ -218,6 +218,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
 }
 
 export function guestGreeting(state: GameState, guest: Guest): string {
+  if (guest.id === 'bell' && state.flags.includes('guest-bell-exposed')) return 'Я не говорил, что это удостоверение. Вы сами решили, что я хотел вас обмануть.';
   const memory = state.guestMemory[guest.id];
   if (!memory) return guest.line;
   if (memory.lastOutcome === 'refused') {
@@ -275,6 +276,8 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
       ? { ...due.event, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' }
     : due.event.id === 'parking-figure' && state.flags.includes('guest-bell-refused')
       ? { ...due.event, description: 'У въезда стоит человек. Он не смотрит на камеры — только на дверь мотеля. После отказа мистеру Беллу ты не уверен, что это тот же самый посетитель.' }
+      : due.event.id === 'room-knock' && state.flags.includes('guest-bell-exposed-admitted')
+        ? { ...due.event, title: 'Ответ из номера 07', description: 'Из номера 07 доносится тихий голос: «Вы ведь уже всё поняли». Ты слышишь, как внутри медленно поворачивают ключ, хотя дверь заперта снаружи.' }
       : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
         ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
         : due.event;
