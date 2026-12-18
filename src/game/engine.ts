@@ -1144,6 +1144,7 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 23 * 60 + 50, event: { id: 'confession-echo', title: 'Отголосок признания', description: 'После разговора с постояльцем мотель будто повторяет его слова. Что-то изменилось за стенами.', time: '23:50', kind: 'warning' }, requires: state => pendingConfessionEcho(state) !== null },
 
   { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
+  { minute: 25 * 60 + 55, event: { id: 'room-08-aftercall', title: 'Последствия звонка', description: 'После вчерашнего звонка в мотеле что-то изменилось.', time: '01:55', kind: 'warning' }, requires: state => state.day > 1 && (state.flags.includes('room-08-call-answered') || state.flags.includes('room-08-call-ignored')) && !state.flags.includes('room-08-aftercall-resolved') },
   { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.resolvedEvents.includes('resident-movement') && Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
   { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
   { minute: 26 * 60 + 20, event: { id: 'june-suitcase', title: 'Шорох в чемодане', description: 'Из номера Джун доносится сухой скребущий звук. Затем кто-то трижды стучит изнутри чемодана.', time: '02:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('june') },
@@ -1181,6 +1182,11 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
           ? 'Из номера ' + movementRoom + ' доносятся три быстрых удара. Когда ты подходишь ближе, за дверью мгновенно становится тихо.'
           : 'Из номера ' + movementRoom + ' доносится медленный скрип пола. Шаги подходят к двери и останавливаются прямо за ней.'
     };
+  }
+  if (baseEvent.id === 'room-08-aftercall') {
+    return state.flags.includes('room-08-call-answered')
+      ? { ...baseEvent, title: 'Шаги за дверью владельца', description: 'Ты просыпаешься от трёх ударов. Они доносятся из комнаты прежнего владельца. На старой фотографии, которую ты оставил на столе, теперь видна фигура у двери — хотя накануне её там не было.' }
+      : { ...baseEvent, title: 'Звонок с отключённой линии', description: 'Телефон на стойке молчит. Но из отключённого кабеля у стены доносится тихий звонок. На полу рядом с розеткой лежит свежая полоска мокрой бумаги.' };
   }
   if (baseEvent.id === 'parking-figure' && state.flags.includes('followed-warning')) {
     return { ...baseEvent, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' };
@@ -1320,7 +1326,7 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
   };
 }
 
-export function resolveRoom08NightEvent(state: GameState, decision: 'record' | 'switch' | 'listen' | 'leave' | 'answer' | 'hangup'): GameState {
+export function resolveRoom08NightEvent(state: GameState, decision: 'record' | 'switch' | 'listen' | 'leave' | 'answer' | 'hangup' | 'inspect-owner-room' | 'stay-owner-room' | 'check-line' | 'leave-line'): GameState {
   if (state.activeEvent === 'room-08-camera') {
     if (decision !== 'record' && decision !== 'switch') return state;
     const recorded = decision === 'record';
@@ -1389,6 +1395,37 @@ export function resolveRoom08NightEvent(state: GameState, decision: 'record' | '
       flags: [...state.flags.filter(value => value !== 'room-08-call-resolved'), flag, 'room-08-call-resolved'],
       evidence: answered && !state.evidence.some(item => item.id === clue.id) ? [clue, ...state.evidence] : state.evidence,
       journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+    };
+    return resolveNightEvent(next);
+  }
+  if (state.activeEvent === 'room-08-aftercall') {
+    const answered = state.flags.includes('room-08-call-answered');
+    const validDecision = answered
+      ? decision === 'inspect-owner-room' || decision === 'stay-owner-room'
+      : decision === 'check-line' || decision === 'leave-line';
+    if (!validDecision) return state;
+    const investigated = decision === 'inspect-owner-room' || decision === 'check-line';
+    const flag = answered
+      ? investigated ? 'room-08-owner-room-inspected' : 'room-08-owner-room-avoided'
+      : investigated ? 'room-08-phone-line-inspected' : 'room-08-phone-line-avoided';
+    const detail = answered
+      ? investigated
+        ? 'Ты вошёл в комнату прежнего владельца. Фотография лежала лицом вниз. На обратной стороне свежими чернилами было выведено: «Ты ответил вместо меня».'
+        : 'Ты не стал входить в комнату прежнего владельца. Удары повторились ещё раз, а затем кто-то тихо повернул ручку с другой стороны.'
+      : investigated
+        ? 'Ты проверил кабель. Он действительно обрезан, но внутри изоляции обнаружилась узкая полоска фотобумаги с частью старого номера 08.'
+        : 'Ты оставил отключённый телефон в покое. Звонок постепенно стих, но мокрая полоска бумаги исчезла, когда ты отвернулся.';
+    const clue: Evidence = {
+      id: flag,
+      title: answered ? 'След в комнате владельца' : 'След в телефонной линии',
+      detail,
+      location: answered ? 'Комната владельца · ночное расследование' : 'Ресепшен · телефонный кабель'
+    };
+    const next = {
+      ...state,
+      flags: [...state.flags, flag, 'room-08-aftercall-resolved'],
+      evidence: investigated && !state.evidence.some(item => item.id === clue.id) ? [clue, ...state.evidence] : state.evidence,
+      journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: investigated ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
     };
     return resolveNightEvent(next);
   }
