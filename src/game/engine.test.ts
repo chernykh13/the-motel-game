@@ -799,6 +799,34 @@ describe('THE MOTEL game loop', () => {
     expect(left.evidence.some(item => item.id === 'room-08-audio')).toBe(false);
   });
 
+  it('unlocks the room 08 name-call branch after all five interior clues are collected', () => {
+    const initial = createInitialState();
+    const clues = [
+      { id: 'room-08-window', title: 'Окно', detail: 'Window clue', location: 'Room 08' },
+      { id: 'room-08-mirror', title: 'Зеркало', detail: 'Mirror clue', location: 'Room 08' },
+      { id: 'room-08-lamp', title: 'Лампа', detail: 'Lamp clue', location: 'Room 08' },
+      { id: 'room-08-bed', title: 'Кровать', detail: 'Bed clue', location: 'Room 08' },
+      { id: 'room-08-door-writing', title: 'Дверь', detail: 'Door clue', location: 'Room 08' }
+    ];
+    const explored = clues.reduce((state, clue) => discoverEvidence(state, clue), initial);
+    expect(explored.flags).toContain('room-08-all-clues');
+    expect(explored.evidence.some(item => item.id === 'room-08-layout-match')).toBe(true);
+    const ready = {
+      ...explored,
+      night: true,
+      nightMinute: 27 * 60 + 40,
+      flags: [...explored.flags, 'room-08-unlocked']
+    };
+    const call = advanceNightTime(ready, 10);
+    expect(call.event?.id).toBe('room-08-call');
+    const answered = resolveRoom08NightEvent(call.state, 'answer');
+    expect(answered.flags).toContain('room-08-call-answered');
+    expect(answered.evidence.some(item => item.id === 'room-08-call-answer')).toBe(true);
+    const ignored = resolveRoom08NightEvent(call.state, 'hangup');
+    expect(ignored.flags).toContain('room-08-call-ignored');
+    expect(ignored.evidence.some(item => item.id === 'room-08-call-answer')).toBe(false);
+  });
+
   it('uses the same dynamic night-event description in the event modal and journal state', () => {
     const initial = createInitialState();
     const state = {
