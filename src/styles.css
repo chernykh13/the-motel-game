@@ -303,16 +303,46 @@
 
 
 /* Keep every explorable world scene in the same portrait-first camera frame. */
-.corridor-scene,.room-interior,.parking-art{
-  width:min(100%,430px);
+.lobby-scene,.corridor-scene,.room-interior,.parking-art{
+  width:min(100%,430px,calc(50dvh - 90px));
   height:auto;
   aspect-ratio:9/16;
+  min-height:0;
   margin-left:auto;
   margin-right:auto;
+  flex:none;
 }
-.corridor-scene{min-height:520px}
-.room-interior{min-height:520px}
-.parking-art{min-height:520px}
-@media(max-width:390px){
-  .corridor-scene,.room-interior,.parking-art{width:100%;height:auto;aspect-ratio:9/16}
+.lobby-scene{
+  border-color:#766044;
+  box-shadow:inset 0 0 72px #080807c9,0 12px 34px #0007;
+}
+.lobby-scene>svg{width:100%;height:100%;display:block}
+.hotspot-window{left:2%;top:13%;width:96%;height:52%}
+.hotspot-book{left:2%;top:76%;width:22%;height:15%}
+.hotspot-keys{right:1%;top:46%;width:17%;height:17%}
+.hotspot-guest{left:35%;top:43%;width:32%;height:30%}
+.hotspot-phone{right:3%;bottom:3%;width:24%;height:17%}
+.scene-hotspot{z-index:2;min-width:30px;min-height:34px;touch-action:manipulation}
+.scene-hotspot:after{content:'';position:absolute;inset:30%;border-radius:50%;background:#d9bd82;opacity:0;box-shadow:0 0 18px 8px #d9bd8240;transition:opacity .2s}
+.scene-hotspot:hover:after,.scene-hotspot:focus-visible:after,.scene-hotspot.selected:after{opacity:.42}
+.scene-hotspot.selected{border-color:#d6b77c99;background:#d6b77c12}
+.lobby-scene .lamp-aura{transform-origin:334px 345px}
+@media(max-width:650px){
+  .shell{width:100%;max-width:none;min-height:100dvh}
+  .topbar{height:58px;padding:0 14px}
+  .content{padding:12px 12px max(16px,env(safe-area-inset-bottom))}
+  .heading{margin-bottom:10px}
+  .heading h1{font-size:23px}
+  .status{gap:9px;font-size:10px}
+  .corridor-room,.guest-room,.parking-scene-wrap{padding:8px}
+  .corridor-room,.guest-room{max-width:100%;margin:0 auto}
+  .parking-heading{gap:8px}
+  .parking-heading h2{font-size:18px}
+  .scene-caption{max-width:430px;margin:0 auto}
+}
+@media(max-width:360px){
+  .status{gap:6px}
+  .status small{font-size:7px}
+  .brand small{font-size:7px}
+  .heading h1{font-size:21px}
 }
