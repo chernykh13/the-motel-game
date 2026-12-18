@@ -187,6 +187,22 @@ describe('THE MOTEL game loop', () => {
     expect(outside.event?.description).toMatch(/После отказа мистеру Беллу/i);
   });
 
+  it('changes the night knock when Mr Bell was allowed to avoid the guest ledger', () => {
+    const initial = createInitialState();
+    const bell = {
+      ...initial,
+      guestIndex: 1,
+      docs: true,
+      guest: { ...initial.guest!, id:'bell', name:'Мистер Белл', room:'07', suspicious:true, price:0 }
+    };
+    const request = resolveGuestRequest(bell, 'fulfill');
+    const admitted = resolveGuest(request.state, 'accept').state;
+    const night = { ...advanceShift(admitted), nightMinute: 27 * 60 };
+    const event = advanceNightTime(night, 15).event;
+    expect(event?.title).toBe('Стук без записи');
+    expect(event?.description).toMatch(/в книге нет ни имени/i);
+  });
+
   it('does not repeat the same night incident', () => {
     const night = advanceShift(createInitialState());
     const first = triggerParkingEvent(night);
