@@ -42,3 +42,12 @@ Night progression is clock-driven. From 22:00, checking the camera feeds advance
 - 03:10 — knocking is heard from an occupied room.
 
 The schedule checks the current motel state and prior decisions. For example, refusing the suspicious stranger on the first day changes whether the parking incident occurs, and the room-knocking event requires an occupied room. Event timing, resolution, and journal entries are handled by the pure game engine and covered by tests.
+
+
+### Ambient scene animation
+- Animated rain on the reception window and motel parking.
+- Subtle practical-light breathing in the corridor and reception.
+- Moving rain streaks on the Room 07 window.
+- Gentle guest idle movement and slow washing-machine drum rotation.
+- Analog CRT reflection sweep in the security monitor.
+- All ambient motion respects the operating system's reduced-motion preference.
