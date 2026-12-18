@@ -550,6 +550,30 @@ export default function App() {
     document.documentElement.classList.add('motel-game-mode');
   }, []);
 
+  // Diegetic scene transitions and light haptic feedback in Telegram.
+  useEffect(() => {
+    const shell = document.querySelector('.shell');
+    shell?.classList.remove('scene-entering');
+    void shell?.getBoundingClientRect();
+    shell?.classList.add('scene-entering');
+    const transitionEnd = window.setTimeout(() => shell?.classList.remove('scene-entering'), 520);
+    return () => window.clearTimeout(transitionEnd);
+  }, [screen]);
+
+  useEffect(() => {
+    const telegram = (window as Window & { Telegram?: { WebApp?: {
+      HapticFeedback?: { impactOccurred?: (style: 'light' | 'medium' | 'heavy') => void };
+    } } }).Telegram?.WebApp;
+    const onGameTap = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (!target.closest('button, [role="button"], .corridor-door, .hotspot, .scene-portal, [data-hotspot]')) return;
+      telegram?.HapticFeedback?.impactOccurred?.('light');
+    };
+    document.addEventListener('click', onGameTap, true);
+    return () => document.removeEventListener('click', onGameTap, true);
+  }, []);
+
   useEffect(() => { localStorage.setItem(STORAGE_KEY, serializeGame(game)); }, [game]);
   useEffect(() => { if (game.activeEvent) setModal('event'); }, [game.activeEvent]);
 
