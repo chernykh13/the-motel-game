@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
+  inspectRoom08, resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
 describe('THE MOTEL game loop', () => {
@@ -478,6 +478,26 @@ describe('THE MOTEL game loop', () => {
     expect(result.state.nightMinute).toBe(23 * 60 + 17);
     expect(result.state.activeEvent).toBe('phone-whisper');
     expect(result.event?.id).toBe('phone-whisper');
+  });
+
+  it('keeps room 08 untouched until the former owner\'s letter is found', () => {
+    const blocked = inspectRoom08(createInitialState());
+    expect(blocked.error).toMatch(/предупреждение/i);
+    expect(blocked.state.evidence).toHaveLength(0);
+  });
+
+  it('records the subtle response from room 08 once and persists it', () => {
+    const letter = { id:'owner-letter-sealed', title:'Запечатанное письмо', detail:'Не проверяй номер 08 в одиночку.', location:'Комната владельца' };
+    const prepared = discoverEvidence(createInitialState(), letter);
+    const first = inspectRoom08(prepared);
+    expect(first.error).toBeUndefined();
+    expect(first.discovered).toBe(true);
+    expect(first.state.evidence.some(item => item.id === 'room-08-door-anomaly')).toBe(true);
+    expect(first.state.journal[0].text).toMatch(/двери номера 08/i);
+    const repeated = inspectRoom08(first.state);
+    expect(repeated.discovered).toBe(false);
+    expect(repeated.state.evidence.filter(item => item.id === 'room-08-door-anomaly')).toHaveLength(1);
+    expect(loadGame(JSON.stringify(first.state)).evidence.some(item => item.id === 'room-08-door-anomaly')).toBe(true);
   });
 
   it('stores discovered clues once and keeps them in saved games', () => {
