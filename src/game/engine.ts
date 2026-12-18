@@ -458,6 +458,50 @@ export function questionGuestAboutObservation(state: GameState): { state: GameSt
   return { state: next, response };
 }
 
+export function pressGuestContradiction(state: GameState): { state: GameState; response: string; error?: string } {
+  const guest = state.guest;
+  if (!guest) return { state, response: '', error: 'У стойки сейчас никого нет.' };
+  const dayFlag = 'guest-questioned-' + guest.id + '-' + state.day;
+  const resultFlag = 'guest-confronted-' + guest.id + '-' + state.day;
+  if (!state.inspected || !state.flags.includes(dayFlag)) return { state, response: '', error: 'Сначала осмотри гостя и спроси о замеченной детали.' };
+  if (state.flags.includes(resultFlag)) return { state, response: '', error: 'Ты уже потребовал объяснений.' };
+  const memory = state.guestMemory[guest.id];
+  const trust = memory?.trust ?? 0;
+  const time = state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute);
+  const disclosures: Record<string, { title: string; detail: string; response: string }> = {
+    evelyn: { title: 'Следы Эвелин', detail: 'Эвелин призналась, что не входила через дверь. Она оказалась в холле раньше, чем ты включил свет на стойке. На мокром подоле нет ни одной капли, которая могла бы упасть на ковёр.', response: '«Я не приехала сюда. Я просто однажды оказалась внутри. Не заставляйте меня вспоминать, как это случилось».' },
+    bell: { title: 'Латунная табличка', detail: 'Белл утверждает, что прежний владелец однажды стёр своё отражение с таблички. После этого в книге регистрации начали появляться записи о людях, которых никто не видел.', response: '«Вы уже нашли его комнату. Не делайте вид, что не знаете, о чём я».' },
+    miller: { title: 'Последний вызов диспетчера', detail: 'Миллер признался: в 02:17 он услышал по рации собственный голос, который просил не останавливаться у мотеля. После этого диспетчер исчез из эфира.', response: '«Я не ехал сюда в ту ночь. Я проснулся уже на этой дороге. Часы с тех пор не идут».' },
+    june: { title: 'Чемодан у обочины', detail: 'Джун нашла чемодан возле трассы. Она утверждает, что внутри был не человек, а голос, который повторял её имя голосом её матери.', response: '«Я не знаю, что внутри. Но оно знает, как меня звали в детстве».' },
+    frank: { title: 'Дверь под белой краской', detail: 'Фрэнк признался, что закрашивал дверь в старом крыле мотеля. Царапины шли изнутри, хотя помещение за дверью давно заложено кирпичом.', response: '«Я слышал, как кто-то просил выпустить его. А потом услышал собственный голос с той стороны».' },
+    nora: { title: 'Ключ без номера', detail: 'Нора получила ключ от прежнего владельца. Он не подходит ни к одной двери, пока в мотеле не остаётся свободным шестой номер.', response: '«Он сказал, что шестой номер не пустует. Даже когда в книге никого нет».' }
+  };
+  const disclosure = disclosures[guest.id] ?? { title: 'Признание постояльца', detail: 'Гость признал, что скрыл от тебя часть своей истории.', response: '«Я не хотел, чтобы вы узнали это так рано».' };
+  const flags = [...state.flags, resultFlag];
+  if (trust < 1) {
+    const response = '«Вы уже решили, что я лгу. Тогда мне больше нечего вам сказать».';
+    return {
+      state: {
+        ...state,
+        flags,
+        guestMemory: memory ? { ...state.guestMemory, [guest.id]: { ...memory, trust: Math.max(-3, memory.trust - 1) } } : state.guestMemory,
+        journal: [{ time, text: guest.name + ' замкнулся после настойчивых вопросов. Доверие снизилось.', kind: 'warning' as const }, ...state.journal].slice(0, 40)
+      },
+      response
+    };
+  }
+  const evidence: Evidence = { id: 'guest-confession-' + guest.id + '-' + state.day, title: disclosure.title, detail: disclosure.detail, location: 'Ресепшен · признание постояльца' };
+  return {
+    state: {
+      ...state,
+      flags,
+      evidence: [evidence, ...state.evidence.filter(item => item.id !== evidence.id)],
+      journal: [{ time, text: guest.name + ' рассказал правду: ' + disclosure.detail, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+    },
+    response: disclosure.response
+  };
+}
+
 export function guestDocumentAssessment(guest: Guest): string {
   if (guest.id === 'bell') return 'Несоответствие: это не удостоверение личности. На листе нет фотографии, даты рождения и номера документа. Имя вписано от руки.';
   if (guest.id === 'evelyn') return 'Документ настоящий, но фотография выцвела. Сверить лицо можно, хотя уверенности это не добавляет.';
