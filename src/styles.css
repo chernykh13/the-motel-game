@@ -563,3 +563,12 @@
 @keyframes dialog-presence{0%,100%{transform:translateY(0) scaleY(1)}45%{transform:translateY(-1.5px) scaleY(1.006)}55%{transform:translateY(-2px) scaleY(1)}}
 @media(max-width:430px){.guest-dialog{grid-template-columns:82px minmax(0,1fr);gap:11px}.guest-dialog-portrait{height:158px}.guest-dialog-content h2{font-size:21px}.guest-dialog-content blockquote{font-size:14px}.guest-dialog-content .modal-actions{flex-wrap:wrap}.guest-dialog-content .modal-actions button{min-width:calc(50% - 5px)}.guest-dialog-content .modal-actions .primary{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.guest-dialog-portrait img{animation:none}}
+
+
+/* Document review is part of the guest conversation, not a detached menu. */
+.document-assessment{margin-top:9px;padding:11px 12px;background:linear-gradient(135deg,#30291f,#24221c);border-left:2px solid #a68a5b;border-top:1px solid #51432f;border-bottom:1px solid #51432f}
+.document-assessment>small{font:8px 'DM Mono';letter-spacing:1.2px;color:#c2a575}
+.document-assessment p{margin:6px 0 0;font-size:10px;line-height:1.55;color:#c9bda8}
+.document-assessment .warning-choice{margin-top:10px;width:100%;padding:10px 12px;border:1px solid #a66c50;background:linear-gradient(180deg,#493027,#30221e);color:#e2b79a;font-size:10px;letter-spacing:.35px;text-align:left}
+.document-assessment .warning-choice:active{background:#5b382b}
+.document-assessment .note{margin-top:9px;border-left:2px solid #a66c50;background:#241e1a;color:#c9a995}
