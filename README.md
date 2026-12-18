@@ -115,4 +115,5 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Each guest room has a clickable wall switch integrated into the scene. During the night, switching the light on or off advances the shift clock and records the interaction.
 - Light state is stored in the save flags per room, so it survives reloads and manual saves.
 - Occupants react differently depending on their remembered trust: a trusted guest may quietly welcome the darkness, while a hostile guest reacts with an abrupt impact behind the door.
+- The room's own entrance door is also an interactive hotspot. Checking its handle at night triggers a one-time response based on the occupant's trust and whether the room is lit.
 - The room art and resident silhouette respond visually to darkness; the switch remains directly selectable in the scene.
