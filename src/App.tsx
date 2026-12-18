@@ -262,13 +262,13 @@ function CorridorScene({ game, onEnter, onNavigate }: { game: GameState; onEnter
         {Object.entries(game.rooms).slice(0,4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(selected===id?' chosen':'')} onClick={()=>touchDoor(id)} aria-label={'Номер '+id+', '+state}><span>{id}</span><i/><small>{state==='occupied'?(getRoomServiceIssue(game,id)?'!':'●'):state==='dirty'?'!':'—'}</small></button>)}
       </div>
       <div className="corridor-doors far">
-        {Object.entries(game.rooms).slice(4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(selected===id?' chosen':'')} onClick={()=>setSelected(id)}><span>{id}</span><i/><small>{state==='occupied'?'●':state==='dirty'?'!':'—'}</small></button>)}
+        {Object.entries(game.rooms).slice(4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(selected===id?' chosen':'')} onClick={()=>setSelected(id)}><span>{id}</span><i/><small>{state==='occupied'?(getRoomServiceIssue(game,id)?'!':'●'):state==='dirty'?'!':'—'}</small></button>)}
       </div>
       <div className="corridor-vignette"/>
       <ScenePortals exits={[{id:'desk',label:'РЕСЕПШЕН',side:'left'},{id:'parking',label:'ПАРКОВКА',side:'right'}]} onNavigate={onNavigate}/>
     </div>
     <div className="corridor-title"><div><small>ВЫБРАННАЯ ДВЕРЬ · ПОВТОРНОЕ НАЖАТИЕ — ВОЙТИ</small><b>НОМЕР {selected}</b></div><span className={'room-state '+status}>{status==='free'?'СВОБОДЕН':status==='occupied'?'ГОСТЬ ВНУТРИ':'ТРЕБУЕТ УБОРКИ'}</span></div>
-    <p className="corridor-detail">{status==='free'?'За этой дверью тихо. Номер подготовлен для нового постояльца.':status==='occupied'?'Из-за двери доносится едва различимое движение. Гость ещё внутри.':'На полу видны мокрые следы. Номер ждёт уборки.'}</p>
+    <p className="corridor-detail">{status==='free'?'За этой дверью тихо. Номер подготовлен для нового постояльца.':status==='occupied'?(serviceIssue?'Гость просит о помощи: '+serviceIssue.title+'. Войди в номер и осмотри нужный предмет.':'Из-за двери доносится едва различимое движение. Гость ещё внутри.'):'На полу видны мокрые следы. Номер ждёт уборки.'}</p>
     <div className="corridor-legend"><span><i className="free-dot"/> Свободен</span><span><i className="busy-dot"/> Занят</span><span><i className="dirty-dot"/> Нужна уборка</span></div>
     <p className="corridor-note">Ночью коридор кажется длиннее. Иногда звук шагов приближается, хотя двери остаются закрытыми.</p>
   </section>;
