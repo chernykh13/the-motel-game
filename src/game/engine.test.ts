@@ -1000,6 +1000,37 @@ describe('THE MOTEL game loop', () => {
     expect(isCameraSignalLost(night, 'parking')).toBe(false);
   });
 
+  it('records guest payments as income without double-counting them at dawn', () => {
+    const initial = createInitialState();
+    const accepted = resolveGuest(verifyGuestDocuments(initial), 'accept').state;
+    expect(accepted.money).toBe(initial.money + 28);
+    expect(accepted.finance[0]).toMatchObject({ day: 1, category: 'income', description: 'Оплата номера 04 · Evelyn Harper', amount: 28 });
+    const afterNight = advanceShift(advanceShift(accepted));
+    expect(afterNight.finance.filter(entry => entry.category === 'income')).toHaveLength(1);
+    expect(afterNight.finance[0]).toMatchObject({ day: 1, category: 'operations', amount: -22 });
+  });
+
+  it('records cleaning, laundry and service expenses in the financial ledger', () => {
+    const accepted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const service = resolveRoomServiceIssue(accepted, '04').state;
+    expect(service.finance[0]).toMatchObject({ category: 'service', amount: 0 });
+    const dirty = { ...service, rooms: { ...service.rooms, '03': 'dirty' as const }, cleanLaundry: 1, money: 100 };
+    const cleaned = cleanRoom(dirty, '03');
+    expect(cleaned.finance[0]).toMatchObject({ category: 'housekeeping', amount: -6 });
+    const laundry = washLaundry({ ...cleaned, dirtyLaundry: 1 });
+    expect(laundry.state.finance[0]).toMatchObject({ category: 'laundry', amount: -3 });
+  });
+
+  it('migrates older saves without a finance ledger and preserves valid ledger entries', () => {
+    const old = createInitialState() as GameState & { finance?: unknown };
+    delete old.finance;
+    expect(loadGame(JSON.stringify(old)).finance).toEqual([]);
+    const saved = createInitialState();
+    const migrated = loadGame(JSON.stringify({ ...saved, finance: [{ id: 'x', day: 1, time: '18:40', category: 'income', description: 'Room payment', amount: 20 }] }));
+    expect(migrated.finance).toHaveLength(1);
+    expect(migrated.finance[0].amount).toBe(20);
+  });
+
   it('creates in-room heating and plumbing tasks when a guest checks in during system failures', () => {
     const initial = {
       ...createInitialState(),
