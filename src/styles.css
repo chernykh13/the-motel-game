@@ -616,3 +616,12 @@
 .request-actions button:disabled{opacity:.4;cursor:not-allowed}
 .request-result{font:9px 'DM Mono';letter-spacing:.8px;color:#b99a72}
 .request-result.fulfilled{color:#9eaf8b}
+
+
+/* Resident requests are shown as part of the selected in-world object. */
+.resident-service{margin-top:10px;padding:10px;background:linear-gradient(135deg,#30291f,#211f1a);border:1px solid #806746;border-left:2px solid #c09b61;display:grid;gap:6px}
+.resident-service>small{font:8px 'DM Mono';letter-spacing:1px;color:#c7a46d}
+.resident-service>b{font:600 12px Georgia,serif;color:#e3d4b8}
+.resident-service>p{margin:0;color:#b9ad99;font-size:10px;line-height:1.5}
+.resident-service .world-object-use{width:100%;margin-top:3px}
+.resident-service .world-object-use:disabled{opacity:.4;cursor:not-allowed}
