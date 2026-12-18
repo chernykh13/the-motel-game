@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 3.6
+# THE MOTEL — prototype 3.7
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -52,11 +52,11 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **115 test scenarios**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **119 test scenarios**.
 
 Latest verified production build:
-- Commit: `c446b7371bb762262eec777ffc822b86c614a9c9`
-- Vitest: 115 passed
+- Commit: `1fe28fa4f2908a14cd385bbd07db0074893eb18e`
+- Vitest: 119 passed
 - TypeScript: passed
 - Vite: passed
 - Render deployment: live
@@ -76,12 +76,12 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 The active development branch is `feat/gameplay-loop`. Pull request #1 is open against `main` and intentionally unmerged. Do not merge it without explicit approval.
 
 Next major work:
-1. Finish dependency pinning and restore reliable GitHub Actions runner execution.
-2. Balance the full evening / guest / night / morning economy loop.
-3. Expand guest behaviour and long-term consequences.
-4. Expand the night horror event system and narrative campaign.
-5. Upgrade final art, animation and authored sound.
-6. Implement cross-device saves and prepare the release build.
+1. Simulate and balance multiple-night economy strategies, including high-risk guest acceptance and repair priorities.
+2. Expand returning guest arcs and consequences across several shifts.
+3. Add more environment-specific night events that react to maintenance condition and previous decisions.
+4. Upgrade final art, character animation and authored sound.
+5. Implement account-backed cross-device saves and complete Telegram identity integration.
+6. Run structured iPhone and desktop QA before release.
 
 
 ## Morning settlement report · 2.7
@@ -159,3 +159,14 @@ Next major work:
 - Hanging up leads to a call through the disconnected phone line; the player can inspect the cable or leave it untouched.
 - Each investigation branch has its own persistent evidence, and each avoided branch is remembered without creating false evidence.
 - Both multi-night paths are covered by regression tests. Render production build for commit `c446b7371bb762262eec777ffc822b86c614a9c9` reached `live`; all 115 tests passed, TypeScript and Vite succeeded.
+
+
+## Multi-shift consequences and maintenance damage · 3.7
+- Night incidents can now leave physical damage in the motel. Opening June's suitcase damages plumbing; ignoring Frank's engine incident damages electrical systems; checking Nora's impossible knock damages heating.
+- Investigating the consequences of the Room 08 phone call can also damage electrical or plumbing systems. Avoiding the investigation does not create that damage.
+- Incident damage persists in the existing maintenance state, appears in the journal with before/after condition, and can be repaired through the existing maintenance board.
+- If damage pushes a system below 50%, the next morning's operating settlement includes its surcharge. The forecast, camera outages and scene effects then react to the same maintenance condition.
+- Guest trust changes are clamped to the intended -3 to +3 range.
+- Fixed event selection so overlapping incidents always trigger in chronological order. This prevents a later Room 08 event from jumping ahead of an earlier corridor encounter.
+- Added regression coverage for chronology, guest-specific damage, Room 08 damage branches and next-morning financial consequences. Current suite: 119 tests.
+- Render production build for commit `1fe28fa4f2908a14cd385bbd07db0074893eb18e` reached `live`; 119 tests, TypeScript and Vite passed.
