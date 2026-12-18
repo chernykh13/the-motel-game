@@ -1056,3 +1056,19 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
 @media(prefers-reduced-motion:reduce){
  .lobby-scene .lobby-guest,.lobby-scene .lobby-guest image,.resident-presence img,.resident-presence:after,.room-interior.room-dark .resident-presence,.parking-art.night .parking-figure-shadow,.corridor-scene:before,.corridor-scene:after,.cctv-picture.signal-flicker{animation:none!important}
 }
+
+
+/* 0.8 — character reactions are visible in the world, not only in dialogue text */
+.lobby-scene .lobby-guest.mood-wary{transform-origin:180px 420px;animation:guest-wary-shift 4.2s ease-in-out infinite}
+.lobby-scene .lobby-guest.mood-guarded{transform-origin:180px 420px;animation:guest-guarded-shift 3.6s ease-in-out infinite}
+@keyframes guest-wary-shift{0%,100%{transform:translateX(0) rotate(0)}38%{transform:translateX(-1.3px) rotate(-.35deg)}55%{transform:translateX(.5px) rotate(.12deg)}}
+@keyframes guest-guarded-shift{0%,100%{transform:translateX(0) rotate(0)}35%{transform:translateX(-1.8px) rotate(-.55deg)}52%{transform:translateX(1px) rotate(.25deg)}}
+.guest-dialog-portrait{position:relative;isolation:isolate}
+.guest-reaction-caption{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);white-space:nowrap;padding:5px 7px;background:#11110fd9;border:1px solid #806746;color:#c7ae83;font:7px 'DM Mono';letter-spacing:1px;box-shadow:0 3px 12px #0008}
+.guest-dialog-portrait.reaction-idle .guest-reaction-caption{opacity:.55}
+.guest-dialog-portrait.reaction-inspected .guest-reaction-caption{border-color:#9c7652;color:#d0aa81;animation:reaction-caption-pulse 2.8s ease-in-out infinite}
+.guest-dialog-portrait.reaction-documents .guest-reaction-caption{border-color:#b08b5d;color:#e0c18c}
+.guest-dialog-portrait.reaction-exposed .guest-reaction-caption{border-color:#a45c4c;color:#e1a18c;background:#211613eF;animation:reaction-caption-pulse 1.8s ease-in-out infinite}
+.guest-dialog-portrait.reaction-exposed img{filter:brightness(.88) contrast(1.12)}
+@keyframes reaction-caption-pulse{0%,100%{opacity:.72}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.lobby-scene .lobby-guest.mood-wary,.lobby-scene .lobby-guest.mood-guarded,.guest-reaction-caption{animation:none!important}}
