@@ -220,7 +220,7 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRe
       laundry: 'Сушильная машина остановилась. Дверца медленно покачивается.',
       stairs: 'Запасная дверь закрыта. На полу виден мокрый след.'
     };
-    onNotice(signalLost ? 'На мониторе нет изображения. Слышен тихий щелчок реле, хотя система не должна отключаться.' : hallShadow ? 'На одном кадре в конце коридора виден силуэт. Следующий кадр снова пуст.' : messages[active]);
+    onNotice(signalLost ? 'На мониторе нет изображения. Слышен тихий щелчок реле, хотя система не должна отключаться.' : hallMovement ? messages.hall : hallShadow ? 'На одном кадре в конце коридора виден силуэт. Следующий кадр снова пуст.' : messages[active]);
   };
   return <section className="camera-room">
     <img className="security-room-art" src="/assets/backgrounds/security-room-portrait.svg" alt="" aria-hidden="true"/>
