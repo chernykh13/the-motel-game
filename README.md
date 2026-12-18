@@ -35,7 +35,7 @@ npm run build
 - Guest schedules and night events are prototype logic, not the complete narrative campaign.
 - Telegram WebApp authentication and a backend are not connected.
 - Dependencies currently use floating `latest` ranges for several packages and the repository has no committed lockfile; reproducible dependency installation is a remaining stabilization task.
-- The 103 Vitest scenarios are present in source, but a successful CI test run has not yet been confirmed.
+- All 103 Vitest scenarios passed in the Render production build for commit `aec988aa08cc65d6fd194e17677f59d0625612e5`. GitHub Actions is still failing before runner allocation, so its independent CI result remains unresolved.
 
 
 ## Night event system
