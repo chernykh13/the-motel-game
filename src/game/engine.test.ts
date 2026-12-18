@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift
+  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift
 } from './engine';
 
 describe('THE MOTEL game loop', () => {
@@ -38,6 +38,54 @@ describe('THE MOTEL game loop', () => {
     expect(inspectGuest(nora).evidence[0].detail).toContain('ключ');
     expect(questionGuestAboutObservation(inspectGuest(nora)).response).toContain('шестой номер');
     expect(getGuestRequest(nora.guest!)?.id).toBe('room-six');
+  });
+
+  it('triggers guest-specific night incidents and stores the player's consequences', () => {
+    const makeResident = (id: 'june' | 'frank' | 'nora', room: string, minute: number, promiseFlag: string) => ({
+      ...createInitialState(),
+      night: true,
+      nightMinute: minute,
+      rooms: { ...createInitialState().rooms, [room]: 'occupied' as const },
+      roomResidents: { [room]: id },
+      guestMemory: { [id]: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 0, wasInspected: false, documentsChecked: true, lastRoom: room } },
+      flags: [promiseFlag]
+    });
+
+    const juneStart = makeResident('june', '05', 26 * 60 + 15, 'guest-request-june-keep-luggage-closed-fulfilled');
+    const juneEvent = advanceNightTime(juneStart, 10);
+    expect(juneEvent.event?.id).toBe('june-suitcase');
+    const juneResult = resolveGuestNightIncident(juneEvent.state, 'open');
+    expect(juneResult.flags).toContain('june-promise-broken');
+    expect(juneResult.evidence[0].id).toBe('june-suitcase-1');
+    expect(juneResult.guestMemory.june.trust).toBe(-2);
+
+    const frankStart = makeResident('frank', '03', 27 * 60 + 35, 'guest-request-frank-wake-early-fulfilled');
+    const frankEvent = advanceNightTime(frankStart, 10);
+    expect(frankEvent.event?.id).toBe('frank-engine');
+    const frankResult = resolveGuestNightIncident(frankEvent.state, 'ignore');
+    expect(frankResult.flags).toContain('frank-promise-broken');
+    expect(frankResult.guestMemory.frank.trust).toBe(-1);
+
+    const noraStart = makeResident('nora', '06', 26 * 60 + 45, 'guest-request-nora-room-six-fulfilled');
+    const noraEvent = advanceNightTime(noraStart, 10);
+    expect(noraEvent.event?.id).toBe('nora-knock');
+    const noraResult = resolveGuestNightIncident(noraEvent.state, 'leave');
+    expect(noraResult.flags).not.toContain('nora-promise-broken');
+    expect(noraResult.guestMemory.nora.trust).toBe(1);
+    expect(noraResult.evidence[0].id).toBe('nora-knock-1');
+  });
+
+  it('does not resolve a guest night incident through the ordinary event dismissal', () => {
+    const state = {
+      ...createInitialState(),
+      night: true,
+      nightMinute: 26 * 60 + 20,
+      activeEvent: 'june-suitcase',
+      guestMemory: { june: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 0, wasInspected: false, documentsChecked: true } }
+    };
+    const unchanged = resolveGuestNightIncident(state, 'wake');
+    expect(unchanged.activeEvent).toBe('june-suitcase');
+    expect(unchanged.evidence).toHaveLength(0);
   });
 
   it('turns a guest inspection into a one-time persistent clue', () => {
