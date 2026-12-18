@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 0.4
+# THE MOTEL — prototype 0.7
 
 Portrait-first atmospheric horror prototype built with React, TypeScript and Vite. The primary play surface targets a 9:16 phone viewport; desktop remains responsive.
 
@@ -163,3 +163,11 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Use Telegram Mini App light haptic feedback on in-world buttons, doors, hotspots and portals.
 - Float the status HUD over the scene with a transparent gradient and compact diegetic status chips; remove the feel of a separate website header.
 - Add pressed/focus states to interactive scene objects and portals, while respecting reduced-motion preferences.
+
+
+## Living-world pass 0.7
+- The reception guest has a subtle idle/breathing motion and changes ambience between evening and night.
+- Resident figures in guest rooms have independent idle movement and soft grounded shadows.
+- Night exterior scenes deepen the darkness and rain; the corridor has restrained light movement and a brief peripheral light sweep.
+- CCTV interference now includes a short screen flicker while the signal is unstable.
+- Motion effects respect `prefers-reduced-motion`.
