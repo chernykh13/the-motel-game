@@ -645,3 +645,10 @@
 .resident-absence{position:absolute;z-index:4;bottom:13%;left:10%;right:10%;padding:8px;background:#171613d9;border:1px solid #66553e;color:#b9a98e;text-align:center;font-size:9px;letter-spacing:.3px}
 @keyframes resident-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.resident-presence{animation:none}}
+
+
+/* A room that produced an unexplained night sound remains subtly marked. */
+.corridor-door.movement-needed{border-color:#b58d65;box-shadow:0 0 0 1px #b58d654d,inset 0 0 16px #b58d6524;animation:movement-door-pulse 3.8s ease-in-out infinite}
+.corridor-door.movement-needed small{color:#d8b18a}
+@keyframes movement-door-pulse{0%,100%{filter:brightness(.94)}50%{filter:brightness(1.16)}}
+@media(prefers-reduced-motion:reduce){.corridor-door.movement-needed{animation:none}}
