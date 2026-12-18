@@ -108,10 +108,14 @@ describe('THE MOTEL game loop', () => {
     expect(questionGuestAboutObservation(inspectGuest(june)).response).toContain('багаж');
     expect(getGuestRequest(june.guest!)?.id).toBe('keep-luggage-closed');
     expect(inspectGuest(frank).evidence[0].detail).toContain('краски');
-    expect(questionGuestAboutObservation(inspectGuest(frank)).response).toContain('дверь');
+    const frankInspected = inspectGuest(frank);
+    const frankTrusted = { ...frankInspected, guestMemory: { frank: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 0, trust: 2, wasInspected: false, documentsChecked: false } } };
+    expect(questionGuestAboutObservation(frankTrusted).response).toContain('дверь');
     expect(getGuestRequest(frank.guest!)?.id).toBe('wake-early');
     expect(inspectGuest(nora).evidence[0].detail).toContain('ключ');
-    expect(questionGuestAboutObservation(inspectGuest(nora)).response).toContain('шестой номер');
+    const noraInspected = inspectGuest(nora);
+    const noraTrusted = { ...noraInspected, guestMemory: { nora: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 0, trust: 2, wasInspected: false, documentsChecked: false } } };
+    expect(questionGuestAboutObservation(noraTrusted).response).toContain('шестой номер');
     expect(getGuestRequest(nora.guest!)?.id).toBe('room-six');
   });
 
@@ -270,11 +274,15 @@ describe('THE MOTEL game loop', () => {
     expect(morning.guest?.room).toBe('07');
     const bellAdmitted = resolveGuest(verifyGuestDocuments(morning), 'accept');
     expect(bellAdmitted.error).toBeUndefined();
-    const nextGuestAdmitted = resolveGuest(verifyGuestDocuments(bellAdmitted.state), 'accept');
+    const waitingWithDirtyPreferredRoom = loadGame(JSON.stringify({
+      ...bellAdmitted.state,
+      rooms: { ...bellAdmitted.state.rooms, '05': 'dirty' as const }
+    }));
+    expect(waitingWithDirtyPreferredRoom.guest?.id).toBe('june');
+    expect(waitingWithDirtyPreferredRoom.guest?.room).toBe('01');
+    const nextGuestAdmitted = resolveGuest(verifyGuestDocuments(waitingWithDirtyPreferredRoom), 'accept');
     expect(nextGuestAdmitted.error).toBeUndefined();
-    const nextGuest = nextGuestAdmitted.state.guest;
-    expect(nextGuest?.id).toBe('june');
-    expect(nextGuest?.room).toBe('01');
+    expect(nextGuestAdmitted.state.rooms['01']).toBe('occupied');
   });
 
   it('repairs a saved waiting guest assignment when their old room is no longer available', () => {
@@ -316,7 +324,7 @@ describe('THE MOTEL game loop', () => {
     expect(evelyn?.id).toBe('discretion');
     const promised = resolveGuestRequest(initial, 'fulfill');
     expect(promised.state.flags).toContain('guest-request-evelyn-discretion-fulfilled');
-    const admitted = resolveGuest(promised.state, 'accept').state;
+    const admitted = resolveGuest(verifyGuestDocuments(promised.state), 'accept').state;
     expect(admitted.guestMemory.evelyn.trust).toBe(1);
     expect(resolveGuestRequest(promised.state, 'decline').error).toMatch(/уже ответил/i);
 
@@ -330,7 +338,7 @@ describe('THE MOTEL game loop', () => {
     expect(broke.money).toBe(2);
 
     const refused = resolveGuestRequest(initial, 'decline');
-    expect(resolveGuest(refused.state, 'accept').state.guestMemory.evelyn.trust).toBe(-1);
+    expect(resolveGuest(verifyGuestDocuments(refused.state), 'accept').state.guestMemory.evelyn.trust).toBe(-1);
   });
 
   it('creates a room service issue after check-in and resolves it through the room object', () => {
