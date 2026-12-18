@@ -7,10 +7,11 @@ import {
 } from './game/engine';
 
 
-function AmbientAudio({ night, phoneRinging }: { night: boolean; phoneRinging: boolean }) {
+function AmbientAudio({ night, phoneRinging, cameraInterference }: { night: boolean; phoneRinging: boolean; cameraInterference: boolean }) {
   const [enabled, setEnabled] = useState(false);
   const audio = useRef<{ context: AudioContext; master: GainNode; rain: GainNode; drone: GainNode } | null>(null);
   const ringTimer = useRef<number | null>(null);
+  const staticTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const current = audio.current;
@@ -54,6 +55,48 @@ function AmbientAudio({ night, phoneRinging }: { night: boolean; phoneRinging: b
     };
   }, [enabled, phoneRinging]);
 
+  useEffect(() => {
+    if (!enabled || !cameraInterference || !audio.current) {
+      if (staticTimer.current !== null) window.clearInterval(staticTimer.current);
+      staticTimer.current = null;
+      return;
+    }
+    const burst = () => {
+      const context = audio.current?.context;
+      const master = audio.current?.master;
+      if (!context || !master || context.state !== 'running') return;
+      const duration = 0.22;
+      const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * duration), context.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * 0.8;
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      const highpass = context.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.value = 720;
+      const lowpass = context.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = 4200;
+      const envelope = context.createGain();
+      const start = context.currentTime;
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.linearRampToValueAtTime(0.055, start + 0.018);
+      envelope.gain.setValueAtTime(0.035, start + 0.11);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      source.connect(highpass);
+      highpass.connect(lowpass);
+      lowpass.connect(envelope);
+      envelope.connect(master);
+      source.start(start);
+      source.stop(start + duration);
+    };
+    burst();
+    staticTimer.current = window.setInterval(burst, 2600);
+    return () => {
+      if (staticTimer.current !== null) window.clearInterval(staticTimer.current);
+      staticTimer.current = null;
+    };
+  }, [enabled, cameraInterference]);
   const toggle = () => {
     if (enabled) {
       void audio.current?.context.suspend();
@@ -458,7 +501,7 @@ export default function App() {
   };
 
   return <main className="shell">
-    <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night} phoneRinging={game.activeEvent === 'phone-whisper'}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></div></header>
+    <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night} phoneRinging={game.activeEvent === 'phone-whisper'} cameraInterference={screen === 'cameras' && game.night && ((game.nightMinute >= 23 * 60 + 50 && game.nightMinute < 23 * 60 + 55) || (game.nightMinute >= 24 * 60 + 40 && game.nightMinute < 25 * 60) || (game.nightMinute >= 27 * 60 + 40 && game.nightMinute < 27 * 60 + 50))}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></div></header>
     <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
       {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} guestId={game.guest?.id ?? null} guestMood={game.guest?.id === 'bell' && game.flags.includes('guest-bell-exposed') ? 'guarded' : 'neutral'} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div></>}
       {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
