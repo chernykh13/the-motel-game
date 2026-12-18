@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getMaintenanceSurcharge, getMaintenanceWarnings, repairMaintenance, MAINTENANCE_REPAIR_COST, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
@@ -983,6 +983,21 @@ describe('THE MOTEL game loop', () => {
     expect(getMaintenanceWarnings({ heating: 50, plumbing: 49, electrical: 100 })).toEqual(['plumbing']);
     expect(getMaintenanceWarnings({ heating: 0, plumbing: 0, electrical: 0 })).toEqual(['heating', 'plumbing', 'electrical']);
     expect(getMaintenanceWarnings({ heating: 100, plumbing: 100, electrical: 100 })).toEqual([]);
+  });
+
+  it('causes a temporary CCTV blackout when electrical condition is critical', () => {
+    const night = { ...advanceShift(createInitialState()), nightMinute: 25 * 60 + 35, maintenance: { heating: 100, plumbing: 100, electrical: 49 } };
+    expect(isCameraSignalLost(night, 'parking')).toBe(true);
+    expect(isCameraSignalLost(night, 'hall')).toBe(true);
+    expect(isCameraSignalLost(night, 'stairs')).toBe(true);
+    expect(isCameraSignalLost({ ...night, maintenance: { ...night.maintenance, electrical: 50 } }, 'parking')).toBe(false);
+    expect(isCameraSignalLost({ ...night, night: false }, 'parking')).toBe(false);
+  });
+
+  it('keeps the scheduled back-door camera outage independent of electrical condition', () => {
+    const night = { ...advanceShift(createInitialState()), nightMinute: 24 * 60 + 45 };
+    expect(isCameraSignalLost(night, 'stairs')).toBe(true);
+    expect(isCameraSignalLost(night, 'parking')).toBe(false);
   });
 
 });
