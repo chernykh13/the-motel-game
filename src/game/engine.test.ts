@@ -393,6 +393,29 @@ describe('THE MOTEL game loop', () => {
     expect(restored.guestMemory.evelyn.documentsChecked).toBe(false);
   });
 
+  it('adds one dirty laundry load for each occupied room at dawn', () => {
+    const initial = createInitialState();
+    const one = resolveGuest(verifyGuestDocuments(initial), 'accept').state;
+    const two = resolveGuest(verifyGuestDocuments(one), 'accept').state;
+    const morning = advanceShift(advanceShift(two));
+    expect(morning.dirtyLaundry).toBe(2);
+    expect(morning.cleanLaundry).toBe(2);
+  });
+
+  it('washes one dirty load into clean linen for $3', () => {
+    const initial = { ...createInitialState(), dirtyLaundry: 2 };
+    const result = washLaundry(initial);
+    expect(result.error).toBeUndefined();
+    expect(result.state.dirtyLaundry).toBe(1);
+    expect(result.state.cleanLaundry).toBe(3);
+    expect(result.state.money).toBe(initial.money - 3);
+  });
+
+  it('requires clean linen and housekeeping funds before cleaning a room', () => {
+    const dirty = { ...createInitialState(), rooms: { ...createInitialState().rooms, '04': 'dirty' as const }, cleanLaundry: 0 };
+    expect(cleanRoom(dirty, '04')).toEqual(dirty);
+  });
+
   it('checks out occupied rooms at dawn and allows cleaning them', () => {
     let state = createInitialState();
     state = resolveGuest(verifyGuestDocuments(state), 'accept').state;
