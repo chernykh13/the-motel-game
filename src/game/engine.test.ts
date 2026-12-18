@@ -58,7 +58,7 @@ describe('THE MOTEL game loop', () => {
     const night = { ...admitted.state, night: true, nightMinute: 27 * 60, resolvedEvents: ['phone-whisper', 'confession-echo', 'resident-movement', 'resident-corridor', 'parking-figure', 'june-suitcase', 'nora-knock'] };
     const incident = advanceNightTime(night, 15);
     expect(incident.event?.id).toBe('room-knock');
-    expect(incident.event?.title).toContain('номер 07');
+    expect(incident.event?.title).toContain('номера 07');
   });
 
   it('makes refusing a suspicious high-paying guest forfeit the offered money', () => {
@@ -101,11 +101,11 @@ describe('THE MOTEL game loop', () => {
 
   it('gives the new visitors individual clues, testimony and requests', () => {
     const base = createInitialState();
-    const june = { ...base, guest: { ...base.guest!, id: 'june', name: 'June Holloway' } };
-    const frank = { ...base, guest: { ...base.guest!, id: 'frank', name: 'Frank Dwyer' } };
-    const nora = { ...base, guest: { ...base.guest!, id: 'nora', name: 'Nora Whitcomb' } };
+    const june = { ...base, guest: guests.find(guest => guest.id === 'june')! };
+    const frank = { ...base, guest: guests.find(guest => guest.id === 'frank')! };
+    const nora = { ...base, guest: guests.find(guest => guest.id === 'nora')! };
     expect(inspectGuest(june).evidence[0].detail).toContain('чемодан');
-    expect(questionGuestAboutObservation(inspectGuest(june)).response).toContain('чемодан');
+    expect(questionGuestAboutObservation(inspectGuest(june)).response).toContain('багаж');
     expect(getGuestRequest(june.guest!)?.id).toBe('keep-luggage-closed');
     expect(inspectGuest(frank).evidence[0].detail).toContain('краски');
     expect(questionGuestAboutObservation(inspectGuest(frank)).response).toContain('дверь');
@@ -270,11 +270,11 @@ describe('THE MOTEL game loop', () => {
     expect(morning.guest?.room).toBe('07');
     const bellAdmitted = resolveGuest(verifyGuestDocuments(morning), 'accept');
     expect(bellAdmitted.error).toBeUndefined();
-    const millerAdmitted = resolveGuest(verifyGuestDocuments(bellAdmitted.state), 'accept');
-    expect(millerAdmitted.error).toBeUndefined();
-    const evelynAgain = millerAdmitted.state.guest;
-    expect(evelynAgain?.id).toBe('evelyn');
-    expect(evelynAgain?.room).toBe('01');
+    const nextGuestAdmitted = resolveGuest(verifyGuestDocuments(bellAdmitted.state), 'accept');
+    expect(nextGuestAdmitted.error).toBeUndefined();
+    const nextGuest = nextGuestAdmitted.state.guest;
+    expect(nextGuest?.id).toBe('june');
+    expect(nextGuest?.room).toBe('01');
   });
 
   it('repairs a saved waiting guest assignment when their old room is no longer available', () => {
@@ -295,9 +295,10 @@ describe('THE MOTEL game loop', () => {
   it('blocks check-in when every room is occupied or dirty', () => {
     const initial = createInitialState();
     const full = { ...initial, rooms: Object.fromEntries(Object.keys(initial.rooms).map(id => [id, id === '04' ? 'occupied' : 'dirty'])) as typeof initial.rooms };
-    const result = resolveGuest(verifyGuestDocuments(full), 'accept');
+    const verifiedFull = verifyGuestDocuments(full);
+    const result = resolveGuest(verifiedFull, 'accept');
     expect(result.error).toMatch(/свободных подготовленных номеров нет/i);
-    expect(result.state).toBe(full);
+    expect(result.state).toBe(verifiedFull);
   });
 
   it('keeps suspicious guest decisions consequential', () => {
@@ -323,7 +324,7 @@ describe('THE MOTEL game loop', () => {
     const served = resolveGuestRequest(miller, 'fulfill');
     expect(served.state.money).toBe(initial.money - 3);
     expect(served.state.flags).toContain('guest-request-miller-coffee-fulfilled');
-    expect(resolveGuest(served.state, 'accept').state.guestMemory.miller.trust).toBe(1);
+    expect(resolveGuest(verifyGuestDocuments(served.state), 'accept').state.guestMemory.miller.trust).toBe(1);
     const broke = { ...miller, money:2 };
     expect(resolveGuestRequest(broke, 'fulfill').error).toMatch(/не хватает денег/i);
     expect(broke.money).toBe(2);
@@ -618,7 +619,7 @@ describe('THE MOTEL game loop', () => {
     let refused = resolveGuest(createInitialState(), 'refuse').state;
     refused = resolveGuest({ ...refused, guest, guestIndex: 0 }, 'refuse').state;
     const repeatRefusal = { ...refused, day: 2, guest };
-    expect(guestGreeting(repeatRefusal, guest)).toMatch(/дважды/i);
+    expect(guestGreeting(repeatRefusal, guest)).toMatch(/не рады/i);
   });
 
   it('records guest-specific outcomes and keeps legacy guest memories safe', () => {
@@ -813,7 +814,7 @@ describe('THE MOTEL game loop', () => {
     const night = { ...advanceShift(admitted), nightMinute: 27 * 60 };
     const knock = advanceNightTime(night, 15);
     expect(knock.event?.title).toBe('Стук из номера 07');
-    expect(knock.event?.description).toMatch(/номер 07/i);
+    expect(knock.event?.description).toMatch(/номера 07/i);
 
     const refused = resolveGuest({ ...bell, docs: false }, 'refuse').state;
     expect(refused.flags).toContain('guest-bell-refused');
@@ -838,7 +839,7 @@ describe('THE MOTEL game loop', () => {
   });
 
   it('repeats resident night incidents on a later day after the daily event state resets', () => {
-    const firstNight = { ...advanceShift(createInitialState()), rooms: { ...createInitialState().rooms, '04':'occupied' as const }, nightMinute: 24 * 60 + 15 };
+    const firstNight = { ...advanceShift(createInitialState()), rooms: { ...createInitialState().rooms, '04':'occupied' as const }, roomResidents: { '04': 'evelyn' }, nightMinute: 24 * 60 + 15 };
     const movement = advanceNightTime(firstNight, 10);
     expect(movement.event?.id).toBe('resident-movement');
     const afterMovement = resolveNightEvent(movement.state);
@@ -846,7 +847,7 @@ describe('THE MOTEL game loop', () => {
     expect(corridor.event?.id).toBe('resident-corridor');
 
     const nextMorning = advanceShift({ ...resolveNightEvent(corridor.state), nightMinute: 29 * 60 + 59 });
-    const nextNight = { ...advanceShift(nextMorning), rooms: { ...nextMorning.rooms, '05':'occupied' as const }, nightMinute: 24 * 60 + 15 };
+    const nextNight = { ...advanceShift(nextMorning), rooms: { ...nextMorning.rooms, '05':'occupied' as const }, roomResidents: { '05': 'evelyn' }, nightMinute: 24 * 60 + 15 };
     const nextMovement = advanceNightTime(nextNight, 10);
     expect(nextMovement.event?.id).toBe('resident-movement');
   });
@@ -885,7 +886,7 @@ describe('THE MOTEL game loop', () => {
     expect(avoided.flags).toContain('confession-echo-frank');
     expect(avoided.flags).toContain('confession-echo-avoided-frank');
     expect(avoided.evidence).toHaveLength(0);
-    expect(avoided.journal[0].text).toContain('Фрэнк');
+    expect(avoided.journal[0].text).toContain('Frank Dwyer');
     expect(resolveConfessionEcho(avoided, 'investigate')).toEqual(avoided);
   });
 
