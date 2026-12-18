@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight, DoorOpen, Volume2, VolumeX } from 'lucide-react';
 import {
   STORAGE_KEY, advanceShift, advanceDayTime, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, questionGuestAboutObservation, pressGuestContradiction, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor,
-  loadGame, resolveGuest, resolveNightEvent, resolveGuestNightIncident, getConfessionEchoEvent, resolveConfessionEcho, isRegularGuest, serializeGame, verifyGuestDocuments, washLaundry, LAUNDRY_WASH_MINUTES, repairMaintenance, MAINTENANCE_REPAIR_COST, getMaintenanceWarnings, isCameraSignalLost, type MaintenanceSystem,
+  loadGame, resolveGuest, resolveNightEvent, resolveGuestNightIncident, getConfessionEchoEvent, resolveConfessionEcho, isRegularGuest, serializeGame, verifyGuestDocuments, washLaundry, LAUNDRY_WASH_MINUTES, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, getMaintenanceWarnings, isCameraSignalLost, type MaintenanceSystem,
   discoverEvidence, inspectRoom08, inspectCamera, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, takeInventoryItem, useInventoryItem, canUseInventoryItem, resolvePhoneWhisper, guestGreeting, guestDocumentAssessment, confrontGuestLie, type Evidence, type Entry, type GameState, type InventoryItem, type RoomServiceIssue
 } from './game/engine';
 
@@ -424,7 +424,7 @@ function LaundryRoom({ game, onWash, onNavigate }: { game: GameState; onWash: ()
   </section>;
 }
 
-function OwnerRoomScene({ game, onEvidence, onNavigate, onNotice, onRepair }: { game: GameState; onEvidence: (evidence: Evidence) => void; onNavigate: (target: string) => void; onNotice: (message: string) => void; onRepair: (system: MaintenanceSystem) => void }) {
+function OwnerRoomScene({ game, onEvidence, onNavigate, onNotice, onRepair }: { game: GameState; onEvidence: (evidence: Evidence) => void; onNavigate: (target: string) => void; onNotice: (message: string) => void; onRepair: (system: MaintenanceSystem, mode: 'temporary' | 'full') => void }) {
   const [selected, setSelected] = useState<'ledger'|'photo'|'drawer'|'maintenance'|null>(null);
   const hasLedger = game.evidence.some(item => item.id === 'owner-ledger-fragment');
   const hasPhoto = game.evidence.some(item => item.id === 'owner-family-photo');
@@ -461,7 +461,7 @@ function OwnerRoomScene({ game, onEvidence, onNavigate, onNotice, onRepair }: { 
       <button className={'owner-object owner-drawer'+(selected==='drawer'?' selected':'')} onClick={()=>inspect('drawer')} aria-label="Осмотреть нижний ящик стола"><i/><span>{drawerOpen?'UNLOCKED':'LOCKED'}</span></button>
       <button className={'owner-object owner-maintenance'+(selected==='maintenance'?' selected':'')} onClick={()=>setSelected(selected==='maintenance'?null:'maintenance')} aria-label="Открыть журнал технического обслуживания"><span>MAINTENANCE</span><i/></button>
       <div className="owner-floor"/>
-      {selected === 'maintenance' ? <div className="owner-object-card maintenance-card"><button className="owner-card-close" onClick={()=>setSelected(null)} aria-label="Закрыть">×</button><small>МОТЕЛЬ · ТЕХНИЧЕСКОЕ ОБСЛУЖИВАНИЕ</small><b>Состояние систем</b><p>За ночь оборудование изнашивается. Если состояние падает ниже 50%, содержание мотеля обходится дороже.</p>{([{id:'heating',label:'Отопление',cost:MAINTENANCE_REPAIR_COST.heating},{id:'plumbing',label:'Водопровод',cost:MAINTENANCE_REPAIR_COST.plumbing},{id:'electrical',label:'Электрика',cost:MAINTENANCE_REPAIR_COST.electrical}] as const).map(system=>{const condition=game.maintenance[system.id];return <div className="maintenance-row" key={system.id}><div><b>{system.label}</b><span>{condition}% · {condition<50?'требует ремонта':condition<80?'изношено':'исправно'}</span><i><em style={{width:condition+'%'}}/></i></div><button disabled={condition>=100||game.money<system.cost} onClick={()=>onRepair(system.id)}>{condition>=100 ? "ИСПРАВНО" : "ПОЧИНИТЬ · $" + system.cost}</button></div>;})}</div> : details && <div className="owner-object-card">
+      {selected === 'maintenance' ? <div className="owner-object-card maintenance-card"><button className="owner-card-close" onClick={()=>setSelected(null)} aria-label="Закрыть">×</button><small>МОТЕЛЬ · ТЕХНИЧЕСКОЕ ОБСЛУЖИВАНИЕ</small><b>Состояние систем</b><p>За ночь оборудование изнашивается. Если состояние падает ниже 50%, содержание мотеля обходится дороже.</p>{([{id:'heating',label:'Отопление',cost:MAINTENANCE_REPAIR_COST.heating},{id:'plumbing',label:'Водопровод',cost:MAINTENANCE_REPAIR_COST.plumbing},{id:'electrical',label:'Электрика',cost:MAINTENANCE_REPAIR_COST.electrical}] as const).map(system=>{const condition=game.maintenance[system.id];return <div className="maintenance-row" key={system.id}><div><b>{system.label}</b><span>{condition}% · {condition<50?'требует ремонта':condition<80?'изношено':'исправно'}</span><i><em style={{width:condition+'%'}}/></i></div><div className="maintenance-actions"><button disabled={condition>=100||game.money<MAINTENANCE_PATCH_COST[system.id]} onClick={()=>onRepair(system.id,'temporary')}>ВРЕМЕННО · ${MAINTENANCE_PATCH_COST[system.id]} <small>+15%</small></button><button disabled={condition>=100||game.money<system.cost} onClick={()=>onRepair(system.id,'full')}>ПОЛНЫЙ · ${system.cost} <small>+45%</small></button></div></div>;})}</div> : details && <div className="owner-object-card">
         <button className="owner-card-close" onClick={()=>setSelected(null)} aria-label="Закрыть">×</button>
         <small>ЛИЧНЫЕ ВЕЩИ · ПРЕЖНИЙ ВЛАДЕЛЕЦ</small>
         <b>{details.title}</b><p>{details.text}</p>
@@ -717,12 +717,12 @@ export default function App() {
     setNotice('Номер ' + id + ' убран. Использован один комплект чистого белья и $6.');
     log('Проведена уборка номера ' + id + '. Использован комплект белья. Расходы: $6.', 'good');
   };
-  const handleRepairMaintenance = (system: MaintenanceSystem) => {
-    const result = repairMaintenance(game, system);
+  const handleRepairMaintenance = (system: MaintenanceSystem, mode: 'temporary' | 'full') => {
+    const result = repairMaintenance(game, system, mode);
     if (result.error) { setNotice(result.error); return; }
     setGame(result.state);
     const labels: Record<MaintenanceSystem,string> = { heating:'отопление', plumbing:'водопровод', electrical:'электрику' };
-    setNotice('Ремонт завершён: ' + labels[system] + '. Состояние улучшено на 45%.');
+    setNotice((mode === 'temporary' ? 'Временная починка завершена: ' : 'Полный ремонт завершён: ') + labels[system] + '. Состояние улучшено на ' + (mode === 'temporary' ? '15' : '45') + '%.');
   };
   const handleWashLaundry = () => {
     const result = washLaundry(game);
