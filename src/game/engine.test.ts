@@ -39,6 +39,14 @@ describe('THE MOTEL game loop', () => {
     expect(evelynAgain?.room).toBe('01');
   });
 
+  it('reassigns the waiting guest after a room is cleaned', () => {
+    const initial = createInitialState();
+    const waiting = { ...initial, rooms: { ...initial.rooms, '04': 'dirty' as const }, guest: { ...initial.guest!, room: '04' } };
+    const cleaned = cleanRoom(waiting, '04');
+    expect(cleaned.rooms['04']).toBe('free');
+    expect(cleaned.guest?.room).toBe('04');
+  });
+
   it('blocks check-in when every room is occupied or dirty', () => {
     const initial = createInitialState();
     const full = { ...initial, rooms: Object.fromEntries(Object.keys(initial.rooms).map(id => [id, id === '04' ? 'occupied' : 'dirty'])) as typeof initial.rooms };
