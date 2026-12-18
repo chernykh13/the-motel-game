@@ -112,12 +112,7 @@ function CorridorScene({ game, onEnter, onNavigate }: { game: GameState; onEnter
   };
   return <section className="corridor-room">
     <div className="corridor-scene" aria-label="Коридор гостевых номеров старого мотеля">
-      <div className="corridor-ceiling"/><div className="corridor-backwall"/>
-      <div className="corridor-perspective"/>
-      <div className="corridor-runner"/>
-      <div className="corridor-sconce left"/><div className="corridor-sconce right"/>
-      <div className="corridor-sign">ROOMS <span>01 — 08</span></div>
-      <div className="corridor-end"><span>EXIT</span></div>
+      <img className="corridor-art" src="/assets/backgrounds/corridor-portrait.svg" alt="" aria-hidden="true"/>
       <div className="corridor-doors">
         {Object.entries(game.rooms).slice(0,4).map(([id,state])=><button key={id} className={'corridor-door '+state+(selected===id?' chosen':'')} onClick={()=>touchDoor(id)} aria-label={'Номер '+id+', '+state}><span>{id}</span><i/><small>{state==='occupied'?'●':state==='dirty'?'!':'—'}</small></button>)}
       </div>
