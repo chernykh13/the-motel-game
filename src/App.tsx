@@ -54,12 +54,7 @@ function LobbyScene({ time, night, hasGuest, onNotice, onGuest, onPhone, onBook,
       <g transform="translate(488 24)"><rect width="94" height="38" rx="2" fill="#171714" stroke="#806a49"/><text x="47" y="24" textAnchor="middle" fill="#c4a878" fontSize="17" fontFamily="monospace">{time}</text></g>
       <g className={hasGuest ? "lobby-guest waiting" : "lobby-guest"}>
         <ellipse cx="451" cy="355" rx="53" ry="8" fill="#080807" opacity=".65"/>
-        <path d="M418 284Q420 258 451 255Q482 258 484 284L493 358H409Z" fill="#24231f" stroke="#6c5a43" strokeWidth="3"/>
-        <path d="M430 275Q451 292 472 275L480 354H422Z" fill="#39352c"/>
-        <path d="M435 258Q438 231 452 231Q468 232 470 258L463 275H440Z" fill="#b18c6b"/>
-        <path d="M437 250Q449 224 470 245L470 254Q451 247 438 260Z" fill="#2b2621"/>
-        <path d="M438 280L420 320M465 280L481 320" stroke="#aa8c68" strokeWidth="9" strokeLinecap="round"/>
-        <path d="M440 266Q451 271 464 266" stroke="#3b2b24" strokeWidth="2" fill="none"/>
+        <image href="/assets/characters/evelyn-harper-neutral.svg" x="397" y="185" width="108" height="174" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Evelyn Harper, промокшая женщина у стойки регистрации"/>
       </g>
       <g transform="translate(218 386)">
         <path d="M0 8Q0 0 9 0H63Q72 0 72 8V36H0Z" fill="#29251e" stroke="#9b7a4d" strokeWidth="2"/>
