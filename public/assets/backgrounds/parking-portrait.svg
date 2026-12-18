@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101a22"/><stop offset=".58" stop-color="#344146"/><stop offset="1" stop-color="#242b28"/></linearGradient>
+ <linearGradient id="building" x2="0" y2="1"><stop stop-color="#806849"/><stop offset=".25" stop-color="#5a4934"/><stop offset="1" stop-color="#28241d"/></linearGradient>
+ <linearGradient id="asphalt" x2="0" y2="1"><stop stop-color="#343b37"/><stop offset="1" stop-color="#111715"/></linearGradient>
+ <linearGradient id="car" x2="0" y2="1"><stop stop-color="#77715f"/><stop offset=".48" stop-color="#48483e"/><stop offset="1" stop-color="#242721"/></linearGradient>
+ <radialGradient id="lamp"><stop stop-color="#efc979" stop-opacity=".5"/><stop offset="1" stop-color="#e0b15f" stop-opacity="0"/></radialGradient>
+ <pattern id="rain" width="21" height="27" patternUnits="userSpaceOnUse"><path d="M4 0L0 15M16 8L12 25" stroke="#c3d0ca" stroke-opacity=".15" stroke-width="1"/></pattern>
+ <pattern id="grain" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 4L16 1M-2 12L9 10" stroke="#d0c1a2" stroke-opacity=".06"/></pattern>
+ <filter id="blur"><feGaussianBlur stdDeviation="17"/></filter>
+</defs>
+<rect width="360" height="640" fill="url(#sky)"/>
+<path d="M0 252Q56 223 105 245T213 240T360 235V360H0Z" fill="#141b1a"/>
+<path d="M0 278L360 254V400H0Z" fill="#252c28"/>
+<g opacity=".5" fill="#101613"><path d="M0 270L17 220L35 270ZM30 269L51 212L72 269ZM285 260L308 210L329 260ZM323 262L343 220L360 260Z"/></g>
+<g transform="translate(18 154)">
+ <path d="M0 87L18 28L253 0L278 43V248H0Z" fill="url(#building)" stroke="#211d17" stroke-width="6"/>
+ <path d="M-5 87L22 18L257 -8L282 35" fill="none" stroke="#1b1915" stroke-width="16"/>
+ <path d="M12 97L257 51" stroke="#a78b5c" stroke-opacity=".5" stroke-width="5"/>
+ <path d="M18 105L251 65V234H18Z" fill="#30291f" opacity=".4"/>
+ <g fill="#182326" stroke="#a0875b" stroke-width="5">
+  <rect x="28" y="126" width="42" height="72"/><rect x="91" y="114" width="42" height="72"/><rect x="154" y="103" width="42" height="72"/><rect x="216" y="91" width="31" height="72"/>
+ </g>
+ <g stroke="#c0b08b" stroke-opacity=".3" stroke-width="2"><path d="M49 126V198M112 114V186M175 103V175M231 91V163"/></g>
+ <rect x="31" y="35" width="139" height="29" fill="#242019" stroke="#9b7c4f" stroke-width="2"/>
+ <text x="100" y="54" text-anchor="middle" fill="#d5bd8d" font-size="16" font-family="Georgia" letter-spacing="3">THE MOTEL</text>
+ <text x="185" y="225" fill="#d0b782" font-size="10" font-family="monospace" letter-spacing="3">ROUTE 9</text>
+</g>
+<g transform="translate(281 128)">
+ <path d="M15 0V255" stroke="#171a17" stroke-width="7"/>
+ <path d="M0 0H44" stroke="#171a17" stroke-width="7"/>
+ <rect x="-14" y="19" width="61" height="112" rx="3" fill="#30271d" stroke="#92764a" stroke-width="5"/>
+ <rect x="-8" y="25" width="49" height="100" fill="#181c19"/>
+ <text x="16" y="83" text-anchor="middle" fill="#e1c47b" font-size="43" font-family="Georgia">M</text>
+ <text x="16" y="107" text-anchor="middle" fill="#c6ac7d" font-size="7" font-family="monospace" letter-spacing="1">VACANCY</text>
+ <ellipse cx="16" cy="73" rx="63" ry="78" fill="url(#lamp)" filter="url(#blur)"/>
+</g>
+<g transform="translate(20 160)"><path d="M0 0V236" stroke="#171916" stroke-width="5"/><path d="M-17 0H17" stroke="#171916" stroke-width="5"/><rect x="-13" y="-3" width="26" height="9" fill="#d1b779"/><ellipse cx="0" cy="95" rx="60" ry="115" fill="url(#lamp)" filter="url(#blur)"/></g>
+<g transform="translate(338 190)"><path d="M0 0V205" stroke="#171916" stroke-width="5"/><path d="M-15 0H15" stroke="#171916" stroke-width="5"/><rect x="-12" y="-3" width="24" height="9" fill="#d1b779"/><ellipse cx="0" cy="96" rx="55" ry="105" fill="url(#lamp)" filter="url(#blur)"/></g>
+<path d="M0 358L360 328V640H0Z" fill="url(#asphalt)"/>
+<path d="M0 358L360 328" stroke="#a48c60" stroke-opacity=".35" stroke-width="3"/>
+<path d="M0 590H360" stroke="#a58d61" stroke-opacity=".35" stroke-width="2"/>
+<path d="M0 612H360" stroke="#c0a36d" stroke-opacity=".12" stroke-width="2"/>
+<path d="M0 360L360 335V640H0Z" fill="url(#grain)"/>
+<path d="M0 365L360 340V640H0Z" fill="url(#rain)" opacity=".65"/>
+<g transform="translate(106 414)">
+ <ellipse cx="78" cy="128" rx="100" ry="16" fill="#080b09" opacity=".8"/>
+ <path d="M5 70Q17 28 54 19L116 11Q148 11 169 53L189 75L193 112H0L0 87Z" fill="url(#car)" stroke="#171a17" stroke-width="5"/>
+ <path d="M48 22L118 15Q141 15 158 54H31Z" fill="#1b292d" stroke="#8b8064" stroke-width="3"/>
+ <path d="M91 18L91 55" stroke="#92876b" stroke-width="3"/>
+ <path d="M7 79H188" stroke="#b09a6d" stroke-width="4" opacity=".55"/>
+ <path d="M2 91H18M175 91H192" stroke="#bd684b" stroke-width="7"/>
+ <circle cx="38" cy="110" r="20" fill="#0c0e0d" stroke="#5d5a4d" stroke-width="6"/><circle cx="153" cy="110" r="20" fill="#0c0e0d" stroke="#5d5a4d" stroke-width="6"/>
+ <path d="M24 64Q90 59 164 64" fill="none" stroke="#c0b18c" stroke-opacity=".3" stroke-width="2"/>
+</g>
+<g transform="translate(14 551)"><rect width="82" height="12" rx="2" fill="#171a17" stroke="#777363" stroke-width="2"/><path d="M8 3V9M19 3V9M30 3V9M41 3V9M52 3V9M63 3V9M74 3V9" stroke="#b5a989" stroke-width="2"/></g>
+<g transform="translate(301 450)"><rect width="44" height="76" fill="#2a2b25" stroke="#9b8054" stroke-width="3"/><rect x="6" y="8" width="32" height="60" fill="#171c19"/><path d="M12 17H32M12 29H32M12 41H32M12 53H32" stroke="#a88d60" stroke-width="2"/><circle cx="32" cy="17" r="3" fill="#c2a16b"/></g>
+<path d="M0 0H360V640H0Z" fill="none" stroke="#070907" stroke-width="30" opacity=".4"/>
+<rect width="360" height="640" fill="#090b0a" opacity=".06"/>
+</svg>
