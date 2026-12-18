@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -89,6 +89,47 @@ describe('THE MOTEL game loop', () => {
 
     const empty = { ...createInitialState(), night: true, nightMinute: 24 * 60 };
     expect(advanceNightTime(empty, 20).event).toBeNull();
+  });
+
+  it('brings an occupied resident into the corridor at 01:10 after the room movement incident', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const first = advanceNightTime({ ...admitted, night: true, nightMinute: 24 * 60 }, 20);
+    const afterFirst = resolveNightEvent(first.state);
+    const corridor = advanceNightTime(afterFirst, 50);
+    expect(corridor.event?.id).toBe('resident-corridor');
+    expect(corridor.state.flags).toContain('resident-corridor-room-04');
+    expect(getResidentCorridorRoom(corridor.state)).toBe('04');
+    expect(corridor.state.nightMinute).toBe(25 * 60 + 10);
+  });
+
+  it('does not create a corridor presence without an occupied resident and the earlier incident', () => {
+    const empty = { ...createInitialState(), night: true, nightMinute: 25 * 60 };
+    expect(advanceNightTime(empty, 20).event).toBeNull();
+    const noIncident = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const atOne = { ...noIncident, night: true, nightMinute: 25 * 60 };
+    expect(advanceNightTime(atOne, 20).event).toBeNull();
+  });
+
+  it('resolves a corridor encounter once and reacts to resident trust', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const present = { ...admitted, night: true, nightMinute: 25 * 60 + 10, flags: [...admitted.flags, 'resident-movement-room-04', 'resident-corridor-room-04'], guestMemory: { ...admitted.guestMemory, evelyn: { ...admitted.guestMemory.evelyn, trust: 2 } } };
+    const result = resolveResidentCorridorEncounter(present, '04', 'approach');
+    expect(result.error).toBeUndefined();
+    expect(result.state.flags).toContain('resident-corridor-handled-1-04');
+    expect(result.state.guestMemory.evelyn.trust).toBe(3);
+    expect(result.state.journal[0].text).toMatch(/Хорошо, что это ты/i);
+    expect(resolveResidentCorridorEncounter(result.state, '04', 'wait').error).toMatch(/уже пережил/i);
+  });
+
+  it('records the corridor silhouette from the inspected hallway camera only once', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const present = { ...admitted, night: true, nightMinute: 25 * 60 + 10, flags: [...admitted.flags, 'resident-movement-room-04', 'resident-corridor-room-04'] };
+    expect(recordResidentCorridorMovement(present, '04')).toEqual(present);
+    const viewed = inspectCamera(present, 'hall');
+    const recorded = recordResidentCorridorMovement(viewed, '04');
+    expect(recorded.flags).toContain('camera-recorded-resident-corridor');
+    expect(recorded.evidence[0].id).toBe('camera-resident-corridor-04');
+    expect(recordResidentCorridorMovement(recorded, '04')).toEqual(recorded);
   });
 
   it('records resident movement from the hallway camera once, after the feed is inspected', () => {
