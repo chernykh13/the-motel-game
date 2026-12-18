@@ -835,6 +835,7 @@ export function resolveGuestRequest(state: GameState, decision: 'fulfill' | 'dec
 
 export function guestGreeting(state: GameState, guest: Guest): string {
   if (isRegularGuest(guest)) return guest.line;
+  if (guest.id === 'bell' && state.flags.includes('guest-bell-exposed')) return 'Я не говорил, что это удостоверение. Вы сами решили, что я хотел вас обмануть.';
   const memory = state.guestMemory[guest.id];
   if (!memory) return guest.line;
   const daysAway = Math.max(0, state.day - memory.lastDay);
@@ -844,7 +845,6 @@ export function guestGreeting(state: GameState, guest: Guest): string {
   if (guest.id === 'nora' && state.flags.includes('nora-door-left')) return 'Спасибо, что не открыли. Я слышала, как кто-то пытался повернуть ручку снаружи. Он ушёл только под утро.';
   if (guest.id === 'frank' && state.flags.includes('frank-woken')) return 'Вы всё-таки разбудили меня. Я проверил машину. Под капотом было тепло, а двигатель снят уже много лет.';
   if (guest.id === 'june' && state.flags.includes('june-suitcase-kept')) return 'Вы не открыли чемодан. Хорошо. Ночью он снова стучал, но теперь я знаю, что он вас не тронет.';
-  if (guest.id === 'bell' && state.flags.includes('guest-bell-exposed')) return 'Я не говорил, что это удостоверение. Вы сами решили, что я хотел вас обмануть.';
   if (state.flags.includes('resident-movement-admitted-guest-' + guest.id)) return 'Я вернулся, потому что вы поверили мне в прошлый раз. Только, пожалуйста, не спрашивайте, что было под кроватью.';
   if (state.flags.includes('resident-movement-denied-guest-' + guest.id)) return 'Я уже объяснял вам: в номере ничего не было. Неужели вы до сих пор думаете, что я что-то скрываю?';
   if (memory.lastOutcome === 'refused') {
