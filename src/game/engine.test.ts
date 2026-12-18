@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
@@ -664,6 +664,38 @@ describe('THE MOTEL game loop', () => {
     expect(state.day).toBe(2);
   });
 
+
+  it('forecasts the morning balance and separates a waiting guest offer from confirmed income', () => {
+    const initial = createInitialState();
+    const forecast = getShiftForecast(initial);
+    expect(forecast.incomeToday).toBe(0);
+    expect(forecast.expensesToday).toBe(0);
+    expect(forecast.projectedNightCost).toBe(18);
+    expect(forecast.projectedBalance).toBe(108);
+    expect(forecast.potentialGuestPrice).toBe(28);
+    expect(forecast.projectedBalanceIfAccepted).toBe(132);
+  });
+
+  it('includes occupied-room costs and maintenance wear in the night forecast', () => {
+    const initial = createInitialState();
+    const accepted = resolveGuest(verifyGuestDocuments(initial), 'accept').state;
+    const forecast = getShiftForecast(accepted);
+    expect(forecast.incomeToday).toBe(28);
+    expect(forecast.occupiedRooms).toBe(1);
+    expect(forecast.projectedNightCost).toBe(22);
+    expect(forecast.projectedBalance).toBe(132);
+    expect(forecast.potentialGuestPrice).toBe(65);
+    expect(forecast.projectedBalanceIfAccepted).toBe(193);
+  });
+
+  it('warns about the next-night surcharge when a system will cross the critical threshold', () => {
+    const state = { ...createInitialState(), maintenance: { heating: 50, plumbing: 100, electrical: 100 } };
+    const forecast = getShiftForecast(state);
+    expect(forecast.projectedMaintenance.heating).toBe(42);
+    expect(forecast.projectedSurcharge).toBe(8);
+    expect(forecast.projectedNightCost).toBe(26);
+    expect(forecast.projectedBalance).toBe(100);
+  });
 
   it('charges daily operating costs and increases them for occupied rooms', () => {
     const empty = createInitialState();
