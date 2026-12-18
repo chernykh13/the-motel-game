@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight, DoorOpen, Volume2, VolumeX } from 'lucide-react';
 import {
-  STORAGE_KEY, advanceShift, advanceDayTime, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue,
+  STORAGE_KEY, advanceShift, advanceDayTime, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation,
   loadGame, resolveGuest, resolveNightEvent, serializeGame, verifyGuestDocuments,
   discoverEvidence, inspectCamera, recordCameraFigure, takeInventoryItem, useInventoryItem, canUseInventoryItem, resolvePhoneWhisper, guestGreeting, guestDocumentAssessment, confrontGuestLie, type Evidence, type Entry, type GameState, type InventoryItem, type RoomServiceIssue
 } from './game/engine';
@@ -315,10 +315,14 @@ function ParkingScene({ game, onNotice, onEvidence, onNavigate, onTakeItem, inve
   </section>;
 }
 
-function GuestRoomScene({ game, roomId, onClean, onNotice, onEvidence, onNavigate, onTakeItem, inventory, selectedItem, onUseItem, serviceIssue, onResolveServiceIssue }: { game: GameState; roomId: string; onClean: () => void; onNotice: (message: string) => void; onEvidence: (evidence: Evidence) => void; onNavigate: (target: string) => void; onTakeItem: (item: Omit<InventoryItem, 'usedAt'>) => void; inventory: InventoryItem[]; selectedItem: InventoryItem | null; onUseItem: (id: string, targetId: string, targetLabel: string) => void; serviceIssue: RoomServiceIssue | null; onResolveServiceIssue: () => void }) {
+function GuestRoomScene({ game, roomId, onClean, onNotice, onEvidence, onNavigate, onTakeItem, inventory, selectedItem, onUseItem, serviceIssue, onResolveServiceIssue, onResidentDecision }: { game: GameState; roomId: string; onClean: () => void; onNotice: (message: string) => void; onEvidence: (evidence: Evidence) => void; onNavigate: (target: string) => void; onTakeItem: (item: Omit<InventoryItem, 'usedAt'>) => void; inventory: InventoryItem[]; selectedItem: InventoryItem | null; onUseItem: (id: string, targetId: string, targetLabel: string) => void; serviceIssue: RoomServiceIssue | null; onResolveServiceIssue: () => void; onResidentDecision: (decision: 'ask' | 'leave') => void }) {
   const status = game.rooms[roomId];
   const [inspected, setInspected] = useState<string[]>([]);
   const [activeObject, setActiveObject] = useState<string | null>(null);
+  const [showResident, setShowResident] = useState(false);
+  const resident = getResidentForRoom(game, roomId);
+  const residentDialogue = getResidentDialogue(game, roomId);
+  const residentVisible = !game.night || game.nightMinute < 24 * 60 || game.nightMinute >= 26 * 60 + 30;
   const lateNight = game.night && game.nightMinute >= 26 * 60;
   const anomaly = lateNight && roomId === '04' && game.flags.includes('parking-figure');
   const objects = [
@@ -345,6 +349,10 @@ function GuestRoomScene({ game, roomId, onClean, onNotice, onEvidence, onNavigat
       {status==='occupied' && <div className="room-suitcase"/>}
       {anomaly && <div className="room-reflection"/>}
       <div className="room-vignette"/>
+      {resident && residentVisible && <button className={'resident-presence '+(game.guestMemory[resident.id]?.trust ?? 0) < -1 ? ' guarded' : ''} aria-label={'Поговорить с постояльцем: '+resident.name} onClick={()=>setShowResident(!showResident)}><img src={resident.id === 'bell' ? '/assets/characters/mr-bell-neutral.svg' : resident.id === 'miller' ? '/assets/characters/thomas-miller-neutral.svg' : '/assets/characters/evelyn-harper-neutral.svg'} alt=""/><span>{resident.name}</span></button>}
+      {resident && !residentVisible && <div className="resident-absence">В номере слышны шаги. Постоялец не отвечает.</div>}
+      {resident && showResident && residentVisible && <div className="resident-card" role="group" aria-label="Разговор с постояльцем"><button className="world-object-close" aria-label="Закрыть разговор" onClick={()=>setShowResident(false)}>×</button><small>ПОСТОЯЛЕЦ · ROOM {roomId}</small><b>{resident.name}</b><p>«{residentDialogue}»</p>{game.flags.includes('resident-talked-'+game.day+'-'+roomId) ? <span className="request-result fulfilled">СЕГОДНЯ ВЫ УЖЕ ГОВОРИЛИ</span> : <div className="resident-actions"><button onClick={()=>{onResidentDecision('leave');setShowResident(false);}}>Не беспокоить</button><button className="primary" onClick={()=>{onResidentDecision('ask');setShowResident(false);}}>Спросить, всё ли в порядке</button></div>}</div>}
+
       {objects.map(item=><button key={item.id} className={'room-hotspot object-'+item.id+(inspected.includes(item.id)?' inspected':'')+(activeObject===item.id?' selected':'')} aria-label={'Выбрать: '+item.label} aria-expanded={activeObject===item.id} onClick={()=>setActiveObject(activeObject===item.id?null:item.id)}><span>{inspected.includes(item.id)?'✓':''}</span></button>)}
       {status==='dirty' && <button className="room-hotspot object-clean" aria-label="Убрать номер" onClick={onClean}><span>УБРАТЬ</span></button>}
       <ScenePortals exits={[{id:'rooms',label:'В КОРИДОР',side:'right'}]} onNavigate={onNavigate}/>
@@ -358,7 +366,7 @@ function GuestRoomScene({ game, roomId, onClean, onNotice, onEvidence, onNavigat
       </div>}
     </div>
     <div className="room-inspection-heading"><div><small>GUEST ROOM · КОСНИСЬ ПРЕДМЕТА</small><b>НОМЕР {roomId}</b></div><span className={'room-state '+status}>{status==='free'?'ПОДГОТОВЛЕН':status==='occupied'?'ЗАНЯТ':'НЕ УБРАН'}</span></div>
-    <p className="room-description">{status==='occupied'?(serviceIssue?'Постоялец находится внутри. У него есть просьба, которую можно решить прямо в номере.':'Гость находится внутри. Можно осмотреть только то, что видно с порога.'):status==='dirty'?'После выезда остались следы пребывания. Номер закрыт для новых постояльцев.':'Номер пуст. Всё выглядит привычно, но тишина здесь кажется неестественной.'}</p>
+    <p className="room-description">{status==='occupied'?(resident?(residentVisible?'Постоялец находится в комнате. Нажми на его фигуру, чтобы поговорить.':'Из комнаты доносятся шаги, но постоялец не отвечает.'):'В комнате кто-то есть, но ты не можешь разобрать, кто именно.'):status==='dirty'?'После выезда остались следы пребывания. Номер закрыт для новых постояльцев.':'Номер пуст. Всё выглядит привычно, но тишина здесь кажется неестественной.'}</p>
     <p className="corridor-note">Некоторые детали выглядят иначе, если задержать на них взгляд.</p>
   </section>;
 }
@@ -539,6 +547,12 @@ export default function App() {
     log('Проведена уборка номера ' + id + '. Расходы: $6.', 'good');
   };
   const activeGuestRequest = game.guest ? getGuestRequest(game.guest) : null;
+  const handleResidentDecision = (roomId: string, decision: 'ask' | 'leave') => {
+    const result = resolveResidentConversation(game, roomId, decision);
+    if (result.error) { setNotice(result.error); return; }
+    setGame(timed(result.state, 5));
+    setNotice(decision === 'ask' ? 'Ты уделил постояльцу время. Доверие немного выросло.' : 'Ты решил не беспокоить постояльца.');
+  };
   const resolveServiceIssue = (roomId: string) => {
     const result = resolveRoomServiceIssue(game, roomId);
     if (result.error) { setNotice(result.error); return; }
@@ -556,7 +570,7 @@ export default function App() {
     <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
       {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} guestId={game.guest?.id ?? null} guestMood={game.guest?.id === 'bell' && game.flags.includes('guest-bell-exposed') ? 'guarded' : game.guest && (game.inspected || game.docs) ? 'wary' : 'neutral'} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div></>}
       {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
-      {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice} onEvidence={recordEvidence} onTakeItem={takeItem} inventory={game.inventory} selectedItem={selectedInventoryItem} onUseItem={applyItem} serviceIssue={getRoomServiceIssue(game, selectedRoom)} onResolveServiceIssue={()=>resolveServiceIssue(selectedRoom)}/>}
+      {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice} onEvidence={recordEvidence} onTakeItem={takeItem} inventory={game.inventory} selectedItem={selectedInventoryItem} onUseItem={applyItem} serviceIssue={getRoomServiceIssue(game, selectedRoom)} onResolveServiceIssue={()=>resolveServiceIssue(selectedRoom)} onResidentDecision={(decision)=>handleResidentDecision(selectedRoom,decision)}/>}
       {screen === 'parking' && <ParkingScene game={game} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onEvidence={recordEvidence} onTakeItem={takeItem} inventory={game.inventory} selectedItem={selectedInventoryItem} onUseItem={applyItem}/>}
       {['guest-room','parking'].includes(screen) && <div className="inventory-overlay"><div className="inventory-label"><span>ИНВЕНТАРЬ</span><small>{game.inventory.filter(item=>!item.usedAt).length} ПРЕДМ.</small></div><div className="inventory-slots">{game.inventory.length === 0 ? <span className="inventory-empty">Пока пусто</span> : game.inventory.map(item=><button key={item.id} className={'inventory-item'+(item.usedAt?' used':'')+(selectedInventoryId===item.id?' active':'')} disabled={!!item.usedAt} onClick={()=>setSelectedInventoryId(selectedInventoryId===item.id?null:item.id)}><b>{item.title}</b><small>{item.usedAt?'ИСПОЛЬЗОВАНО':selectedInventoryId===item.id?'ВЫБРАНО':'ВЫБРАТЬ'}</small></button>)}</div>{selectedInventoryItem && <p className="inventory-hint">{selectedInventoryItem.detail} Коснись объекта и выбери «Применить».</p>}</div>}
        {screen === 'cameras' && <CameraRoom game={game} time={time} onAdvance={triggerEvent} onNotice={setNotice} onInspect={(cameraId)=>setGame(g=>inspectCamera(g,cameraId))} onRecord={()=>setGame(g=>recordCameraFigure(g))}/>}
