@@ -26,68 +26,20 @@ function LobbyScene({ time, night, hasGuest, guestId, onNotice, onGuest, onPhone
   };
   const selectedObject = activeObject ? objectInfo[activeObject] : null;
   return <div className="lobby-scene">
-    <svg viewBox="305 0 290 520" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="wall" x2="0" y2="1"><stop stopColor="#38372f"/><stop offset="1" stopColor="#201f1a"/></linearGradient>
-        <linearGradient id="windowNight" x2="0" y2="1"><stop stopColor="#111d24"/><stop offset=".62" stopColor="#29383a"/><stop offset="1" stopColor="#171d1b"/></linearGradient>
-        <linearGradient id="counterWood" x2="0" y2="1"><stop stopColor="#76563a"/><stop offset=".16" stopColor="#4a3527"/><stop offset="1" stopColor="#211b16"/></linearGradient>
-        <radialGradient id="lampGlow"><stop stopColor="#f4c778" stopOpacity=".46"/><stop offset="1" stopColor="#e9b55b" stopOpacity="0"/></radialGradient>
-        <pattern id="wallpaper" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M19 0V38M0 19H38" stroke="#b09a70" strokeOpacity=".07" strokeWidth="1"/><circle cx="19" cy="19" r="2" fill="#b09a70" fillOpacity=".08"/></pattern>
-        <filter id="softGlow"><feGaussianBlur stdDeviation="13"/></filter>
-      </defs>
-      <rect width="900" height="520" fill="url(#wall)"/><rect width="900" height="520" fill="url(#wallpaper)"/>
-      <path d="M0 0H900V42H0Z" fill="#171713"/><path d="M0 43H900" stroke="#8e7853" strokeOpacity=".4"/>
-      <rect x="162" y="75" width="575" height="267" rx="3" fill="#171714" stroke="#8d7650" strokeWidth="15"/>
-      <rect x="178" y="91" width="543" height="235" fill="url(#windowNight)"/>
-      <path d="M178 253Q270 213 365 250T550 246T721 236V326H178Z" fill="#151d1b"/>
-      <path d="M178 286L721 265M178 300L721 279" stroke="#a8b7b1" strokeOpacity=".1" strokeWidth="2"/>
-      <path d="M430 91V326M178 208H721" stroke="#7d735e" strokeWidth="5" opacity=".8"/>
-      <g className="rain-streaks" opacity=".38" stroke="#b9c9c4" strokeWidth="2"><path d="M240 94L208 198M298 92L265 214M372 94L344 188M505 95L474 214M606 93L579 211M680 95L649 212"/><path d="M228 220L201 298M320 217L291 309M557 217L529 310M684 216L655 306"/></g>
-      <g transform="translate(550 108)"><rect width="132" height="58" rx="2" fill="#18201d" stroke="#b49b69" strokeWidth="2"/><text x="66" y="22" textAnchor="middle" fill="#d9c397" fontSize="12" fontFamily="monospace" letterSpacing="3">MOTEL</text><text x="66" y="45" textAnchor="middle" fill="#d9c397" fontSize="23" fontFamily="Georgia">VACANCY</text></g>
-      <rect x="0" y="354" width="900" height="166" fill="#191713"/><path d="M0 356H900" stroke="#9d8053" strokeWidth="8"/><path d="M0 374L900 374V520H0Z" fill="url(#counterWood)"/><path d="M0 389H900M0 502H900" stroke="#bd9360" strokeOpacity=".2" strokeWidth="3"/>
-      <ellipse className="lamp-aura" cx="145" cy="358" rx="150" ry="105" fill="url(#lampGlow)" filter="url(#softGlow)"/>
-      <g transform="translate(126 250)"><path d="M0 80L-23 4H43L21 80Z" fill="#b49a6c"/><path d="M-23 4Q10 -15 43 4" fill="#d0b77e"/><path d="M10 80V115" stroke="#a58a5b" strokeWidth="7"/><ellipse cx="10" cy="116" rx="36" ry="8" fill="#3c3022"/></g>
-      <g transform="translate(350 385)"><rect width="195" height="84" rx="3" fill="#2a251e" stroke="#9b7a4d" strokeWidth="3"/><rect x="10" y="10" width="175" height="64" fill="#171613"/><text x="97" y="39" fill="#c6a878" textAnchor="middle" fontSize="18" fontFamily="Georgia" letterSpacing="4">THE MOTEL</text><text x="97" y="58" fill="#84745a" textAnchor="middle" fontSize="9" fontFamily="monospace" letterSpacing="3">OFFICE · ROUTE 9</text></g>
-      <g transform="translate(608 372)"><rect width="110" height="12" rx="2" fill="#a77c4d"/><rect x="7" y="-25" width="96" height="25" fill="#30271e" stroke="#8f7048"/><path d="M17 -25V-47H93V-25" fill="#493522" stroke="#9d7c50"/><circle cx="55" cy="-36" r="5" fill="#c8a36a"/></g>
-      <g transform="translate(754 287)"><rect width="83" height="68" fill="#31271e" stroke="#8b714d" strokeWidth="3"/><rect x="8" y="8" width="67" height="52" fill="#171916"/><circle cx="41" cy="34" r="3" fill="#c9aa70"/><text x="41" y="81" textAnchor="middle" fill="#a58c64" fontSize="9" fontFamily="monospace">ROOM KEYS</text></g>
-      <g transform="translate(42 310)"><rect x="0" y="0" width="67" height="44" rx="3" fill="#29241c" stroke="#92764e" strokeWidth="2"/><path d="M12 9H55M12 17H48M12 25H52" stroke="#bba477" strokeWidth="2" opacity=".7"/><text x="33" y="57" textAnchor="middle" fill="#a58c64" fontSize="8" fontFamily="monospace">GUEST BOOK</text></g>
-      <g transform="translate(488 24)"><rect width="94" height="38" rx="2" fill="#171714" stroke="#806a49"/><text x="47" y="24" textAnchor="middle" fill="#c4a878" fontSize="17" fontFamily="monospace">{time}</text></g>
+    <svg viewBox="0 0 360 640" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid meet">
+      <image href="/assets/backgrounds/reception-portrait.svg" x="0" y="0" width="360" height="640" preserveAspectRatio="none"/>
       <g className={hasGuest ? "lobby-guest waiting" : "lobby-guest"}>
-        <ellipse cx="451" cy="355" rx="53" ry="8" fill="#080807" opacity=".65"/>
-        <image href={guestId === 'bell' ? '/assets/characters/mr-bell-neutral.svg' : guestId === 'miller' ? '/assets/characters/thomas-miller-neutral.svg' : '/assets/characters/evelyn-harper-neutral.svg'} x="397" y="185" width="108" height="174" preserveAspectRatio="xMidYMax meet" role="img" aria-label={guestId === 'bell' ? 'Мистер Белл у стойки регистрации' : guestId === 'miller' ? 'Томас Миллер у стойки регистрации' : 'Эвелин Харпер у стойки регистрации'}/>
+        <ellipse cx="180" cy="420" rx="47" ry="7" fill="#080807" opacity=".65"/>
+        <image href={guestId === 'bell' ? '/assets/characters/mr-bell-neutral.svg' : guestId === 'miller' ? '/assets/characters/thomas-miller-neutral.svg' : '/assets/characters/evelyn-harper-neutral.svg'} x="130" y="205" width="100" height="220" preserveAspectRatio="xMidYMax meet" role="img" aria-label={guestId === 'bell' ? 'Мистер Белл у стойки регистрации' : guestId === 'miller' ? 'Томас Миллер у стойки регистрации' : 'Эвелин Харпер у стойки регистрации'}/>
       </g>
-      <g transform="translate(218 386)">
-        <path d="M0 8Q0 0 9 0H63Q72 0 72 8V36H0Z" fill="#29251e" stroke="#9b7a4d" strokeWidth="2"/>
-        <path d="M8 9H64M8 16H64M8 23H64" stroke="#bca77e" strokeWidth="2" opacity=".75"/>
-        <path d="M24 0V-10H48V0" fill="#51402d" stroke="#9b7a4d" strokeWidth="2"/>
+      <g transform="translate(264 22)">
+        <rect width="72" height="30" rx="2" fill="#171714" stroke="#806a49"/>
+        <text x="36" y="20" textAnchor="middle" fill="#c4a878" fontSize="13" fontFamily="monospace">{time}</text>
       </g>
-      <rect width="900" height="520" fill={night ? "#0a141a" : "#c28b4b"} opacity={night ? ".16" : ".05"}/><path d="M0 0H900V520H0Z" fill="none" stroke="#080806" strokeWidth="36" opacity=".38"/>
-      <g transform="translate(312 315)">
-        <ellipse className="lamp-aura" cx="22" cy="30" rx="38" ry="40" fill="#e9b55b" opacity=".10" filter="url(#softGlow)"/>
-        <path d="M0 16L-8 -7H50L42 16Z" fill="#b49a6c" stroke="#6c5638" strokeWidth="2"/>
-        <path d="M-8 -7Q21 -24 50 -7" fill="#d0b77e"/>
-        <path d="M21 16V52" stroke="#a58a5b" strokeWidth="6"/>
-        <ellipse cx="21" cy="53" rx="27" ry="6" fill="#3c3022"/>
+      <g className="rain-streaks" opacity=".38" stroke="#c3d0ca" strokeWidth="1.5">
+        <path d="M54 68L43 123M93 70L80 139M145 69L132 126M211 68L199 132M265 70L252 139M312 68L300 126"/>
       </g>
-      <g transform="translate(313 405) rotate(-4 30 18)">
-        <rect width="64" height="42" rx="3" fill="#29241c" stroke="#b18e5a" strokeWidth="2"/>
-        <path d="M8 9H55M8 17H48M8 25H53M8 33H39" stroke="#c7ad7b" strokeWidth="2" opacity=".8"/>
-        <path d="M0 2L32 14L64 2" fill="none" stroke="#8e714a" strokeWidth="2"/>
-        <text x="32" y="55" textAnchor="middle" fill="#b79b6a" fontSize="7" fontFamily="monospace" letterSpacing="1">GUEST BOOK</text>
-      </g>
-      <g transform="translate(548 255)">
-        <rect width="43" height="64" rx="2" fill="#30271e" stroke="#8b714d" strokeWidth="3"/>
-        <path d="M7 10H36M7 22H36M7 34H36M7 46H36" stroke="#a88a5b" strokeWidth="2"/>
-        <g fill="#c6a36a"><circle cx="13" cy="10" r="3"/><circle cx="29" cy="22" r="3"/><circle cx="17" cy="34" r="3"/></g>
-        <text x="21" y="76" textAnchor="middle" fill="#a58c64" fontSize="7" fontFamily="monospace">KEYS</text>
-      </g>
-      <g transform="translate(526 407)">
-        <path d="M4 23Q2 4 25 4Q48 4 46 23V39H4Z" fill="#24211b" stroke="#a78350" strokeWidth="3"/>
-        <path d="M10 19Q25 12 40 19" fill="none" stroke="#c0a16c" strokeWidth="3"/>
-        <rect x="12" y="25" width="26" height="10" rx="4" fill="#151512" stroke="#8c7048"/>
-        <path d="M25 4V-3" stroke="#b89b68" strokeWidth="3"/>
-        <text x="25" y="53" textAnchor="middle" fill="#a58c64" fontSize="7" fontFamily="monospace">TELEPHONE</text>
-      </g>
+      <ellipse className="lamp-aura" cx="73" cy="403" rx="72" ry="57" fill="#e9b55b" opacity=".12"/>
     </svg>
     {(['window','book','keys','guest','phone'] as const).map(id => <button key={id} className={`scene-hotspot hotspot-${id}${activeObject === id ? ' selected' : ''}`} aria-label={objectInfo[id].title} aria-expanded={activeObject === id} onClick={() => setActiveObject(activeObject === id ? null : id)}><span className="hotspot-pip"/>{activeObject === id && <span className="hotspot-tag">{objectInfo[id].title}</span>}</button>)}
     <ScenePortals exits={[{id:'rooms',label:'КОРИДОР',side:'left'},{id:'parking',label:'ВЫХОД НА ПАРКОВКУ',side:'right'}]} onNavigate={onNavigate}/>
