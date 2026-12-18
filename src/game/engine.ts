@@ -5,6 +5,7 @@ export type Entry = { time: string; text: string; kind: 'normal' | 'warning' | '
 export type Evidence = { id: string; title: string; detail: string; location: string };
 export type InventoryItem = { id: string; title: string; detail: string; source: string; usedAt: string | null };
 export type GuestMemory = { visits: number; lastOutcome: 'accepted' | 'refused'; lastDay: number; trust: number; wasInspected: boolean; documentsChecked: boolean; lastRoom?: string; };
+export type RoomServiceIssue = { id: string; roomId: string; guestId: string; title: string; detail: string; targetObject: 'bed' | 'phone' | 'table' | 'bath'; cost: number; status: 'pending' | 'resolved' | 'missed' };
 export type GameState = {
   day: number;
   night: boolean;
@@ -24,6 +25,7 @@ export type GameState = {
   evidence: Evidence[];
   inventory: InventoryItem[];
   guestMemory: Record<string, GuestMemory>;
+  serviceIssues: RoomServiceIssue[];
 };
 
 export const guests: Guest[] = [
@@ -47,7 +49,7 @@ export function createInitialState(): GameState {
     guestIndex: 0, guest: guestForShift(1, 0), inspected: false, docs: false, eventSeen: false,
     nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
     journal: [{ time:'18:40', text:'Вы открыли мотель и приняли ключи от стойки. В книге остались записи прежнего владельца.', kind:'normal' }],
-    flags: [], evidence: [], inventory: [], guestMemory: {}
+    flags: [], evidence: [], inventory: [], guestMemory: {}, serviceIssues: []
   };
 }
 
@@ -78,6 +80,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
           ...(typeof memory.lastRoom === 'string' ? { lastRoom: memory.lastRoom } : {})
         } satisfies GuestMemory]];
       })) : {},
+      serviceIssues: Array.isArray(parsed.serviceIssues) ? parsed.serviceIssues.filter((item): item is RoomServiceIssue => !!item && typeof item.id === 'string' && typeof item.roomId === 'string' && typeof item.guestId === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && ['bed','phone','table','bath'].includes(item.targetObject) && Number.isFinite(item.cost) && ['pending','resolved','missed'].includes(item.status)) : [],
       shiftMinute: Number.isFinite(parsed.shiftMinute) ? Math.min(21 * 60 + 59, Math.max(18 * 60 + 40, Number(parsed.shiftMinute))) : 18 * 60 + 40,
       nightMinute: Number.isFinite(parsed.nightMinute) ? Math.min(29 * 60 + 59, Math.max(22 * 60, Number(parsed.nightMinute))) : 22 * 60,
       activeEvent: typeof parsed.activeEvent === 'string' ? parsed.activeEvent : null,
@@ -211,6 +214,38 @@ export function confrontGuestLie(state: GameState): GameState {
   };
 }
 
+function residentIssueForGuest(guest: Guest, day: number): RoomServiceIssue {
+  const common = { id: 'resident-' + guest.id + '-' + day, roomId: guest.room, guestId: guest.id, status: 'pending' as const };
+  if (guest.id === 'evelyn') return { ...common, title: 'В номере холодно', detail: 'Эвелин просит принести дополнительное одеяло. В комнате заметно тянет от окна.', targetObject: 'bed', cost: 2 };
+  if (guest.id === 'miller') return { ...common, title: 'Не работает лампа', detail: 'Томас говорит, что настольная лампа у кровати не включается. Нужна новая лампочка.', targetObject: 'table', cost: 3 };
+  return { ...common, title: 'Свет в ванной', detail: 'Белл сообщает, что свет в ванной мигает. Он просит не заходить внутрь, пока неисправность не устранена.', targetObject: 'bath', cost: 4 };
+}
+
+export function getRoomServiceIssue(state: GameState, roomId: string): RoomServiceIssue | null {
+  return state.serviceIssues.find(issue => issue.roomId === roomId && issue.status === 'pending') ?? null;
+}
+
+export function resolveRoomServiceIssue(state: GameState, roomId: string): { state: GameState; error?: string } {
+  const issue = getRoomServiceIssue(state, roomId);
+  if (!issue) return { state, error: 'В этом номере нет нерешённых просьб.' };
+  if (state.money < issue.cost) return { state, error: 'Не хватает денег на обслуживание. Нужно $' + issue.cost + '.' };
+  const memory = state.guestMemory[issue.guestId];
+  const entry: Entry = {
+    time: state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute),
+    text: 'Обслуживание номера ' + roomId + ': ' + issue.title.toLowerCase() + '. ' + (issue.cost ? 'Расходы: $' + issue.cost + '.' : 'Проблема устранена без расходов.'),
+    kind: 'good'
+  };
+  return {
+    state: {
+      ...state,
+      money: state.money - issue.cost,
+      serviceIssues: state.serviceIssues.map(item => item.id === issue.id ? { ...item, status: 'resolved' } : item),
+      guestMemory: memory ? { ...state.guestMemory, [issue.guestId]: { ...memory, trust: Math.min(3, memory.trust + 1) } } : state.guestMemory,
+      journal: [entry, ...state.journal].slice(0, 40)
+    }
+  };
+}
+
 export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): { state: GameState; error?: string } {
   const guest = state.guest;
   if (!guest) return { state, error: 'Сейчас никто не стоит у стойки.' };
@@ -247,6 +282,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
     inspected: false,
     docs: false,
     rooms: decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms,
+    serviceIssues: decision === 'accept' ? [...state.serviceIssues, residentIssueForGuest(guest, state.day)] : state.serviceIssues,
     money: decision === 'accept' ? state.money + guest.price : state.money,
     flags: decision === 'refuse' && guest.suspicious && !flags.includes('refused-stranger') ? [...flags, 'refused-stranger'] : flags,
     guestMemory: { ...state.guestMemory, [guest.id]: memory }
@@ -343,11 +379,23 @@ export function advanceShift(state: GameState): GameState {
   const dailyCost = DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST;
   const rooms = Object.fromEntries(Object.entries(state.rooms).map(([id, status]) => [id, status === 'occupied' ? 'dirty' : status])) as Record<string, RoomState>;
   const day = state.day + 1;
+  const missed = state.serviceIssues.filter(issue => issue.status === 'pending');
+  const serviceIssues = state.serviceIssues.map(issue => issue.status === 'pending' ? { ...issue, status: 'missed' as const } : issue);
+  const guestMemory = { ...state.guestMemory };
+  for (const issue of missed) {
+    const memory = guestMemory[issue.guestId];
+    if (memory) guestMemory[issue.guestId] = { ...memory, trust: Math.max(-3, memory.trust - 1) };
+  }
   const balanceEntry: Entry = {
     time: '06:00',
     text: 'Утренний расчёт: коммунальные услуги и содержание мотеля — $' + dailyCost + ' (базовые расходы $18 плюс $4 за каждый занятый номер).',
     kind: 'warning'
   };
+  const missedEntries: Entry[] = missed.map(issue => ({
+    time: '06:00',
+    text: 'Жалоба из номера ' + issue.roomId + ' осталась без ответа: «' + issue.title + '». Доверие постояльца снизилось.',
+    kind: 'warning'
+  }));
   return {
     ...state,
     rooms,
@@ -363,7 +411,9 @@ export function advanceShift(state: GameState): GameState {
     inspected: false,
     docs: false,
     eventSeen: false,
-    journal: [balanceEntry, ...state.journal].slice(0, 40)
+    serviceIssues,
+    guestMemory,
+    journal: [balanceEntry, ...missedEntries, ...state.journal].slice(0, 40)
   };
 }
 
