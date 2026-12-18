@@ -240,3 +240,10 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The existing story guests retain their investigation, trust, requests and consequences. The motel-wide atmosphere and independent events remain part of the night.
 - Existing saves remain compatible; the shift roster is generated from the current day and existing guest index.
 - Added regression coverage for roster balance, payment, no-service behaviour and no resident-night incidents for ordinary-only occupancy.
+
+
+## Suspicious guest risk and reward · 1.7
+- Mr Bell now offers $65 for one night, substantially above ordinary room rates, while presenting a paper that does not verify his identity.
+- The guest dialogue explicitly frames the decision: take the unusually high payment and accept the overnight risk, or refuse and forfeit the money.
+- Admitting Bell records his room assignment and changes the 03:10 room incident into a direct response from room 07. Refusing him records the refusal and forfeits the offered payment.
+- Added regression scenarios for the financial trade-off, occupant assignment and Bell-specific overnight consequence.
