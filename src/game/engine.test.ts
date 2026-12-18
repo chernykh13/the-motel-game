@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift, guests
+  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction
 } from './engine';
 
 describe('THE MOTEL game loop', () => {
@@ -83,6 +83,36 @@ describe('THE MOTEL game loop', () => {
     expect(guestGreeting(june, guests.find(item => item.id === 'june')!)).toContain('чемодан');
     expect(guestGreeting(frank, guests.find(item => item.id === 'frank')!)).toContain('разбудили');
     expect(guestGreeting(nora, guests.find(item => item.id === 'nora')!)).toContain('не открыли');
+  });
+
+  it('reveals a guest confession only when the player has earned enough trust', () => {
+    const base = createInitialState();
+    const trusted = {
+      ...base,
+      inspected: true,
+      flags: ['guest-observed-evelyn-1', 'guest-questioned-evelyn-1'],
+      guestMemory: { evelyn: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 1, wasInspected: true, documentsChecked: true } }
+    };
+    const result = pressGuestContradiction(trusted);
+    expect(result.error).toBeUndefined();
+    expect(result.state.flags).toContain('guest-confronted-evelyn-1');
+    expect(result.state.evidence[0].id).toBe('guest-confession-evelyn-1');
+    expect(result.response).toContain('оказалась внутри');
+  });
+
+  it('makes premature accusations backfire and prevents repeating the confrontation', () => {
+    const base = createInitialState();
+    const wary = {
+      ...base,
+      inspected: true,
+      flags: ['guest-observed-evelyn-1', 'guest-questioned-evelyn-1'],
+      guestMemory: { evelyn: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 0, wasInspected: true, documentsChecked: true } }
+    };
+    const result = pressGuestContradiction(wary);
+    expect(result.state.flags).toContain('guest-confronted-evelyn-1');
+    expect(result.state.evidence.some(item => item.id === 'guest-confession-evelyn-1')).toBe(false);
+    expect(result.state.guestMemory.evelyn.trust).toBe(-1);
+    expect(pressGuestContradiction(result.state).error).toContain('уже потребовал');
   });
 
   it('distinguishes a long absence from a next-day return in guest greetings', () => {
