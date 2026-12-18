@@ -27,4 +27,7 @@
 <path d="M73 174Q43 188 29 229L10 386Q64 414 130 412Q197 414 250 384L231 229Q216 188 187 174L162 158H98Z" fill="url(#grain)"/>
 <path d="M111 183L97 213M151 183L165 213" stroke="#c3b9a2" stroke-opacity=".18" stroke-width="2"/>
 <path d="M97 130Q105 135 113 132M147 132Q157 135 164 129" stroke="#57453d" stroke-width="1.4" fill="none"/>
+
+<!-- Quiet blink; shared timing with the other guest portraits. -->
+<path d="M96 112 Q111 106 124 112 Q111 118 96 112Z M138 112 Q153 106 166 112 Q153 118 138 112Z" fill="#b28e78" opacity="0"><animate attributeName="opacity" values="0;0;0;1;0;0" keyTimes="0;0.42;0.435;0.45;0.465;1" dur="6.1s" repeatCount="indefinite"/></path>
 </svg>
