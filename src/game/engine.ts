@@ -90,12 +90,10 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
         ? Object.fromEntries(Object.entries(parsed.roomResidents as Record<string, unknown>).filter(([roomId, guestId]) => Object.prototype.hasOwnProperty.call(fallback.rooms, roomId) && typeof guestId === 'string' && guests.some(guest => guest.id === guestId)))
         : {}
     };
-    if (Object.keys(merged.roomResidents).length === 0) {
-      for (const [roomId, roomState] of Object.entries(merged.rooms)) {
-        if (roomState !== 'occupied') continue;
-        const latestIssue = [...merged.serviceIssues].reverse().find(issue => issue.roomId === roomId);
-        if (latestIssue && guests.some(guest => guest.id === latestIssue.guestId)) merged.roomResidents[roomId] = latestIssue.guestId;
-      }
+    for (const [roomId, roomState] of Object.entries(merged.rooms)) {
+      if (roomState !== 'occupied' || merged.roomResidents[roomId]) continue;
+      const latestIssue = [...merged.serviceIssues].reverse().find(issue => issue.roomId === roomId);
+      if (latestIssue && guests.some(guest => guest.id === latestIssue.guestId)) merged.roomResidents[roomId] = latestIssue.guestId;
     }
     if (!Number.isFinite(merged.day) || merged.day < 1) merged.day = 1;
     if (!Number.isFinite(merged.guestIndex) || merged.guestIndex < 0) merged.guestIndex = 0;
