@@ -381,6 +381,53 @@ export function verifyGuestDocuments(state: GameState): GameState {
   return { ...state, docs: true };
 }
 
+export function questionGuestAboutObservation(state: GameState): { state: GameState; response: string; error?: string } {
+  const guest = state.guest;
+  if (!guest) return { state, response: '', error: 'У стойки сейчас никого нет.' };
+  const clueFlag = 'guest-observed-' + guest.id + '-' + state.day;
+  if (!state.inspected || !state.flags.includes(clueFlag)) return { state, response: '', error: 'Сначала нужно внимательно осмотреть гостя.' };
+  const askedFlag = 'guest-questioned-' + guest.id + '-' + state.day;
+  if (state.flags.includes(askedFlag)) return { state, response: '', error: 'Ты уже спрашивал об этой детали.' };
+  const trust = state.guestMemory[guest.id]?.trust ?? 0;
+  const answers: Record<string, { trusted: string; neutral: string; wary: string }> = {
+    evelyn: {
+      trusted: '«Я не приходила с парковки. Я уже была внутри, когда вы посмотрели на дверь. Не спрашивайте, как это возможно».',
+      neutral: '«Я не обязана объяснять вам, где была до приезда. Просто дайте мне ключ».',
+      wary: '«Не смотрите на пол. Там ничего нет. И не пытайтесь найти следы».'
+    },
+    bell: {
+      trusted: '«Латунь помнит дольше людей. Прежний хозяин знал об этом. Спросите его, если ещё можете».',
+      neutral: '«Старая табличка. В таких местах отражения искажаются. Вы слишком много читаете в мелочах».',
+      wary: '«Вы трогали табличку? Тогда не удивляйтесь тому, что она вам показывает».'
+    },
+    miller: {
+      trusted: '«02:17 — время, когда диспетчер перестал отвечать. Я всё ещё слышу радио, хотя давно выключил его».',
+      neutral: '«Часы сломаны. Я не помню, когда они остановились. Это не имеет отношения к номеру».',
+      wary: '«Это не ваше дело. Сначала научитесь не подглядывать за чужими руками».'
+    }
+  };
+  const answer = answers[guest.id] ?? {
+    trusted: '«Я думал, вы тоже это заметили. Не уверен, что стоит говорить об этом здесь».',
+    neutral: '«Вы ошиблись. Ничего необычного не произошло».',
+    wary: '«Больше не задавайте мне таких вопросов».'
+  };
+  const response = trust >= 2 ? answer.trusted : trust < 0 ? answer.wary : answer.neutral;
+  const evidence: Evidence = {
+    id: 'guest-response-' + guest.id + '-' + state.day,
+    title: 'Ответ ' + guest.name,
+    detail: response,
+    location: 'Ресепшен · разговор после осмотра'
+  };
+  const time = state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute);
+  const next = {
+    ...state,
+    flags: [...state.flags, askedFlag],
+    evidence: [evidence, ...state.evidence.filter(item => item.id !== evidence.id)],
+    journal: [{ time, text: guest.name + ' ответил на вопрос о странной детали: ' + response, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+  };
+  return { state: next, response };
+}
+
 export function guestDocumentAssessment(guest: Guest): string {
   if (guest.id === 'bell') return 'Несоответствие: это не удостоверение личности. На листе нет фотографии, даты рождения и номера документа. Имя вписано от руки.';
   if (guest.id === 'evelyn') return 'Документ настоящий, но фотография выцвела. Сверить лицо можно, хотя уверенности это не добавляет.';
