@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -30,6 +30,29 @@ describe('THE MOTEL game loop', () => {
     expect(state.flags).toContain('refused-stranger');
     expect(state.flags).toContain('guest-bell-refused');
     expect(state.money).toBe(126);
+  });
+
+  it('lets guests make one-time service requests with cash and trust consequences', () => {
+    const initial = createInitialState();
+    const evelyn = getGuestRequest(initial.guest!);
+    expect(evelyn?.id).toBe('discretion');
+    const promised = resolveGuestRequest(initial, 'fulfill');
+    expect(promised.state.flags).toContain('guest-request-evelyn-discretion-fulfilled');
+    const admitted = resolveGuest(promised.state, 'accept').state;
+    expect(admitted.guestMemory.evelyn.trust).toBe(1);
+    expect(resolveGuestRequest(promised.state, 'decline').error).toMatch(/уже ответил/i);
+
+    const miller = { ...initial, guest: { ...initial.guest!, id:'miller', name:'Thomas Miller', room:'02', price:24 } };
+    const served = resolveGuestRequest(miller, 'fulfill');
+    expect(served.state.money).toBe(initial.money - 3);
+    expect(served.state.flags).toContain('guest-request-miller-coffee-fulfilled');
+    expect(resolveGuest(served.state, 'accept').state.guestMemory.miller.trust).toBe(1);
+    const broke = { ...miller, money:2 };
+    expect(resolveGuestRequest(broke, 'fulfill').error).toMatch(/не хватает денег/i);
+    expect(broke.money).toBe(2);
+
+    const refused = resolveGuestRequest(initial, 'decline');
+    expect(resolveGuest(refused.state, 'accept').state.guestMemory.evelyn.trust).toBe(-1);
   });
 
   it('remembers guest visits and changes their greeting after a previous refusal', () => {
