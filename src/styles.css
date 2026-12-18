@@ -1088,3 +1088,17 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
 .maintenance-row>button{padding:8px 7px;border:1px solid #92784f;background:#302a20;color:#d7c49f;font:7px 'DM Mono';white-space:nowrap}
 .maintenance-row>button:disabled{opacity:.42}
 @media(max-width:520px){.owner-maintenance{left:5%;top:42%;width:84px;height:52px}.maintenance-row{grid-template-columns:1fr auto;gap:5px}.maintenance-row>button{font-size:6px;padding:7px 5px}}
+
+
+/* 2.0 — neglected systems become visible in the motel itself. */
+.maintenance-effects{position:fixed;z-index:19;top:calc(64px + env(safe-area-inset-top));left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));pointer-events:none;overflow:hidden}
+.maintenance-effects>span{position:absolute;top:8px;left:4px;max-width:calc(100% - 8px);padding:6px 9px;border:1px solid #a68a5b88;background:#171713d9;color:#d9bd8b;font:7px 'DM Mono',monospace;letter-spacing:1px;backdrop-filter:blur(6px);box-shadow:0 3px 14px #0008}
+.maintenance-effects.cold::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 78%,#9bb6c522,transparent 58%),linear-gradient(180deg,transparent 55%,#9bb6c51a);animation:heating-falter 7s ease-in-out infinite alternate}
+.maintenance-effects.leaking::after{content:"";position:absolute;left:7%;right:7%;bottom:3%;height:22%;background:radial-gradient(ellipse at 25% 80%,#9dbbc52b 0 8%,transparent 34%),radial-gradient(ellipse at 72% 72%,#9dbbc526 0 10%,transparent 36%),linear-gradient(180deg,transparent 55%,#9dbbc50b);filter:blur(5px);animation:leak-spread 5s ease-in-out infinite alternate}
+.maintenance-effects.failing-power{animation:power-dip 11s steps(1,end) infinite}
+.maintenance-effects.failing-power::before{content:"";position:absolute;inset:0;background:#d6c18a;opacity:0;animation:power-flash 11s steps(1,end) infinite}
+@keyframes heating-falter{from{opacity:.35;transform:translateY(2%)}to{opacity:.9;transform:translateY(-1%)}}
+@keyframes leak-spread{from{opacity:.45;transform:scaleX(.92)}to{opacity:1;transform:scaleX(1.04)}}
+@keyframes power-dip{0%,21%,22%,57%,58%,100%{filter:none}21.5%,57.5%{filter:brightness(.62) saturate(.72)}}
+@keyframes power-flash{0%,21%,22%,57%,58%,100%{opacity:0}21.5%,57.5%{opacity:.035}}
+@media(prefers-reduced-motion:reduce){.maintenance-effects,.maintenance-effects::before,.maintenance-effects::after{animation:none!important}.maintenance-effects.cold::before{opacity:.5}.maintenance-effects.leaking::after{opacity:.7}.maintenance-effects.failing-power{filter:none}}
