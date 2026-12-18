@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
@@ -715,6 +715,16 @@ describe('THE MOTEL game loop', () => {
     expect(forecast.projectedSurcharge).toBe(8);
     expect(forecast.projectedNightCost).toBe(26);
     expect(forecast.projectedBalance).toBe(100);
+  });
+
+  it('assigns meaningful shift time to housekeeping and maintenance work', () => {
+    const initial = createInitialState();
+    expect(ROOM_CLEANING_MINUTES).toBe(20);
+    expect(MAINTENANCE_PATCH_MINUTES).toBe(15);
+    expect(MAINTENANCE_REPAIR_MINUTES).toBe(45);
+    expect(advanceDayTime(initial, ROOM_CLEANING_MINUTES).shiftMinute).toBe(19 * 60);
+    expect(advanceDayTime(initial, MAINTENANCE_PATCH_MINUTES).shiftMinute).toBe(18 * 60 + 55);
+    expect(advanceDayTime(initial, MAINTENANCE_REPAIR_MINUTES).shiftMinute).toBe(19 * 60 + 25);
   });
 
   it('charges daily operating costs and increases them for occupied rooms', () => {
