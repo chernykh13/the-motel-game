@@ -1114,8 +1114,10 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.resolvedEvents.includes('resident-movement') && Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
   { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
   { minute: 26 * 60 + 20, event: { id: 'june-suitcase', title: 'Шорох в чемодане', description: 'Из номера Джун доносится сухой скребущий звук. Затем кто-то трижды стучит изнутри чемодана.', time: '02:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('june') },
+  { minute: 26 * 60 + 40, event: { id: 'room-08-camera', title: 'Дверь в закрытом крыле', description: 'На камере коридора дверь номера 08 приоткрыта. В старой книге номер закрыт, а ключа от него нет. Под дверью видна полоска света. На следующем кадре дверь уже закрыта.', time: '02:40', kind: 'warning' }, requires: state => state.flags.includes('owner-letter-sealed') && state.flags.includes('room-08-door-anomaly') && !state.flags.includes('room-08-camera-resolved') },
   { minute: 26 * 60 + 50, event: { id: 'nora-knock', title: 'Просьба из шестого номера', description: 'Из коридора доносится голос Норы. Она просит переселить её немедленно. Но голос звучит не из того номера, где она заселена.', time: '02:50', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('nora') },
   { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
+  { minute: 27 * 60 + 20, event: { id: 'room-08-knock', title: 'Стук из закрытого крыла', description: 'Из закрытого крыла доносятся три удара. Камера показывает запертую дверь номера 08, но звук идёт изнутри.', time: '03:20', kind: 'warning' }, requires: state => (state.flags.includes('room-08-camera-recorded') || state.flags.includes('room-08-camera-ignored')) && !state.flags.includes('room-08-night-chain-complete') },
   { minute: 27 * 60 + 40, event: { id: 'frank-engine', title: 'Двигатель на парковке', description: 'На парковке сам собой запускается двигатель. Фрэнк просил разбудить его до четырёх, но его номер по-прежнему занят.', time: '03:40', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('frank') }
 ];
 
@@ -1163,6 +1165,11 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
   }
   if (baseEvent.id === 'room-knock' && state.flags.includes('guest-bell-admitted')) {
     return { ...baseEvent, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' };
+  }
+  if (baseEvent.id === 'room-08-knock') {
+    return state.flags.includes('room-08-camera-recorded')
+      ? { ...baseEvent, description: 'На записи дверь номера 08 закрыта. Через микрофон слышны три удара изнутри, а затем тихий голос повторяет последние слова письма прежнего владельца.' }
+      : { ...baseEvent, description: 'Ты переключил камеру, но теперь на экране коридора виден силуэт за матовым стеклом двери 08. Дверь не открывается, хотя ручка медленно опускается.' };
   }
   if (baseEvent.id === 'june-suitcase' && state.flags.includes('guest-request-june-keep-luggage-closed-fulfilled')) {
     return { ...baseEvent, description: 'Из номера Джун доносится скребущий звук. Затем три коротких удара изнутри чемодана. Ты обещал не открывать его. Обещание ещё можно сдержать.' };
@@ -1277,6 +1284,52 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
     evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
     journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: decision === 'keep' || decision === 'wake' || decision === 'leave' ? 'good' as const : 'warning' as const }, ...state.journal].slice(0, 40)
   };
+}
+
+export function resolveRoom08NightEvent(state: GameState, decision: 'record' | 'switch' | 'listen' | 'leave'): GameState {
+  if (state.activeEvent === 'room-08-camera') {
+    if (decision !== 'record' && decision !== 'switch') return state;
+    const recorded = decision === 'record';
+    const flag = recorded ? 'room-08-camera-recorded' : 'room-08-camera-ignored';
+    const detail = recorded
+      ? 'Ты сохранил кадр. Дверь номера 08 приоткрыта, хотя в старой книге она отмечена как закрытая. Под порогом виден свет, но на записи коридора нет ни одного человека.'
+      : 'Ты переключил камеру. Когда вернулся к коридору, дверь номера 08 была закрыта. Полоска света под ней исчезла.';
+    const evidence: Evidence = {
+      id: 'room-08-camera-frame',
+      title: 'Кадр из закрытого крыла',
+      detail,
+      location: 'Комната наблюдения · камера коридора'
+    };
+    const next = {
+      ...state,
+      flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag, 'room-08-camera-resolved'],
+      evidence: recorded && !state.evidence.some(item => item.id === evidence.id) ? [evidence, ...state.evidence] : state.evidence,
+      journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: recorded ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
+    };
+    return resolveNightEvent(next);
+  }
+  if (state.activeEvent === 'room-08-knock') {
+    if (decision !== 'listen' && decision !== 'leave') return state;
+    const listened = decision === 'listen';
+    const flag = listened ? 'room-08-voice-recorded' : 'room-08-voice-ignored';
+    const detail = listened
+      ? 'Ты усилил звук камеры. За тремя ударами следует шёпот: «Не отвечай, если услышишь своё имя». Голос звучит так, будто говорит прежний владелец.'
+      : 'Ты выключил звук и отошёл от монитора. Три удара повторились уже из-за стены комнаты наблюдения.';
+    const evidence: Evidence = {
+      id: 'room-08-audio',
+      title: 'Голос из номера 08',
+      detail,
+      location: 'Комната наблюдения · аудиоканал камеры'
+    };
+    const next = {
+      ...state,
+      flags: [...state.flags.filter(value => value !== 'room-08-night-chain-complete'), flag, 'room-08-night-chain-complete'],
+      evidence: listened && !state.evidence.some(item => item.id === evidence.id) ? [evidence, ...state.evidence] : state.evidence,
+      journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: listened ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
+    };
+    return resolveNightEvent(next);
+  }
+  return state;
 }
 
 export function resolveConfessionEcho(state: GameState, decision: 'investigate' | 'stay'): GameState {
