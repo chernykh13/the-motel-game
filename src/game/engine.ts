@@ -903,6 +903,49 @@ export function getDailyOperatingCost(state: GameState): number {
   return DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST + getMaintenanceSurcharge(state.maintenance);
 }
 
+export type ShiftForecast = {
+  incomeToday: number;
+  expensesToday: number;
+  occupiedRooms: number;
+  freeRooms: number;
+  dirtyRooms: number;
+  projectedMaintenance: MaintenanceState;
+  projectedNightCost: number;
+  projectedBalance: number;
+  potentialGuestPrice: number | null;
+  projectedBalanceIfAccepted: number | null;
+  projectedSurcharge: number;
+  cleanLaundry: number;
+  dirtyLaundry: number;
+};
+
+export function getShiftForecast(state: GameState): ShiftForecast {
+  const todayEntries = state.finance.filter(entry => entry.day === state.day);
+  const incomeToday = todayEntries.reduce((sum, entry) => sum + Math.max(0, entry.amount), 0);
+  const expensesToday = todayEntries.reduce((sum, entry) => sum + Math.max(0, -entry.amount), 0);
+  const occupiedRooms = Object.values(state.rooms).filter(status => status === 'occupied').length;
+  const freeRooms = Object.values(state.rooms).filter(status => status === 'free').length;
+  const dirtyRooms = Object.values(state.rooms).filter(status => status === 'dirty').length;
+  const projectedMaintenance: MaintenanceState = {
+    heating: Math.max(0, state.maintenance.heating - 8),
+    plumbing: Math.max(0, state.maintenance.plumbing - 6),
+    electrical: Math.max(0, state.maintenance.electrical - 5)
+  };
+  const projectedSurcharge = getMaintenanceSurcharge(projectedMaintenance);
+  const projectedNightCost = DAILY_BASE_COST + occupiedRooms * OCCUPIED_ROOM_COST + projectedSurcharge;
+  const canOfferCurrentGuest = !!state.guest && freeRooms > 0 && state.rooms[state.guest.room] === 'free';
+  const potentialGuestPrice = canOfferCurrentGuest ? state.guest!.price : null;
+  const projectedBalanceIfAccepted = potentialGuestPrice === null
+    ? null
+    : state.money + potentialGuestPrice - projectedNightCost - OCCUPIED_ROOM_COST;
+  return {
+    incomeToday, expensesToday, occupiedRooms, freeRooms, dirtyRooms,
+    projectedMaintenance, projectedNightCost, projectedBalance: state.money - projectedNightCost,
+    potentialGuestPrice, projectedBalanceIfAccepted, projectedSurcharge,
+    cleanLaundry: state.cleanLaundry, dirtyLaundry: state.dirtyLaundry
+  };
+}
+
 export const LAUNDRY_WASH_COST = 3;
 export const LAUNDRY_WASH_MINUTES = 30;
 
