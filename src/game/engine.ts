@@ -858,6 +858,9 @@ export function guestGreeting(state: GameState, guest: Guest): string {
 }
 
 export const ROOM_CLEANING_COST = 6;
+export const ROOM_CLEANING_MINUTES = 20;
+export const MAINTENANCE_PATCH_MINUTES = 15;
+export const MAINTENANCE_REPAIR_MINUTES = 45;
 export const DAILY_BASE_COST = 18;
 export const OCCUPIED_ROOM_COST = 4;
 
