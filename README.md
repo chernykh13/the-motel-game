@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 3.2
+# THE MOTEL — prototype 3.3
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -51,10 +51,10 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **111 test scenarios**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **112 test scenarios**.
 
 Latest verified production build:
-- Commit: `31c38cb356d69f3a5d558aeab7655b82b11928b9`
+- Commit: `9a032c816faeeb0eb3feb6ad95b115fd0ea2005e`
 - Vitest: 106 passed
 - TypeScript: passed
 - Vite: passed
@@ -125,3 +125,12 @@ Next major work:
 - The active event is rendered from the shared engine data, so its title and description match the journal entry.
 - Added regression coverage for both recorded and ignored branches. Total suite: 111 scenarios.
 - Render production build for code commit `31c38cb356d69f3a5d558aeab7655b82b11928b9` reached `live`; all 111 tests passed, TypeScript and Vite succeeded.
+
+
+## Opening room 08 · 3.3
+- Listening to the room 08 camera audio reveals a brass key without a tag. The key is added to the inventory only on the evidence branch; ignoring the audio does not grant it.
+- The key can be selected in the corridor inventory and used on the sealed room 08 door.
+- Using it unlocks the door and adds a persistent evidence entry. The player can enter the new full-screen room 08 scene.
+- The new room has its own illustrated portrait background and interactive hotspots for the window, mirror, lamp, bed and inside of the door. Each inspection records a separate piece of evidence.
+- The corridor inventory is available while inspecting doors, so the key can be applied directly in the scene.
+- Render production build for commit `9a032c816faeeb0eb3feb6ad95b115fd0ea2005e` reached `live`; all 112 tests passed, TypeScript and Vite succeeded.
