@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 0.7
+# THE MOTEL — prototype 1.1
 
 Portrait-first atmospheric horror prototype built with React, TypeScript and Vite. The primary play surface targets a 9:16 phone viewport; desktop remains responsive.
 
@@ -22,7 +22,7 @@ npm run build
 - Standalone illustrated guest assets for Evelyn Harper, Mr Bell and Thomas Miller in `public/assets/characters/`; all three portraits blink, the waiting guest has a subtle breathing/weight-shift idle, and Mr Bell shifts to a guarded expression after the player exposes his false document.
 - Guest check-in with inspection, mandatory document review, acceptance and refusal.
 - In-dialogue document assessment with a contextual confrontation action for Mr Bell; exposing the false paper adds a persistent case-file clue and changes his response.
-- Three guests per shift, with guest order rotating by day.
+- Six distinct guests per shift, with arrival order rotating by day; returning visitors remember the owner's previous decisions.
 - Room occupancy, checkout at dawn, housekeeping and money tracking.
 - Day/night progression and a one-time scripted parking-camera incident.
 - Automatic browser save and manual save using localStorage.
@@ -191,3 +191,11 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Evelyn, Mr Bell and Thomas Miller each have distinct answers. Their wording changes according to remembered trust: a trusted guest may reveal a disturbing detail, while a wary guest deflects or warns the owner off.
 - The answer is stored as testimony in the case file and journal, and can only be obtained once per guest per day.
 - The feature reuses existing flags, evidence, guest memory and save serialization; no new save fields are introduced.
+
+
+## Six visitors · 1.1
+- The nightly reception roster now includes six named visitors instead of three: Evelyn Harper, Mr Bell, Thomas Miller, June Holloway, Frank Dwyer and Nora Whitcomb.
+- June arrives with a dry suitcase despite being soaked by the rain; Frank carries a fresh smear of white paint; Nora already knows which room she wants.
+- Each new visitor has a unique illustrated portrait, inspection clue, trust-sensitive testimony, personal request and room-service issue.
+- Their details are saved through the existing guest-memory, evidence, journal and service systems; no new save fields or migration are required.
+- The roster rotates by day, so the order changes while each shift remains finite. Six arrivals fit the motel's prepared-room capacity at the start of a shift.
