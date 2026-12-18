@@ -81,6 +81,14 @@ describe('THE MOTEL game loop', () => {
     expect(getResidentDialogue(visited.state, '04')).toMatch(/уже говорили сегодня/i);
   });
 
+  it('changes a resident response when trust is low or high', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const wary = { ...admitted, guestMemory: { ...admitted.guestMemory, evelyn: { ...admitted.guestMemory.evelyn, trust: -2 } } };
+    expect(getResidentDialogue(wary, '04')).toMatch(/не уверен, что могу вам доверять/i);
+    const trusted = { ...admitted, guestMemory: { ...admitted.guestMemory, evelyn: { ...admitted.guestMemory.evelyn, trust: 2 } } };
+    expect(getResidentDialogue(trusted, '04')).toMatch(/не просто номер в книге/i);
+  });
+
   it('prevents repeated resident visits on the same day and does not change trust when leaving', () => {
     const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
     const left = resolveResidentConversation(admitted, '04', 'leave');
