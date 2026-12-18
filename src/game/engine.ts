@@ -579,7 +579,8 @@ export function getDailyOperatingCost(state: GameState): number {
 
 export function cleanRoom(state: GameState, roomId: string): GameState {
   if (state.rooms[roomId] !== 'dirty' || state.money < ROOM_CLEANING_COST) return state;
-  return { ...state, money: state.money - ROOM_CLEANING_COST, rooms: { ...state.rooms, [roomId]: 'free' } };
+  const rooms = { ...state.rooms, [roomId]: 'free' as const };
+  return { ...state, money: state.money - ROOM_CLEANING_COST, rooms, guest: state.guest ? guestForShift(state.day, state.guestIndex, rooms) : null };
 }
 
 export function advanceShift(state: GameState): GameState {
