@@ -51,7 +51,7 @@ function LobbyScene({ time, night, hasGuest, onNotice, onGuest, onPhone, onBook,
       <g transform="translate(608 372)"><rect width="110" height="12" rx="2" fill="#a77c4d"/><rect x="7" y="-25" width="96" height="25" fill="#30271e" stroke="#8f7048"/><path d="M17 -25V-47H93V-25" fill="#493522" stroke="#9d7c50"/><circle cx="55" cy="-36" r="5" fill="#c8a36a"/></g>
       <g transform="translate(754 287)"><rect width="83" height="68" fill="#31271e" stroke="#8b714d" strokeWidth="3"/><rect x="8" y="8" width="67" height="52" fill="#171916"/><circle cx="41" cy="34" r="3" fill="#c9aa70"/><text x="41" y="81" textAnchor="middle" fill="#a58c64" fontSize="9" fontFamily="monospace">ROOM KEYS</text></g>
       <g transform="translate(42 310)"><rect x="0" y="0" width="67" height="44" rx="3" fill="#29241c" stroke="#92764e" strokeWidth="2"/><path d="M12 9H55M12 17H48M12 25H52" stroke="#bba477" strokeWidth="2" opacity=".7"/><text x="33" y="57" textAnchor="middle" fill="#a58c64" fontSize="8" fontFamily="monospace">GUEST BOOK</text></g>
-      <g transform="translate(770 24)"><rect width="94" height="38" rx="2" fill="#171714" stroke="#806a49"/><text x="47" y="24" textAnchor="middle" fill="#c4a878" fontSize="17" fontFamily="monospace">{time}</text></g>
+      <g transform="translate(488 24)"><rect width="94" height="38" rx="2" fill="#171714" stroke="#806a49"/><text x="47" y="24" textAnchor="middle" fill="#c4a878" fontSize="17" fontFamily="monospace">{time}</text></g>
       <g className={hasGuest ? "lobby-guest waiting" : "lobby-guest"}>
         <ellipse cx="451" cy="355" rx="53" ry="8" fill="#080807" opacity=".65"/>
         <path d="M418 284Q420 258 451 255Q482 258 484 284L493 358H409Z" fill="#24231f" stroke="#6c5a43" strokeWidth="3"/>
@@ -68,7 +68,7 @@ function LobbyScene({ time, night, hasGuest, onNotice, onGuest, onPhone, onBook,
       </g>
       <rect width="900" height="520" fill={night ? "#0a141a" : "#c28b4b"} opacity={night ? ".16" : ".05"}/><path d="M0 0H900V520H0Z" fill="none" stroke="#080806" strokeWidth="36" opacity=".38"/>
       <g transform="translate(312 315)">
-        <ellipse cx="22" cy="30" rx="38" ry="40" fill="#e9b55b" opacity=".10" filter="url(#softGlow)"/>
+        <ellipse className="lamp-aura" cx="22" cy="30" rx="38" ry="40" fill="#e9b55b" opacity=".10" filter="url(#softGlow)"/>
         <path d="M0 16L-8 -7H50L42 16Z" fill="#b49a6c" stroke="#6c5638" strokeWidth="2"/>
         <path d="M-8 -7Q21 -24 50 -7" fill="#d0b77e"/>
         <path d="M21 16V52" stroke="#a58a5b" strokeWidth="6"/>
