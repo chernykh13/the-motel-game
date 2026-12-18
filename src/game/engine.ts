@@ -59,14 +59,19 @@ export function isRegularGuest(guest: Guest | null | undefined): boolean {
 const storyGuests = guests.filter(guest => !isRegularGuest(guest));
 const regularGuests = guests.filter(isRegularGuest);
 
-export function guestForShift(day: number, index: number, rooms?: Record<string, RoomState>): Guest | null {
+export function guestForShift(day: number, index: number, rooms?: Record<string, RoomState>, guestMemory: Record<string, GuestMemory> = {}): Guest | null {
   if (index < 0 || index >= 6) return null;
   const shiftDay = Math.max(1, day);
   const guest = index < 3
     ? storyGuests[(shiftDay - 1 + index) % storyGuests.length]
     : regularGuests[(shiftDay - 1 + index - 3) % regularGuests.length];
   if (!rooms) return guest;
-  const preferred = rooms[guest.room] === 'free' ? guest.room : Object.entries(rooms).find(([, status]) => status === 'free')?.[0];
+  const rememberedRoom = guestMemory[guest.id]?.lastOutcome === 'accepted' ? guestMemory[guest.id]?.lastRoom : undefined;
+  const preferred = rememberedRoom && rooms[rememberedRoom] === 'free'
+    ? rememberedRoom
+    : rooms[guest.room] === 'free'
+      ? guest.room
+      : Object.entries(rooms).find(([, status]) => status === 'free')?.[0];
   return preferred ? { ...guest, room: preferred } : guest;
 }
 
@@ -136,13 +141,12 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
     if (!Number.isFinite(merged.day) || merged.day < 1) merged.day = 1;
     if (!Number.isFinite(merged.guestIndex) || merged.guestIndex < 0) merged.guestIndex = 0;
     if (!merged.night && !merged.guest && merged.guestIndex < guests.length) {
-      merged.guest = guestForShift(merged.day, merged.guestIndex, merged.rooms);
+      merged.guest = guestForShift(merged.day, merged.guestIndex, merged.rooms, merged.guestMemory);
       merged.inspected = false;
       merged.docs = false;
     }
     if (!merged.night && merged.guest && merged.rooms[merged.guest.room] !== 'free') {
-      const availableRoom = Object.entries(merged.rooms).find(([, status]) => status === 'free')?.[0];
-      if (availableRoom) merged.guest = { ...merged.guest, room: availableRoom };
+      merged.guest = guestForShift(merged.day, merged.guestIndex, merged.rooms, merged.guestMemory);
     }
     return merged;
   } catch {
@@ -735,7 +739,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
   const next: GameState = {
     ...state,
     guestIndex: nextIndex,
-    guest: guestForShift(state.day, nextIndex, decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms),
+    guest: guestForShift(state.day, nextIndex, decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms, { ...state.guestMemory, [guest.id]: memory }),
     inspected: false,
     docs: false,
     rooms: decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms,
@@ -1013,7 +1017,7 @@ export function washLaundry(state: GameState): { state: GameState; error?: strin
 export function cleanRoom(state: GameState, roomId: string): GameState {
   if (state.rooms[roomId] !== 'dirty' || state.money < ROOM_CLEANING_COST || state.cleanLaundry < 1) return state;
   const rooms = { ...state.rooms, [roomId]: 'free' as const };
-  return { ...recordFinance(state, 'housekeeping', 'Уборка номера ' + roomId, -ROOM_CLEANING_COST), money: state.money - ROOM_CLEANING_COST, cleanLaundry: state.cleanLaundry - 1, rooms, guest: state.guest ? guestForShift(state.day, state.guestIndex, rooms) : null };
+  return { ...recordFinance(state, 'housekeeping', 'Уборка номера ' + roomId, -ROOM_CLEANING_COST), money: state.money - ROOM_CLEANING_COST, cleanLaundry: state.cleanLaundry - 1, rooms, guest: state.guest ? guestForShift(state.day, state.guestIndex, rooms, state.guestMemory) : null };
 }
 
 export function advanceShift(state: GameState): GameState {
@@ -1059,7 +1063,7 @@ export function advanceShift(state: GameState): GameState {
     nightMinute: 22 * 60,
     activeEvent: null,
     resolvedEvents: [],
-    guest: guestForShift(day, 0, rooms),
+    guest: guestForShift(day, 0, rooms, guestMemory),
     inspected: false,
     docs: false,
     eventSeen: false,
