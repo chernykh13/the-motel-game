@@ -761,7 +761,23 @@ describe('THE MOTEL game loop', () => {
     const listened = resolveRoom08NightEvent(audioEvent.state, 'listen');
     expect(listened.flags).toContain('room-08-night-chain-complete');
     expect(listened.evidence.some(item => item.id === 'room-08-audio')).toBe(true);
+    expect(listened.inventory.some(item => item.id === 'room-08-key' && !item.usedAt)).toBe(true);
     expect(advanceNightTime(listened, 20).event).toBeNull();
+  });
+
+  it('uses the room 08 brass key to unlock the sealed door and records the result', () => {
+    const initial = createInitialState();
+    const withKey = takeInventoryItem(initial, {
+      id: 'room-08-key',
+      title: 'Латунный ключ 08',
+      detail: 'Старый латунный ключ без бирки.',
+      source: 'Комната наблюдения'
+    });
+    expect(canUseInventoryItem(withKey, 'room-08-key', 'room-08-door')).toBe(true);
+    const unlocked = useInventoryItem(withKey, 'room-08-key', 'room-08-door', 'Дверь 08');
+    expect(unlocked.flags).toContain('room-08-unlocked');
+    expect(unlocked.inventory.find(item => item.id === 'room-08-key')?.usedAt).toContain('Дверь 08');
+    expect(unlocked.evidence.some(item => item.id === 'room-08-key-fit')).toBe(true);
   });
 
   it('keeps a different room 08 follow-up when the player ignores the camera anomaly', () => {
