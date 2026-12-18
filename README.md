@@ -52,11 +52,11 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **119 test scenarios**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **122 test scenarios**.
 
 Latest verified production build:
-- Commit: `1fe28fa4f2908a14cd385bbd07db0074893eb18e`
-- Vitest: 119 passed
+- Commit: `97605a92abff8cac2c10b7f50f295445d7fd5ed2`
+- Vitest: 122 passed
 - TypeScript: passed
 - Vite: passed
 - Render deployment: live
@@ -76,7 +76,7 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 The active development branch is `feat/gameplay-loop`. Pull request #1 is open against `main` and intentionally unmerged. Do not merge it without explicit approval.
 
 Next major work:
-1. Simulate and balance multiple-night economy strategies, including high-risk guest acceptance and repair priorities.
+1. Extend economy simulations to include night incidents, optional guest service, and long-term repair priorities.
 2. Expand returning guest arcs and consequences across several shifts.
 3. Add more environment-specific night events that react to maintenance condition and previous decisions.
 4. Upgrade final art, character animation and authored sound.
@@ -170,3 +170,12 @@ Next major work:
 - Fixed event selection so overlapping incidents always trigger in chronological order. This prevents a later Room 08 event from jumping ahead of an earlier corridor encounter.
 - Added regression coverage for chronology, guest-specific damage, Room 08 damage branches and next-morning financial consequences. Current suite: 119 tests.
 - Render production build for commit `1fe28fa4f2908a14cd385bbd07db0074893eb18e` reached `live`; 119 tests, TypeScript and Vite passed.
+
+
+## Multi-shift economy simulation · 3.8
+- Added deterministic five-shift simulations using the actual guest check-in, dawn settlement, laundry and housekeeping engine functions.
+- Compared a cautious policy (refuse suspicious visitors) with a risk-taking policy (accept all guests when a prepared room is available).
+- Regression coverage confirms both policies can keep the motel solvent while cleaning every occupied room and replenishing linen; the risk-taking policy earns more cash, preserving the intended income-versus-danger trade-off.
+- Added a forecast consistency check: the predicted morning balance before check-in matches the forecast recalculated immediately after accepting that guest.
+- No economy prices were changed: the simulation did not provide evidence that the current core prices need arbitrary adjustment.
+- Render production build for commit `97605a92abff8cac2c10b7f50f295445d7fd5ed2` passed all 122 tests, TypeScript and Vite.
