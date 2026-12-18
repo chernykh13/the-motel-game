@@ -436,9 +436,9 @@
   border-bottom-color:#a6a08040;
   text-shadow:0 1px 5px #000;
 }
-.cctv-main{padding:18px 4px 8px}
+.cctv-main{padding:50px 4px 8px}
 .cctv-picture{
-  height:220px;
+  height:235px;
   border:7px solid #252b25;
   outline:1px solid #8a8b70;
   outline-offset:-2px;
@@ -462,8 +462,8 @@
 .camera-footnote{color:#aaa48e;text-shadow:0 1px 4px #000}
 @media(max-width:390px){
   .camera-room{min-height:640px;padding:13px 10px 12px}
-  .cctv-main{padding:17px 3px 7px}
-  .cctv-picture{height:205px}
+  .cctv-main{padding:48px 3px 7px}
+  .cctv-picture{height:235px}
   .camera-selector{gap:5px;margin:15px 0 11px}
   .camera-selector button{min-height:61px}
 }
