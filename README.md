@@ -122,3 +122,9 @@ The schedule checks the current motel state and prior decisions. For example, re
 ## Room access and recurring nights
 - All eight guest-room doors use the same interaction: select a door, then tap it again to enter.
 - Resident movement and corridor encounters are scheduled against the current night's resolved-event state, so they can recur on later shifts when rooms are occupied.
+
+
+## Resident identity and room occupancy
+- Current room occupants are tracked explicitly in `roomResidents` instead of inferring identity from historical service requests.
+- Accepting a guest assigns their identity to the room; dawn checkout clears the assignments while marking occupied rooms dirty.
+- Older saves migrate occupant identities from their latest service record, filling any missing room assignment without overwriting valid explicit assignments.
