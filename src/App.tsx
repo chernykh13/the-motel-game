@@ -170,7 +170,7 @@ function LobbyScene({ time, night, hasGuest, guestId, guestMood, onNotice, onGue
     else if (id === 'office') onNavigate('owner-room');
   };
   const selectedObject = activeObject ? objectInfo[activeObject] : null;
-  return <div className="lobby-scene">
+  return <div className={`lobby-scene${night ? ' night' : ' evening'}`}>
     <svg viewBox="0 0 360 640" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid slice">
       <image href="/assets/backgrounds/reception-portrait.svg" x="0" y="0" width="360" height="640" preserveAspectRatio="none"/>
       <g className={hasGuest ? "lobby-guest waiting" : "lobby-guest"}>
