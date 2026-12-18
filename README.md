@@ -100,3 +100,12 @@ The schedule checks the current motel state and prior decisions. For example, re
 - The resident's reaction and the evidence-aware dialogue are derived from saved game state, so revisiting or reloading does not reset the branch.
 
 - Returning guests remember the evidence confrontation: a guest who admitted hearing the movement returns with a guarded but trusting greeting, while a guest who denied it continues to insist nothing happened.
+
+
+
+## Night corridor encounter
+- After the 00:20 room incident, a second deterministic event can occur at 01:10 if the affected resident is still checked in.
+- The resident appears as a subtle silhouette inside the corridor scene. Tap the figure itself to choose whether to call out or stay still; no detached action screen is opened.
+- The response depends on the resident's trust and is written to the journal. The encounter can only be resolved once per in-game day.
+- The hallway camera can preserve a separate one-time frame of the figure after its feed has been inspected.
+- Both the encounter and camera evidence are driven by saved game flags and the in-game clock.
