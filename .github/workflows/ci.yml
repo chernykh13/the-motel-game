@@ -4,16 +4,24 @@ on:
     branches: [main, 'feat/**']
   pull_request:
     branches: [main]
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
+      - name: Show toolchain
+        run: |
+          node --version
+          npm --version
       - name: Install dependencies
-        run: set -o pipefail; npm install --no-audit --no-fund 2>&1 | tee install.log
+        run: set -o pipefail; npm install --no-audit --no-fund --no-progress 2>&1 | tee install.log
       - name: Run tests
         run: set -o pipefail; npm test 2>&1 | tee test.log
       - name: Build production bundle
