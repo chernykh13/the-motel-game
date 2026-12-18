@@ -26,11 +26,12 @@ npm run build
 - Room occupancy, checkout at dawn, housekeeping and money tracking.
 - Day/night progression and a one-time scripted parking-camera incident.
 - Automatic browser save and manual save using localStorage.
+- Optional procedural rain and low motel-room drone, generated locally with Web Audio; audio starts only after the player taps the sound control and shifts subtly between evening and night.
 - Pure game rules separated into `src/game/engine.ts`, with automated tests.
 
 ## Current limitations
 - Saves are local to one browser/device; no account or cross-device sync.
-- Environment backgrounds and surveillance feeds use custom SVG/CSS prototype artwork; full painted character animation and audio are not integrated.
+- Environment backgrounds and surveillance feeds use custom SVG/CSS prototype artwork; full painted character animation and authored audio recordings are not integrated. Current ambience is procedural Web Audio.
 - Guest schedules and night events are prototype logic, not the complete narrative system.
 - Telegram WebApp authentication and a backend are not connected.
 
