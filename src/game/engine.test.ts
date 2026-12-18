@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -119,6 +119,22 @@ describe('THE MOTEL game loop', () => {
     expect(cleaned.money).toBe(20 - ROOM_CLEANING_COST);
     const broke = { ...dirty, money: ROOM_CLEANING_COST - 1 };
     expect(cleanRoom(broke, '04')).toEqual(broke);
+  });
+
+  it('advances the evening clock for daytime actions and stops before night', () => {
+    const initial = createInitialState();
+    expect(initial.shiftMinute).toBe(18 * 60 + 40);
+    const afterAction = advanceDayTime(initial, 5);
+    expect(afterAction.shiftMinute).toBe(18 * 60 + 45);
+    expect(advanceDayTime({ ...initial, shiftMinute: 21 * 60 + 58 }, 10).shiftMinute).toBe(21 * 60 + 59);
+    const night = advanceShift(initial);
+    expect(advanceDayTime(night, 20)).toEqual(night);
+  });
+
+  it('migrates older saves without an evening clock to the opening time', () => {
+    const old = { ...createInitialState() } as Record<string, unknown>;
+    delete old.shiftMinute;
+    expect(loadGame(JSON.stringify(old)).shiftMinute).toBe(18 * 60 + 40);
   });
 
   it('advances the night clock while routine actions are performed', () => {
