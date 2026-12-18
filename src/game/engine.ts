@@ -38,16 +38,19 @@ export const guests: Guest[] = [
 export const STORAGE_KEY = 'the-motel-save-v04';
 const LEGACY_STORAGE_KEY = 'the-motel-save-v03';
 
-export function guestForShift(day: number, index: number): Guest | null {
+export function guestForShift(day: number, index: number, rooms?: Record<string, RoomState>): Guest | null {
   if (index < 0 || index >= guests.length) return null;
-  return guests[(Math.max(1, day) - 1 + index) % guests.length];
+  const guest = guests[(Math.max(1, day) - 1 + index) % guests.length];
+  if (!rooms) return guest;
+  const preferred = rooms[guest.room] === 'free' ? guest.room : Object.entries(rooms).find(([, status]) => status === 'free')?.[0];
+  return preferred ? { ...guest, room: preferred } : guest;
 }
 
 export function createInitialState(): GameState {
   return {
     day: 1, night: false, shiftMinute: 18 * 60 + 40, money: 126,
     rooms: { '01':'free','02':'free','03':'dirty','04':'free','05':'free','06':'free','07':'free','08':'free' },
-    guestIndex: 0, guest: guestForShift(1, 0), inspected: false, docs: false, eventSeen: false,
+    guestIndex: 0, guest: guestForShift(1, 0, { '01':'free','02':'free','03':'dirty','04':'free','05':'free','06':'free','07':'free','08':'free' }), inspected: false, docs: false, eventSeen: false,
     nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
     journal: [{ time:'18:40', text:'Вы открыли мотель и приняли ключи от стойки. В книге остались записи прежнего владельца.', kind:'normal' }],
     flags: [], evidence: [], inventory: [], guestMemory: {}, serviceIssues: [], roomResidents: {}
@@ -98,7 +101,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
     if (!Number.isFinite(merged.day) || merged.day < 1) merged.day = 1;
     if (!Number.isFinite(merged.guestIndex) || merged.guestIndex < 0) merged.guestIndex = 0;
     if (!merged.night && !merged.guest && merged.guestIndex < guests.length) {
-      merged.guest = guestForShift(merged.day, merged.guestIndex);
+      merged.guest = guestForShift(merged.day, merged.guestIndex, merged.rooms);
       merged.inspected = false;
       merged.docs = false;
     }
@@ -452,6 +455,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
   const guest = state.guest;
   if (!guest) return { state, error: 'Сейчас никто не стоит у стойки.' };
   if (decision === 'accept' && !state.docs) return { state, error: 'Сначала проверь документы гостя.' };
+  if (decision === 'accept' && !Object.values(state.rooms).some(status => status === 'free')) return { state, error: 'Свободных подготовленных номеров нет. Сначала освободи или убери один из номеров.' };
   if (decision === 'accept' && state.rooms[guest.room] !== 'free') return { state, error: 'Назначенный номер не готов. Освободи или убери его.' };
 
   const previous = state.guestMemory[guest.id];
@@ -480,7 +484,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
   const next: GameState = {
     ...state,
     guestIndex: nextIndex,
-    guest: guestForShift(state.day, nextIndex),
+    guest: guestForShift(state.day, nextIndex, decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms),
     inspected: false,
     docs: false,
     rooms: decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms,
@@ -613,7 +617,7 @@ export function advanceShift(state: GameState): GameState {
     nightMinute: 22 * 60,
     activeEvent: null,
     resolvedEvents: [],
-    guest: guestForShift(day, 0),
+    guest: guestForShift(day, 0, rooms),
     inspected: false,
     docs: false,
     eventSeen: false,
