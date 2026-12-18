@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight, DoorOpen, Volume2, VolumeX } from 'lucide-react';
 import {
-  STORAGE_KEY, advanceShift, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, getGuestRequest, resolveGuestRequest,
+  STORAGE_KEY, advanceShift, advanceDayTime, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, getGuestRequest, resolveGuestRequest,
   loadGame, resolveGuest, resolveNightEvent, serializeGame, verifyGuestDocuments,
   discoverEvidence, inspectCamera, recordCameraFigure, takeInventoryItem, useInventoryItem, canUseInventoryItem, resolvePhoneWhisper, guestGreeting, guestDocumentAssessment, confrontGuestLie, type Evidence, type Entry, type GameState, type InventoryItem
 } from './game/engine';
@@ -414,10 +414,10 @@ export default function App() {
     } catch { return null; }
   }));
   const selectedInventoryItem = game.inventory.find(item => item.id === selectedInventoryId && !item.usedAt) ?? null;
-  const time = game.night ? formatNightTime(game.nightMinute) : '18:40';
+  const time = game.night ? formatNightTime(game.nightMinute) : formatNightTime(game.shiftMinute);
   const log = (text: string, kind: Entry['kind'] = 'normal') => setGame(g => appendJournal(g, text, kind));
   // Ordinary work takes a little time during the night; scheduled incidents can interrupt it.
-  const timed = (state: GameState, minutes = 5) => advanceNightTime(state, minutes).state;
+  const timed = (state: GameState, minutes = 5) => state.night ? advanceNightTime(state, minutes).state : advanceDayTime(state, minutes);
   const closeModal = () => { if (modal === 'event' && game.activeEvent === 'phone-whisper') { setNotice('Сначала реши, отвечать на звонок или нет.'); return; } if (modal === 'event') setGame(g => resolveNightEvent(g)); setModal(null); };
 
   useEffect(() => { localStorage.setItem(STORAGE_KEY, serializeGame(game)); }, [game]);
