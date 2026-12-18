@@ -757,7 +757,7 @@ describe('THE MOTEL game loop', () => {
     expect(recorded.evidence.some(item => item.id === 'room-08-camera-frame')).toBe(true);
     const audioEvent = advanceNightTime(recorded, 40);
     expect(audioEvent.event?.id).toBe('room-08-knock');
-    expect(getActiveNightEvent(audioEvent.state)?.description).toContain('прежний владелец');
+    expect(getActiveNightEvent(audioEvent.state)?.description).toContain('прежнего владельца');
     const listened = resolveRoom08NightEvent(audioEvent.state, 'listen');
     expect(listened.flags).toContain('room-08-night-chain-complete');
     expect(listened.evidence.some(item => item.id === 'room-08-audio')).toBe(true);
