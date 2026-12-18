@@ -37,15 +37,29 @@ export const guests: Guest[] = [
   { id: 'miller', name: 'Thomas Miller', room: '02', detail: 'Пожилой дальнобойщик. Пахнет табаком и дешёвым кофе. Выглядит измученным.', document: 'Водительское удостоверение · Пенсильвания · действительно', suspicious: false, price: 24, line: 'Кофе у вас ещё остался? И номер на первом этаже, если можно?' },
   { id: 'june', name: 'June Holloway', room: '05', detail: 'Молодая женщина в красном шарфе. Чемодан выглядит совершенно сухим, хотя её волосы и плечи мокрые от дождя.', document: 'Водительское удостоверение · Калифорния · действительно', suspicious: false, price: 31, line: 'Мне нужен номер подальше от лестницы. И, пожалуйста, не заносите лишнего в книгу.' },
   { id: 'frank', name: 'Frank Dwyer', room: '03', detail: 'Крепкий мужчина в рабочей куртке. На пальцах въевшаяся машинная смазка, а на рукаве — свежая полоса белой краски.', document: 'Водительское удостоверение · Индиана · действительно', suspicious: false, price: 22, line: 'Машина у въезда заглохла. Утром разберусь. Нужна только кровать.' },
-  { id: 'nora', name: 'Nora Whitcomb', room: '06', detail: 'Пожилая женщина с аккуратно сложенным зонтом. Она называет номер ещё до того, как ты успеваешь предложить свободные комнаты.', document: 'Водительское удостоверение · Вермонт · действительно', suspicious: false, price: 26, line: 'Шестой номер всё ещё свободен? Я обещала, что вернусь.' }
+  { id: 'nora', name: 'Nora Whitcomb', room: '06', detail: 'Пожилая женщина с аккуратно сложенным зонтом. Она называет номер ещё до того, как ты успеваешь предложить свободные комнаты.', document: 'Водительское удостоверение · Вермонт · действительно', suspicious: false, price: 26, line: 'Шестой номер всё ещё свободен? Я обещала, что вернусь.' },
+  { id: 'regular-margaret', name: 'Margaret Collins', room: '01', detail: 'Аккуратная женщина лет пятидесяти. В руках дорожная сумка и бумажный пакет с едой. Она выглядит уставшей после долгой поездки.', document: 'Водительское удостоверение · Мичиган · действительно', suspicious: false, price: 22, line: 'Добрый вечер. Мне бы тихий номер на одну ночь, пожалуйста.' },
+  { id: 'regular-daniel', name: 'Daniel Brooks', room: '02', detail: 'Молодой мужчина в джинсовой куртке. На плече висит спортивная сумка, наушники он снимает только у стойки.', document: 'Водительское удостоверение · Иллинойс · действительно', suspicious: false, price: 20, line: 'Привет. Просто переночевать и утром снова в дорогу.' },
+  { id: 'regular-robert', name: 'Robert Hayes', room: '03', detail: 'Мужчина средних лет в рабочей форме. На груди нашивка дорожной службы, ботинки покрыты обычной дорожной пылью.', document: 'Водительское удостоверение · Огайо · действительно', suspicious: false, price: 24, line: 'Есть свободная комната? Завтра рано на смену.' },
+  { id: 'regular-susan', name: 'Susan Parker', room: '08', detail: 'Женщина с короткими светлыми волосами и небольшой сумкой. Она вежливо улыбается и достаёт кошелёк.', document: 'Водительское удостоверение · Кентукки · действительно', suspicious: false, price: 21, line: 'Здравствуйте. Нужна обычная комната на ночь.' }
 ];
 
 export const STORAGE_KEY = 'the-motel-save-v04';
 const LEGACY_STORAGE_KEY = 'the-motel-save-v03';
 
+export function isRegularGuest(guest: Guest | null | undefined): boolean {
+  return !!guest?.id.startsWith('regular-');
+}
+
+const storyGuests = guests.filter(guest => !isRegularGuest(guest));
+const regularGuests = guests.filter(isRegularGuest);
+
 export function guestForShift(day: number, index: number, rooms?: Record<string, RoomState>): Guest | null {
-  if (index < 0 || index >= guests.length) return null;
-  const guest = guests[(Math.max(1, day) - 1 + index) % guests.length];
+  if (index < 0 || index >= 6) return null;
+  const shiftDay = Math.max(1, day);
+  const guest = index < 3
+    ? storyGuests[(shiftDay - 1 + index) % storyGuests.length]
+    : regularGuests[(shiftDay - 1 + index - 3) % regularGuests.length];
   if (!rooms) return guest;
   const preferred = rooms[guest.room] === 'free' ? guest.room : Object.entries(rooms).find(([, status]) => status === 'free')?.[0];
   return preferred ? { ...guest, room: preferred } : guest;
@@ -89,7 +103,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
           ...(typeof memory.lastRoom === 'string' ? { lastRoom: memory.lastRoom } : {})
         } satisfies GuestMemory]];
       })) : {},
-      serviceIssues: Array.isArray(parsed.serviceIssues) ? parsed.serviceIssues.filter((item): item is RoomServiceIssue => !!item && typeof item.id === 'string' && typeof item.roomId === 'string' && typeof item.guestId === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && ['bed','phone','table','bath'].includes(item.targetObject) && Number.isFinite(item.cost) && item.cost >= 0 && ['pending','resolved','missed'].includes(item.status)) : guests.filter(guest => !!parsed.rooms && typeof parsed.rooms === 'object' && (parsed.rooms as Record<string, unknown>)[guest.room] === 'occupied').map(guest => ({ ...residentIssueForGuest(guest, Number.isFinite(parsed.day) ? Number(parsed.day) : 1), status: 'resolved' as const })),
+      serviceIssues: Array.isArray(parsed.serviceIssues) ? parsed.serviceIssues.filter((item): item is RoomServiceIssue => !!item && typeof item.id === 'string' && typeof item.roomId === 'string' && typeof item.guestId === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && ['bed','phone','table','bath'].includes(item.targetObject) && Number.isFinite(item.cost) && item.cost >= 0 && ['pending','resolved','missed'].includes(item.status)) : guests.filter(guest => !isRegularGuest(guest) && !!parsed.rooms && typeof parsed.rooms === 'object' && (parsed.rooms as Record<string, unknown>)[guest.room] === 'occupied').map(guest => ({ ...residentIssueForGuest(guest, Number.isFinite(parsed.day) ? Number(parsed.day) : 1), status: 'resolved' as const })),
       shiftMinute: Number.isFinite(parsed.shiftMinute) ? Math.min(21 * 60 + 59, Math.max(18 * 60 + 40, Number(parsed.shiftMinute))) : 18 * 60 + 40,
       nightMinute: Number.isFinite(parsed.nightMinute) ? Math.min(29 * 60 + 59, Math.max(22 * 60, Number(parsed.nightMinute))) : 22 * 60,
       activeEvent: typeof parsed.activeEvent === 'string' ? parsed.activeEvent : null,
@@ -344,6 +358,7 @@ export function appendJournal(state: GameState, text: string, kind: Entry['kind'
 export function inspectGuest(state: GameState): GameState {
   const guest = state.guest;
   if (!guest) return state;
+  if (isRegularGuest(guest)) return { ...state, inspected: true };
   const flag = 'guest-observed-' + guest.id + '-' + state.day;
   if (state.flags.includes(flag)) return { ...state, inspected: true };
   const observations: Record<string, { title: string; detail: string }> = {
@@ -672,7 +687,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
     docs: false,
     rooms: decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms,
     roomResidents: decision === 'accept' ? { ...state.roomResidents, [guest.room]: guest.id } : state.roomResidents,
-    serviceIssues: decision === 'accept' ? [...state.serviceIssues, residentIssueForGuest(guest, state.day)].slice(-60) : state.serviceIssues,
+    serviceIssues: decision === 'accept' && !isRegularGuest(guest) ? [...state.serviceIssues, residentIssueForGuest(guest, state.day)].slice(-60) : state.serviceIssues,
     money: decision === 'accept' ? state.money + guest.price : state.money,
     flags: decision === 'refuse' && guest.suspicious && !flags.includes('refused-stranger') ? [...flags, 'refused-stranger'] : flags,
     guestMemory: { ...state.guestMemory, [guest.id]: memory }
@@ -760,6 +775,7 @@ export function resolveGuestRequest(state: GameState, decision: 'fulfill' | 'dec
 }
 
 export function guestGreeting(state: GameState, guest: Guest): string {
+  if (isRegularGuest(guest)) return guest.line;
   const memory = state.guestMemory[guest.id];
   if (!memory) return guest.line;
   const daysAway = Math.max(0, state.day - memory.lastDay);
@@ -895,12 +911,12 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
   { minute: 23 * 60 + 50, event: { id: 'confession-echo', title: 'Отголосок признания', description: 'После разговора с постояльцем мотель будто повторяет его слова. Что-то изменилось за стенами.', time: '23:50', kind: 'warning' }, requires: state => pendingConfessionEcho(state) !== null },
 
-  { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') },
-  { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.resolvedEvents.includes('resident-movement') && Object.values(state.rooms).some(room => room === 'occupied') },
+  { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
+  { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.resolvedEvents.includes('resident-movement') && Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
   { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
   { minute: 26 * 60 + 20, event: { id: 'june-suitcase', title: 'Шорох в чемодане', description: 'Из номера Джун доносится сухой скребущий звук. Затем кто-то трижды стучит изнутри чемодана.', time: '02:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('june') },
   { minute: 26 * 60 + 50, event: { id: 'nora-knock', title: 'Просьба из шестого номера', description: 'Из коридора доносится голос Норы. Она просит переселить её немедленно. Но голос звучит не из того номера, где она заселена.', time: '02:50', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('nora') },
-  { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') },
+  { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
   { minute: 27 * 60 + 40, event: { id: 'frank-engine', title: 'Двигатель на парковке', description: 'На парковке сам собой запускается двигатель. Фрэнк просил разбудить его до четырёх, но его номер по-прежнему занят.', time: '03:40', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('frank') }
 ];
 
@@ -919,8 +935,8 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
   const due = nightSchedule.find(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)));
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
-  const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.rooms).find(([, roomState]) => roomState === 'occupied')?.[0] : undefined;
-  const corridorRoom = due.event.id === 'resident-corridor' ? Object.entries(state.rooms).find(([, roomState]) => roomState === 'occupied')?.[0] : undefined;
+  const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
+  const corridorRoom = due.event.id === 'resident-corridor' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
   const movementGuest = movementRoom ? getResidentForRoom(state, movementRoom) : null;
   const movementTrust = movementGuest ? state.guestMemory[movementGuest.id]?.trust ?? 0 : 0;
   const corridorGuest = corridorRoom ? getResidentForRoom(state, corridorRoom) : null;
