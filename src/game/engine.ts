@@ -834,9 +834,20 @@ export function resolveGuestRequest(state: GameState, decision: 'fulfill' | 'dec
 }
 
 export function guestGreeting(state: GameState, guest: Guest): string {
-  if (isRegularGuest(guest)) return guest.line;
-  if (guest.id === 'bell' && state.flags.includes('guest-bell-exposed')) return 'Я не говорил, что это удостоверение. Вы сами решили, что я хотел вас обмануть.';
   const memory = state.guestMemory[guest.id];
+  if (isRegularGuest(guest)) {
+    if (!memory || memory.visits < 1) return guest.line;
+    const daysAway = Math.max(0, state.day - memory.lastDay);
+    if (memory.lastOutcome === 'refused') {
+      return memory.trust <= -2
+        ? 'В прошлый раз вы не пустили меня. Я нашёл другое место, но сегодня снова оказался здесь.'
+        : 'В прошлый раз вы отказали мне. Надеюсь, сегодня найдётся свободный номер.';
+    }
+    if (memory.trust >= 2) return 'Снова у вас. В прошлый раз всё прошло спокойно. Я бы хотел тот же номер.';
+    if (memory.documentsChecked) return 'Я уже останавливался здесь. Надеюсь, документы не придётся проверять так долго, как в прошлый раз.';
+    return daysAway >= 2 ? 'Прошло несколько дней. Я снова на ROUTE 9 — здесь всё так же тихо?' : 'Я уже был у вас. Здесь всё так же тихо?';
+  }
+  if (guest.id === 'bell' && state.flags.includes('guest-bell-exposed')) return 'Я не говорил, что это удостоверение. Вы сами решили, что я хотел вас обмануть.';
   if (!memory) return guest.line;
   const daysAway = Math.max(0, state.day - memory.lastDay);
   if (guest.id === 'june' && state.flags.includes('june-promise-broken')) return 'Я ведь просила не открывать его. Теперь он знает, как вы выглядите. Я не уверена, что он останется в чемодане.';
