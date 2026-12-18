@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 3.4
+# THE MOTEL — prototype 3.5
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -51,10 +51,10 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **112 test scenarios**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **113 test scenarios**.
 
 Latest verified production build:
-- Commit: `42a21d14becb68632341baa6786854d112cb3d96`
+- Commit: `58c44e433016ed72b5ce2a0e8dc006424d87a32d`
 - Vitest: 106 passed
 - TypeScript: passed
 - Vite: passed
@@ -143,3 +143,11 @@ Next major work:
 - Verified `npm ci` directly in a Render build; it installed 45 packages from the committed lockfile, then all 112 tests, TypeScript and Vite passed.
 - The latest Render build for commit `42a21d14becb68632341baa6786854d112cb3d96` reached `live`.
 - GitHub Actions still fails before runner allocation (runner_id 0, no executed steps). The workflow itself is now configured for the pinned Node 24/npm ci toolchain; the remaining issue is GitHub runner availability/account configuration.
+
+
+## Room 08 narrative escalation · 3.5
+- Inspecting all five room 08 hotspots automatically creates a synthesis clue comparing the room layout with the former owner's family photograph.
+- Once the room is unlocked and all five clues are found, a new late-night call occurs. The phone display identifies the caller as ROOM 08 and the voice uses the owner's name.
+- The player can answer or cut the line. Answering records a new piece of evidence; hanging up preserves the branch without revealing the voice.
+- The event is one-time and gated behind the complete room 08 investigation. Both outcomes are covered by regression tests.
+- Render production build for commit `58c44e433016ed72b5ce2a0e8dc006424d87a32d` reached `live`; all 113 tests passed, TypeScript and Vite succeeded.
