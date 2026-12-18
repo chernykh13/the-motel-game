@@ -58,4 +58,6 @@
   <path d="M93 89Q96 103 93 119M164 83Q169 103 166 119" stroke="#a36d50" stroke-opacity=".45" stroke-width="2" fill="none"/>
   <path d="M121 133Q127 136 133 133" stroke="#4b3934" stroke-opacity=".55" stroke-width="1.5" fill="none"/>
   <path d="M107 183L97 210M153 184L163 210" stroke="#d0b28b" stroke-opacity=".22" stroke-width="2"/>
+  <!-- Quiet blink keeps the portrait from feeling like a static cutout. -->
+  <path d="M98 116Q109 111 121 116Q109 122 98 116Z M140 115Q153 110 164 115Q153 122 140 115Z" fill="#b88f78" opacity="0"><animate attributeName="opacity" values="0;0;0;1;0;0" keyTimes="0;0.42;0.435;0.45;0.465;1" dur="6.3s" repeatCount="indefinite"/></path>
 </svg>
