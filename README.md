@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 3.1
+# THE MOTEL — prototype 3.2
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -116,3 +116,12 @@ Next major work:
 - Recording the frame and listening to the audio add separate evidence items. Ignoring either step still advances the story but leaves that evidence undiscovered.
 - Flags prevent the sequence from repeating on later nights; both branches are covered by regression tests.
 - Render production build for commit `31c38cb356d69f3a5d558aeab7655b82b11928b9` reached `live`; all 111 tests passed, TypeScript and Vite succeeded.
+
+
+## Room 08 evidence branch · 3.2
+- The first camera anomaly can be recorded or ignored; either decision changes the later audio event.
+- Recording the first frame and listening to the follow-up audio produces two separate pieces of evidence. Ignoring either action preserves the narrative branch but does not award that evidence.
+- The sequence is gated behind both the sealed letter and the initial room 08 door anomaly, and it cannot repeat after completion.
+- The active event is rendered from the shared engine data, so its title and description match the journal entry.
+- Added regression coverage for both recorded and ignored branches. Total suite: 111 scenarios.
+- Render production build for code commit `31c38cb356d69f3a5d558aeab7655b82b11928b9` reached `live`; all 111 tests passed, TypeScript and Vite succeeded.
