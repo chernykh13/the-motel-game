@@ -1,6 +1,6 @@
 # THE MOTEL — prototype 0.4
 
-Mobile-first atmospheric horror prototype built with React, TypeScript and Vite.
+Portrait-first atmospheric horror prototype built with React, TypeScript and Vite. The primary play surface targets a 9:16 phone viewport; desktop remains responsive.
 
 ## Run locally
 ```bash
@@ -15,7 +15,9 @@ npm run build
 ```
 
 ## Prototype systems
-- Responsive motel interface: lobby, rooms, cameras, phone, journal and floor plan.
+- Portrait-first 9:16 motel scenes for the reception, corridor, guest room and parking, with responsive desktop sizing.
+- Direct in-scene object hotspots and contextual interaction cards.
+- Standalone illustrated guest assets for Evelyn Harper, Mr Bell and Thomas Miller in `public/assets/characters/`.
 - Guest check-in with inspection, mandatory document review, acceptance and refusal.
 - Three guests per shift, with guest order rotating by day.
 - Room occupancy, checkout at dawn, housekeeping and money tracking.
@@ -25,7 +27,7 @@ npm run build
 
 ## Current limitations
 - Saves are local to one browser/device; no account or cross-device sync.
-- Scene and camera visuals are CSS placeholders; final character/background artwork and audio are not integrated.
+- Environment backgrounds and surveillance feeds still use CSS/SVG prototype artwork; full painted backgrounds, animated character states and audio are not integrated.
 - Guest schedules and night events are prototype logic, not the complete narrative system.
 - Telegram WebApp authentication and a backend are not connected.
 
