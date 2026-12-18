@@ -778,3 +778,15 @@
 @media(max-width:520px){.owner-scene{min-height:440px}.owner-object-card{bottom:3%}}
 
 .hotspot-office{right:1%;top:36%;width:17%;height:31%;border-radius:3px}
+
+
+/* Room 08 is an in-world clue, unlocked only by the former owner's letter. */
+.room08-inspect-hotspot{position:absolute;z-index:6;left:67%;top:27%;width:12%;height:28%;border:1px solid #b69a68aa;background:#15151035;color:#d9c18e;display:grid;place-items:start center;padding:5px;cursor:pointer}
+.room08-inspect-hotspot span{font:9px 'DM Mono';background:#211e18dd;border:1px solid #b49b6a;padding:3px 5px}
+.room08-interaction{position:absolute;z-index:8;left:5%;right:5%;bottom:7%;display:grid;gap:7px;padding:12px;background:#171714f5;border:1px solid #a48a61;box-shadow:0 12px 28px #000c;color:#e5d7bd}
+.room08-interaction>small{font:8px 'DM Mono';letter-spacing:1.2px;color:#c6a36d}
+.room08-interaction>b{font:600 14px Georgia,serif}
+.room08-interaction>p{margin:0;color:#c5b9a4;font-size:10px;line-height:1.5}
+.room08-interaction>.primary{min-height:36px}
+.room08-close{position:absolute;right:7px;top:5px;border:0;background:none;color:#b9a986;font-size:21px}
+@media(max-width:390px){.room08-interaction{bottom:5%;padding:10px}}
