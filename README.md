@@ -85,3 +85,10 @@ The schedule checks the current motel state and prior decisions. For example, re
 - A resident can be visited once per in-game day. Their dialogue reflects their room problem and remembers that a conversation already happened.
 - Between 00:00 and 02:29 the resident may be heard moving around the room but is not visible; the room scene communicates the absence rather than opening a separate menu.
 - Resident presence is derived from saved room occupancy and service history, so older save files remain compatible.
+
+
+## Resident night behaviour
+- At 00:20, if a guest is checked in, a deterministic incident is tied to the first occupied room; the description changes with the resident's trust.
+- The room door remains subtly marked in the corridor. Inside the room, inspecting the bed can reveal a physical trace connected to the incident.
+- The hallway camera can capture the movement after the player inspects its feed. The recording becomes a persistent case-file clue and cannot be duplicated.
+- The event is driven by the in-game clock and saved flags, not real-time timers. Empty motels do not trigger it.
