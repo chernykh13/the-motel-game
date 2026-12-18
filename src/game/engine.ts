@@ -866,8 +866,34 @@ export type NightEvent = {
   kind: Entry['kind'];
 };
 
+const confessionEchoOrder = ['evelyn', 'bell', 'miller', 'june', 'frank', 'nora'] as const;
+
+function pendingConfessionEcho(state: GameState): typeof confessionEchoOrder[number] | null {
+  return confessionEchoOrder.find(id =>
+    state.flags.some(flag => flag.startsWith('guest-confession-' + id + '-')) &&
+    !state.flags.includes('confession-echo-' + id)
+  ) ?? null;
+}
+
+export function getConfessionEchoEvent(state: GameState): NightEvent | null {
+  if (state.activeEvent !== 'confession-echo') return null;
+  const guestId = pendingConfessionEcho(state);
+  if (!guestId) return null;
+  const echoes: Record<typeof confessionEchoOrder[number], { title: string; description: string }> = {
+    evelyn: { title: 'Кто-то вошёл раньше тебя', description: 'В холле тихо щёлкает входной замок. На записи камеры дверь не открывается, но силуэт Эвелин уже стоит за стойкой — спиной к объективу.' },
+    bell: { title: 'Отражение на табличке', description: 'Латунная табличка за стойкой отражает комнату, которой здесь нет. В отражении прежний владелец стирает с металла чьё-то лицо.' },
+    miller: { title: 'Вызов в 02:17', description: 'Из старого радиоприёмника звучит твой голос. Он спокойно сообщает диспетчеру, что мотель уже закрыт. Ты ещё не произносил этих слов.' },
+    june: { title: 'Голос из пустого номера', description: 'Из пустого коридора доносится тихая колыбельная. Последняя строчка произносится голосом, которым Джун назвала свою мать.' },
+    frank: { title: 'Царапины под краской', description: 'За стеной старого крыла трижды скребут по дереву. На белой краске у служебной двери проступают свежие борозды — изнутри наружу.' },
+    nora: { title: 'Ключ на шестом крючке', description: 'На доске ключей появляется старый ключ без номера. Он висит на крючке комнаты 06, хотя ты помнишь, что оставил его в запертом ящике.' }
+  };
+  const echo = echoes[guestId];
+  return { id: 'confession-echo', title: echo.title, description: echo.description, time: '23:50', kind: 'warning' };
+}
+
 const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
   { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+  { minute: 23 * 60 + 50, event: { id: 'confession-echo', title: 'Отголосок признания', description: 'После разговора с постояльцем мотель будто повторяет его слова. Что-то изменилось за стенами.', time: '23:50', kind: 'warning' }, requires: state => pendingConfessionEcho(state) !== null },
 
   { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.rooms).some(room => room === 'occupied') },
   { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.resolvedEvents.includes('resident-movement') && Object.values(state.rooms).some(room => room === 'occupied') },
@@ -924,7 +950,9 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
             ? { ...due.event, title: 'Стук без записи', description: 'Три коротких удара доносятся из номера 07. Ты согласился не вносить Белла в обычную запись о посетителях. Теперь в книге нет ни имени, ни объяснения, кому принадлежит этот номер.' }
             : due.event.id === 'room-knock' && state.flags.includes('guest-bell-admitted')
               ? { ...due.event, title: 'Стук из номера 07', description: 'Три коротких удара доносятся из номера 07. Ты точно помнишь, кому выдал этот ключ, но в книге регистрации напротив номера нет ни одной ночной отметки.' }
-              : due.event;
+              : due.event.id === 'confession-echo'
+                ? getConfessionEchoEvent({ ...state, activeEvent: 'confession-echo' }) ?? due.event
+                : due.event;
   const nextState: GameState = {
     ...state,
     nightMinute: due.minute,
@@ -993,6 +1021,31 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
     evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
     journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: decision === 'keep' || decision === 'wake' || decision === 'leave' ? 'good' as const : 'warning' as const }, ...state.journal].slice(0, 40)
   };
+}
+
+export function resolveConfessionEcho(state: GameState, decision: 'investigate' | 'stay'): GameState {
+  if (state.activeEvent !== 'confession-echo' || (decision !== 'investigate' && decision !== 'stay')) return state;
+  const guestId = pendingConfessionEcho(state);
+  if (!guestId) return state;
+  const event = getConfessionEchoEvent(state);
+  if (!event) return state;
+  const flag = 'confession-echo-' + guestId;
+  const evidence: Evidence = {
+    id: flag,
+    title: 'Отголосок признания · ' + guests.find(guest => guest.id === guestId)!.name,
+    detail: decision === 'investigate'
+      ? event.description + ' Ты проверил источник и нашёл подтверждение: это не было воспоминанием или помехой. Событие произошло в мотеле, хотя никто не входил и не выходил.'
+      : 'Ты остался за стойкой и не стал искать источник звука. Когда всё стихло, на записи камер не оказалось ни одного движения.',
+    location: 'Мотель · ночное наблюдение'
+  };
+  const flags = [...state.flags, flag, decision === 'investigate' ? 'confession-echo-investigated-' + guestId : 'confession-echo-avoided-' + guestId];
+  const next: GameState = {
+    ...state,
+    flags,
+    evidence: decision === 'investigate' ? [evidence, ...state.evidence.filter(item => item.id !== evidence.id)] : state.evidence,
+    journal: [{ time: formatNightTime(state.nightMinute), text: decision === 'investigate' ? evidence.detail : 'Ты не стал искать источник отголоска признания ' + guests.find(guest => guest.id === guestId)!.name + '.', kind: 'warning' as const }, ...state.journal].slice(0, 40)
+  };
+  return resolveNightEvent(next);
 }
 
 export function resolveNightEvent(state: GameState): GameState {
