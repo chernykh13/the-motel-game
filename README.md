@@ -58,3 +58,5 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Add short procedural analog static bursts while the player is viewing the security monitors during scheduled interference windows; the effect follows the same opt-in sound control and stops outside those windows.
 
 - Give guests reactive portrait expressions: Evelyn and Thomas shift to wary artwork after inspection or document checks, while Mr Bell's guarded portrait appears after scrutiny; all three have subtle blink animation.
+
+- Validate inventory use against meaningful item-target combinations: irrelevant objects no longer consume items; matching the dry cigarette to the parked car reveals a new case-file clue, and the warning card can be prepared beside a phone.
