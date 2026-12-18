@@ -23,6 +23,34 @@ describe('THE MOTEL game loop', () => {
     expect(guestForShift(1, 6)).toBeNull();
   });
 
+  it('makes a suspicious check-in a real financial trade-off with a recorded overnight risk', () => {
+    const initial = createInitialState();
+    const bell = guests.find(guest => guest.id === 'bell')!;
+    expect(bell.suspicious).toBe(true);
+    expect(bell.price).toBeGreaterThan(guests.find(guest => guest.id === 'regular-daniel')!.price);
+    const checked = verifyGuestDocuments({ ...initial, guest: bell });
+    const admitted = resolveGuest(checked, 'accept');
+    expect(admitted.error).toBeUndefined();
+    expect(admitted.state.money).toBe(initial.money + 65);
+    expect(admitted.state.roomResidents['07']).toBe('bell');
+    expect(admitted.state.flags).toContain('guest-bell-admitted');
+    const night = { ...admitted.state, night: true, nightMinute: 27 * 60, resolvedEvents: ['phone-whisper', 'confession-echo', 'resident-movement', 'resident-corridor', 'parking-figure', 'june-suitcase', 'nora-knock'] };
+    const incident = advanceNightTime(night, 15);
+    expect(incident.event?.id).toBe('room-knock');
+    expect(incident.event?.title).toContain('номер 07');
+  });
+
+  it('makes refusing a suspicious high-paying guest forfeit the offered money', () => {
+    const initial = createInitialState();
+    const bell = guests.find(guest => guest.id === 'bell')!;
+    const checked = verifyGuestDocuments({ ...initial, guest: bell });
+    const refused = resolveGuest(checked, 'refuse');
+    expect(refused.error).toBeUndefined();
+    expect(refused.state.money).toBe(initial.money);
+    expect(refused.state.flags).toContain('refused-stranger');
+    expect(refused.state.roomResidents['07']).toBeUndefined();
+  });
+
   it('keeps ordinary guests uneventful: payment only, no requests, service chores or investigation clues', () => {
     const initial = createInitialState();
     const guest = guestForShift(1, 3)!;
