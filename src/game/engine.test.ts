@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, ROOM_CLEANING_COST, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   resolveGuest, resolveNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments
 } from './engine';
 
@@ -76,6 +76,30 @@ describe('THE MOTEL game loop', () => {
     const restored = loadGame(JSON.stringify(old));
     expect(getResidentForRoom(restored, '04')?.id).toBe('evelyn');
     expect(getRoomServiceIssue(restored, '04')).toBeNull();
+  });
+
+  it('schedules a resident-specific movement incident at 00:20 only when a room is occupied', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const night = { ...admitted, night: true, nightMinute: 24 * 60 };
+    const result = advanceNightTime(night, 20);
+    expect(result.event?.id).toBe('resident-movement');
+    expect(result.event?.title).toContain('04');
+    expect(result.state.flags).toContain('resident-movement-room-04');
+    expect(result.state.nightMinute).toBe(24 * 60 + 20);
+
+    const empty = { ...createInitialState(), night: true, nightMinute: 24 * 60 };
+    expect(advanceNightTime(empty, 20).event).toBeNull();
+  });
+
+  it('records resident movement from the hallway camera once, after the feed is inspected', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const incident = advanceNightTime({ ...admitted, night: true, nightMinute: 24 * 60 }, 20).state;
+    expect(recordResidentMovement(incident, '04')).toEqual(incident);
+    const viewed = inspectCamera(incident, 'hall');
+    const recorded = recordResidentMovement(viewed, '04');
+    expect(recorded.flags).toContain('camera-recorded-resident-movement');
+    expect(recorded.evidence[0].id).toBe('camera-resident-movement-04');
+    expect(recordResidentMovement(recorded, '04')).toEqual(recorded);
   });
 
   it('lets the player visit an occupied room and build trust through conversation', () => {
