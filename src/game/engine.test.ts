@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getMaintenanceSurcharge, repairMaintenance, MAINTENANCE_REPAIR_COST, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
+  advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getMaintenanceSurcharge, getMaintenanceWarnings, repairMaintenance, MAINTENANCE_REPAIR_COST, ROOM_CLEANING_COST, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
   inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
@@ -977,6 +977,12 @@ describe('THE MOTEL game loop', () => {
     expect(morning.maintenance).toEqual({ heating: 41, plumbing: 43, electrical: 44 });
     expect(morning.money).toBe(initial.money - 39);
     expect(morning.journal[0].text).toContain('износ систем $21');
+  });
+
+  it('only raises maintenance warnings below the critical 50% threshold', () => {
+    expect(getMaintenanceWarnings({ heating: 50, plumbing: 49, electrical: 100 })).toEqual(['plumbing']);
+    expect(getMaintenanceWarnings({ heating: 0, plumbing: 0, electrical: 0 })).toEqual(['heating', 'plumbing', 'electrical']);
+    expect(getMaintenanceWarnings({ heating: 100, plumbing: 100, electrical: 100 })).toEqual([]);
   });
 
 });
