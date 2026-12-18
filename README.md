@@ -150,3 +150,9 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Three clickable objects reveal persistent evidence: the former owner's ledger, a family photograph, and a sealed letter in a locked desk drawer.
 - The drawer unlocks only after examining both the ledger and the photograph. The letter introduces a restrained first clue about room 08 without revealing the larger mystery.
 - Evidence is stored in the existing case file and journal, so progress survives reloads and manual saves.
+
+
+## Room 08 investigation
+- The former owner's sealed letter unlocks a small in-world inspection hotspot on the room 08 door in the guest corridor.
+- Touching the handle records a restrained anomaly: a quiet lock-like click answers from the other side, despite the room being marked closed and its key missing.
+- The clue is one-time, appears in the case file and journal, and persists through existing saves. The door itself remains part of the normal room interaction system; this first clue does not reveal what is inside.
