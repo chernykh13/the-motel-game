@@ -7,9 +7,10 @@ import {
 } from './game/engine';
 
 
-function AmbientAudio({ night }: { night: boolean }) {
+function AmbientAudio({ night, phoneRinging }: { night: boolean; phoneRinging: boolean }) {
   const [enabled, setEnabled] = useState(false);
-  const audio = useRef<{ context: AudioContext; rain: GainNode; drone: GainNode } | null>(null);
+  const audio = useRef<{ context: AudioContext; master: GainNode; rain: GainNode; drone: GainNode } | null>(null);
+  const ringTimer = useRef<number | null>(null);
 
   useEffect(() => {
     const current = audio.current;
@@ -17,6 +18,41 @@ function AmbientAudio({ night }: { night: boolean }) {
     current.rain.gain.setTargetAtTime(night ? 0.105 : 0.07, current.context.currentTime, 1.8);
     current.drone.gain.setTargetAtTime(night ? 0.032 : 0.012, current.context.currentTime, 2.4);
   }, [night]);
+
+  useEffect(() => {
+    if (!enabled || !phoneRinging || !audio.current) {
+      if (ringTimer.current !== null) window.clearInterval(ringTimer.current);
+      ringTimer.current = null;
+      return;
+    }
+    const ring = () => {
+      const context = audio.current?.context;
+      const master = audio.current?.master;
+      if (!context || !master || context.state !== 'running') return;
+      [0, 0.42].forEach(offset => {
+        const start = context.currentTime + offset;
+        const oscillator = context.createOscillator();
+        const tone = context.createGain();
+        oscillator.type = 'square';
+        oscillator.frequency.setValueAtTime(440, start);
+        oscillator.frequency.setValueAtTime(480, start + 0.015);
+        tone.gain.setValueAtTime(0.0001, start);
+        tone.gain.linearRampToValueAtTime(0.045, start + 0.025);
+        tone.gain.setValueAtTime(0.045, start + 0.23);
+        tone.gain.exponentialRampToValueAtTime(0.0001, start + 0.31);
+        oscillator.connect(tone);
+        tone.connect(master);
+        oscillator.start(start);
+        oscillator.stop(start + 0.33);
+      });
+    };
+    ring();
+    ringTimer.current = window.setInterval(ring, 3600);
+    return () => {
+      if (ringTimer.current !== null) window.clearInterval(ringTimer.current);
+      ringTimer.current = null;
+    };
+  }, [enabled, phoneRinging]);
 
   const toggle = () => {
     if (enabled) {
@@ -59,7 +95,7 @@ function AmbientAudio({ night }: { night: boolean }) {
       droneFilter.connect(drone);
       drone.connect(master);
       oscillator.start();
-      audio.current = { context, rain, drone };
+      audio.current = { context, master, rain, drone };
     }
     void audio.current.context.resume();
     setEnabled(true);
@@ -422,7 +458,7 @@ export default function App() {
   };
 
   return <main className="shell">
-    <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></div></header>
+    <header className="topbar"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night} phoneRinging={game.activeEvent === 'phone-whisper'}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span><small>{game.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ДЕНЬ {game.day}</small></div></div></header>
     <section className="content"><div className="heading"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div><button className="icon" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div>
       {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} guestId={game.guest?.id ?? null} guestMood={game.guest?.id === 'bell' && game.flags.includes('guest-bell-exposed') ? 'guarded' : 'neutral'} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div></>}
       {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
