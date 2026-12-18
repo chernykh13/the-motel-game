@@ -117,3 +117,8 @@ The schedule checks the current motel state and prior decisions. For example, re
 - Occupants react differently depending on their remembered trust: a trusted guest may quietly welcome the darkness, while a hostile guest reacts with an abrupt impact behind the door.
 - The room's own entrance door is also an interactive hotspot. Checking its handle at night triggers a one-time response based on the occupant's trust and whether the room is lit.
 - The room art and resident silhouette respond visually to darkness; the switch remains directly selectable in the scene.
+
+
+## Room access and recurring nights
+- All eight guest-room doors use the same interaction: select a door, then tap it again to enter.
+- Resident movement and corridor encounters are scheduled against the current night's resolved-event state, so they can recur on later shifts when rooms are occupied.
