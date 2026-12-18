@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 3.0
+# THE MOTEL — prototype 3.1
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -51,10 +51,10 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **109 test scenarios**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **111 test scenarios**.
 
 Latest verified production build:
-- Commit: `c59bea6f6a841497743bd857c926eef50e0d5055`
+- Commit: `31c38cb356d69f3a5d558aeab7655b82b11928b9`
 - Vitest: 106 passed
 - TypeScript: passed
 - Vite: passed
@@ -107,3 +107,12 @@ Next major work:
 - Removed duplicated hardcoded event descriptions from the React modal. The UI now displays the active event returned by the engine.
 - Added a regression test confirming the dynamic event text remains identical after the event is activated and stored in game state.
 - Render production build for commit `c59bea6f6a841497743bd857c926eef50e0d5055` reached `live`; all 109 tests passed, TypeScript and Vite succeeded.
+
+
+## Room 08 night sequence · 3.1
+- Once the owner letter and the room 08 door anomaly have both been discovered, a one-time camera event can occur during the night.
+- The player chooses to preserve the anomalous frame or switch away from the camera. The decision changes the follow-up event.
+- A second event follows later in the same night: the player can listen to the camera audio or turn it off.
+- Recording the frame and listening to the audio add separate evidence items. Ignoring either step still advances the story but leaves that evidence undiscovered.
+- Flags prevent the sequence from repeating on later nights; both branches are covered by regression tests.
+- Render production build for commit `31c38cb356d69f3a5d558aeab7655b82b11928b9` reached `live`; all 111 tests passed, TypeScript and Vite succeeded.
