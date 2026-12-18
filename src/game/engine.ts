@@ -895,7 +895,10 @@ export function repairMaintenance(state: GameState, system: MaintenanceSystem, m
   const next = { ...recordFinance(state, 'maintenance', description, -cost), money: state.money - cost, maintenance: { ...state.maintenance, [system]: nextCondition } };
   const labels: Record<MaintenanceSystem, string> = { heating: 'отопление', plumbing: 'водопровод', electrical: 'электрика' };
   const repairLabel = mode === 'temporary' ? 'Временная починка' : 'Проведён полный ремонт';
-  return { state: appendJournal(next, repairLabel + ': ' + labels[system] + '. Состояние системы — ' + nextCondition + '%. Расходы: $'export function getDailyOperatingCost(state: GameState): number {
+  return { state: appendJournal(next, repairLabel + ': ' + labels[system] + '. Состояние системы — ' + nextCondition + '%. Расходы: $' + cost + '.', mode === 'temporary' ? 'warning' : 'good') };
+}
+
+export function getDailyOperatingCost(state: GameState): number {
   const occupied = Object.values(state.rooms).filter(status => status === 'occupied').length;
   return DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST + getMaintenanceSurcharge(state.maintenance);
 }
