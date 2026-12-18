@@ -69,6 +69,12 @@ describe('THE MOTEL game loop', () => {
     expect(loadGame(JSON.stringify(resolved.state)).serviceIssues[0].status).toBe('resolved');
   });
 
+  it('migrates older saves without resident service records', () => {
+    const old = { ...createInitialState() } as Record<string, unknown>;
+    delete old.serviceIssues;
+    expect(loadGame(JSON.stringify(old)).serviceIssues).toEqual([]);
+  });
+
   it('blocks room service when the motel cannot afford the repair', () => {
     const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
     const broke = { ...admitted, money: 1 };
