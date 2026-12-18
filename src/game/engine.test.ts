@@ -69,6 +69,32 @@ describe('THE MOTEL game loop', () => {
     expect(loadGame(JSON.stringify(resolved.state)).serviceIssues[0].status).toBe('resolved');
   });
 
+  it('tracks the exact guest assigned to each occupied room', () => {
+    const initial = createInitialState();
+    const admitted = resolveGuest({ ...initial, docs: true }, 'accept').state;
+    expect(admitted.roomResidents['04']).toBe('evelyn');
+    expect(getResidentForRoom(admitted, '04')?.id).toBe('evelyn');
+  });
+
+  it('clears room-to-guest assignments when residents check out at dawn', () => {
+    const initial = createInitialState();
+    const admitted = resolveGuest({ ...initial, docs: true }, 'accept').state;
+    const morning = advanceShift(advanceShift(admitted));
+    expect(morning.rooms['04']).toBe('dirty');
+    expect(morning.roomResidents).toEqual({});
+    expect(getResidentForRoom(morning, '04')).toBeNull();
+  });
+
+  it('migrates room resident assignments from service history in older saves', () => {
+    const initial = createInitialState();
+    const admitted = resolveGuest({ ...initial, docs: true }, 'accept').state;
+    const legacy = { ...admitted } as Partial<typeof admitted>;
+    delete legacy.roomResidents;
+    const restored = loadGame(JSON.stringify(legacy));
+    expect(restored.roomResidents['04']).toBe('evelyn');
+    expect(getResidentForRoom(restored, '04')?.id).toBe('evelyn');
+  });
+
   it('restores resident identity in older saves that already have occupied rooms', () => {
     const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
     const old = { ...admitted } as Record<string, unknown>;
