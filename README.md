@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 3.3
+# THE MOTEL — prototype 3.4
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -37,7 +37,7 @@ The central dilemma is financial: ordinary guests provide predictable income, wh
 
 ## Local development
 
-Use Node.js 24.
+Use Node.js 24. Dependencies are pinned to exact versions and `package-lock.json` is committed. Use `npm ci` for a reproducible install.
 
 ```bash
 npm install
@@ -54,7 +54,7 @@ npm run build
 The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **112 test scenarios**.
 
 Latest verified production build:
-- Commit: `9a032c816faeeb0eb3feb6ad95b115fd0ea2005e`
+- Commit: `42a21d14becb68632341baa6786854d112cb3d96`
 - Vitest: 106 passed
 - TypeScript: passed
 - Vite: passed
@@ -68,7 +68,7 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 - Telegram launch integration is present, but Telegram identity authentication and a backend are not connected.
 - Character/environment art uses custom SVG and CSS illustration. Full hand-painted animation and authored audio recordings are not yet integrated.
 - Guest schedules and night events are prototype logic, not the complete long-form narrative campaign.
-- Several dependencies still use floating `latest` versions and the repository does not yet contain a committed lockfile. Reproducible dependency pinning remains part of technical stabilisation.
+
 
 ## Development status
 
@@ -134,3 +134,12 @@ Next major work:
 - The new room has its own illustrated portrait background and interactive hotspots for the window, mirror, lamp, bed and inside of the door. Each inspection records a separate piece of evidence.
 - The corridor inventory is available while inspecting doors, so the key can be applied directly in the scene.
 - Render production build for commit `9a032c816faeeb0eb3feb6ad95b115fd0ea2005e` reached `live`; all 112 tests passed, TypeScript and Vite succeeded.
+
+
+## Reproducible dependency setup · 3.4
+- Replaced floating `latest` dependency ranges with the exact versions resolved by the verified production environment.
+- Added the npm v3 lockfile and aligned its root dependency groups with `package.json`.
+- Updated GitHub Actions to Node.js 24 and `npm ci`, with a single test/build pass.
+- Verified `npm ci` directly in a Render build; it installed 45 packages from the committed lockfile, then all 112 tests, TypeScript and Vite passed.
+- The latest Render build for commit `42a21d14becb68632341baa6786854d112cb3d96` reached `live`.
+- GitHub Actions still fails before runner allocation (runner_id 0, no executed steps). The workflow itself is now configured for the pinned Node 24/npm ci toolchain; the remaining issue is GitHub runner availability/account configuration.
