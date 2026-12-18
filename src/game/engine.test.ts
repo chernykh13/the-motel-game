@@ -276,9 +276,9 @@ describe('THE MOTEL game loop', () => {
     expect(bellAdmitted.error).toBeUndefined();
     const waitingWithDirtyPreferredRoom = loadGame(JSON.stringify({
       ...bellAdmitted.state,
-      rooms: { ...bellAdmitted.state.rooms, '05': 'dirty' as const }
+      rooms: { ...bellAdmitted.state.rooms, '02': 'dirty' as const }
     }));
-    expect(waitingWithDirtyPreferredRoom.guest?.id).toBe('june');
+    expect(waitingWithDirtyPreferredRoom.guest?.id).toBe('miller');
     expect(waitingWithDirtyPreferredRoom.guest?.room).toBe('01');
     const nextGuestAdmitted = resolveGuest(verifyGuestDocuments(waitingWithDirtyPreferredRoom), 'accept');
     expect(nextGuestAdmitted.error).toBeUndefined();
