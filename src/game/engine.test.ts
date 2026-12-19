@@ -1098,13 +1098,13 @@ describe('THE MOTEL game loop', () => {
       return advanceShift(resolveParkingFigure(night, parking));
     };
     const reflectedWoman = makeDawn('answer', 'record');
-    expect(reflectedWoman.journal[2].text).toContain('отражение женщины стоит по эту сторону');
+    expect(reflectedWoman.journal[1].text).toContain('отражение женщины стоит по эту сторону');
     const insideHand = makeDawn('ignore', 'record');
-    expect(insideHand.journal[2].text).toContain('ладонь, оставившая след на стекле, видна изнутри');
+    expect(insideHand.journal[1].text).toContain('ладонь, оставившая след на стекле, видна изнутри');
     const wetCard = makeDawn('ignore', 'look-away');
-    expect(wetCard.journal[2].text).toContain('мокрая карточка с цифрами «08»');
+    expect(wetCard.journal[1].text).toContain('мокрая карточка с цифрами «08»');
     const emptyParking = makeDawn('follow', 'look-away');
-    expect(emptyParking.journal[2].text).toContain('мокрый след, ведущий к двери');
+    expect(emptyParking.journal[1].text).toContain('мокрый след, ведущий к двери');
   });
 
   it('keeps the original dawn ending when an older save has no parking decision', () => {
