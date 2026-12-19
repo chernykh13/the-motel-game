@@ -1730,3 +1730,58 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
 .night-watch-note{margin-top:10px;padding-top:8px;border-top:1px solid #ffffff12;color:#887f70;font-size:9px;line-height:1.45}
 @media(max-width:390px){.night-watch{padding:11px;margin-bottom:12px}.night-watch-stops{grid-template-columns:repeat(2,minmax(0,1fr))}.night-watch-top b{font-size:14px}.night-watch-objective{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.night-watch-progress em{transition:none}}
+
+/* CCTV entities: deliberately wrong anatomy, not a clean human silhouette. */
+.cctv-picture .parking-figure{
+  width:24px;height:76px;left:67%;bottom:22%;opacity:.98;
+  filter:blur(.35px) drop-shadow(0 0 7px #c6d1b322);
+  transform:scaleX(.82) scaleY(1.12);
+  transform-origin:50% 100%;
+  animation:cctv-thing-breathe 5.4s steps(5,end) infinite;
+}
+.cctv-picture .parking-figure i{
+  width:10px;height:17px;margin:0 auto 0 7px;border-radius:48% 52% 38% 62%;
+  background:radial-gradient(ellipse at 63% 42%,#9a9d83 0 5%,#171b17 9%,#050706 60%);
+  transform:rotate(11deg) scaleX(.78);
+  box-shadow:2px 1px 0 #7c806d33;
+}
+.cctv-picture .parking-figure b{
+  position:relative;width:24px;height:58px;margin-top:-1px;
+  background:linear-gradient(90deg,#030504 0%,#111713 38%,#242923 49%,#080b09 68%,#020403 100%);
+  clip-path:polygon(39% 0,66% 4%,78% 16%,72% 29%,100% 100%,69% 87%,53% 100%,38% 79%,0 100%,19% 34%,22% 15%);
+}
+.cctv-picture .parking-figure b:before,.cctv-picture .parking-figure b:after{
+  content:"";position:absolute;top:17%;width:4px;height:70%;
+  background:#030504;transform-origin:top;
+}
+.cctv-picture .parking-figure b:before{left:18%;transform:rotate(19deg) scaleY(1.15)}
+.cctv-picture .parking-figure b:after{right:13%;transform:rotate(-25deg) scaleY(1.3)}
+.cctv-picture .hall-figure{
+  width:23px;height:88px;left:48%;top:30%;
+  filter:blur(.35px) drop-shadow(0 0 8px #c6d1b322);
+  transform:scaleX(.78);
+  animation:cctv-hall-glitch 7s steps(1,end) infinite;
+}
+.cctv-picture .hall-figure i{
+  left:7px;top:0;width:9px;height:18px;border-radius:40% 60% 48% 52%;
+  background:radial-gradient(ellipse at 58% 45%,#8d9480 0 4%,#111612 9%,#030504 65%);
+  transform:rotate(-13deg);
+}
+.cctv-picture .hall-figure b{
+  left:2px;top:14px;width:21px;height:74px;
+  background:linear-gradient(90deg,#020403,#171c17 42%,#252a22 52%,#030504 100%);
+  clip-path:polygon(35% 0,70% 3%,78% 17%,67% 34%,100% 100%,58% 86%,46% 100%,32% 80%,0 100%,25% 35%,20% 14%);
+}
+@keyframes cctv-thing-breathe{
+  0%,100%{transform:scaleX(.82) scaleY(1.12) translateX(0)}
+  48%{transform:scaleX(.7) scaleY(1.16) translateX(1px)}
+  51%{transform:scaleX(.9) scaleY(1.1) translateX(-1px)}
+}
+@keyframes cctv-hall-glitch{
+  0%,88%,90%,100%{opacity:.95;transform:scaleX(.78) translateX(0)}
+  89%{opacity:.18;transform:scaleX(.9) translateX(3px)}
+  91%{opacity:1;transform:scaleX(.62) translateX(-2px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .cctv-picture .parking-figure,.cctv-picture .hall-figure{animation:none!important}
+}
