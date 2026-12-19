@@ -49,6 +49,32 @@ describe('guest mimic', () => {
     expect(result?.description).toContain('продолжает смотреть прямо на тебя');
   });
 
+  it('remembers a camera comparison and changes the next night scene', () => {
+    const state = { ...mimicState(), day: 4, activeEvent: 'guest-mimic', flags: ['guest-mimic-cameras-checked-3'] };
+    const result = getActiveNightEvent(state);
+    expect(result?.title).toBe('Он видел сохранённую запись');
+    expect(result?.description).toContain('записи вчерашней ночи');
+    expect(result?.description).toContain('отпечаток ладони');
+  });
+
+  it('lets Peter trust change the mimic encounter the following night', () => {
+    const trusted = {
+      ...mimicState(),
+      day: 4,
+      activeEvent: 'guest-mimic',
+      guestMemory: { 'regular-peter': { visits: 1, lastOutcome: 'accepted' as const, lastDay: 3, trust: 2, wasInspected: true, documentsChecked: true } }
+    };
+    expect(getActiveNightEvent(trusted)?.title).toBe('Настоящий голос');
+    expect(getActiveNightEvent(trusted)?.description).toContain('Не верь тому, кто сейчас выйдет к стойке');
+
+    const wary = {
+      ...trusted,
+      guestMemory: { 'regular-peter': { ...trusted.guestMemory['regular-peter'], trust: -1 } }
+    };
+    expect(getActiveNightEvent(wary)?.title).toBe('Он помнит отказ');
+    expect(getActiveNightEvent(wary)?.description).toContain('Ты не пустил меня тогда');
+  });
+
   it('escalates to a double-presence sighting on the fifth night', () => {
     const state = { ...mimicState(), day: 5, activeEvent: 'guest-mimic' };
     const result = getActiveNightEvent(state);
