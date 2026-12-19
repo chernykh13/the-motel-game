@@ -53,7 +53,7 @@ describe('guest mimic', () => {
     const state = { ...mimicState(), day: 4, activeEvent: 'guest-mimic', flags: ['guest-mimic-cameras-checked-3'] };
     const result = getActiveNightEvent(state);
     expect(result?.title).toBe('Он видел сохранённую запись');
-    expect(result?.description).toContain('записи вчерашней ночи');
+    expect(result?.description).toContain('архив вчерашней ночи');
     expect(result?.description).toContain('отпечаток ладони');
   });
 
