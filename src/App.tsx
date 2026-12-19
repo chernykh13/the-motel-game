@@ -3,6 +3,7 @@ import { INTRO_PAGES, getTutorialHint } from './game/onboarding';
 import AmbientAudio from './components/AmbientAudio';
 import LobbyScene from './scenes/LobbyScene';
 import CampaignProgress from './components/CampaignProgress';
+import NightWatchPanel from './components/NightWatchPanel';
 import GuestRoomScene from './scenes/GuestRoomScene';
 import LaundryRoom from './scenes/LaundryRoom';
 import Room08Scene from './scenes/Room08Scene';
@@ -15,7 +16,7 @@ import ScenePortals from './scenes/ScenePortals';
 import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight, DoorOpen } from 'lucide-react';
 import {
   STORAGE_KEY, createInitialState, advanceShift, advanceDayTime, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, questionGuestAboutObservation, pressGuestContradiction, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor,
-  loadGame, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolveConfessionEcho, isRegularGuest, serializeGame, verifyGuestDocuments, washLaundry, inspectLaundryShelf, LAUNDRY_WASH_MINUTES, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, getMaintenanceWarnings, isCameraSignalLost, type MaintenanceSystem,
+  loadGame, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolveConfessionEcho, isRegularGuest, serializeGame, verifyGuestDocuments, washLaundry, inspectLaundryShelf, LAUNDRY_WASH_MINUTES, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, getMaintenanceWarnings, isCameraSignalLost, recordNightPatrol, type NightPatrolLocation, type MaintenanceSystem,
   discoverEvidence, askOpeningQuestion, askRegularGuestQuestion, inspectRoom08, inspectCamera, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, takeInventoryItem, useInventoryItem, canUseInventoryItem, resolvePhoneWhisper, resolveParkingFigure, guestGreeting, guestDocumentAssessment, confrontGuestLie, type Evidence, type Entry, type GameState, type InventoryItem, type RoomServiceIssue
 } from './game/engine';
 
@@ -124,6 +125,21 @@ export default function App() {
 
   useEffect(() => { localStorage.setItem(STORAGE_KEY, serializeGame(game)); }, [game]);
   useEffect(() => { if (game.activeEvent) setModal('event'); }, [game.activeEvent]);
+
+  useEffect(() => {
+    if (!game.night) return;
+    const patrolLocations: Record<string, NightPatrolLocation | undefined> = {
+      desk: 'reception',
+      rooms: 'corridor',
+      'guest-room': 'corridor',
+      'room-08': 'corridor',
+      parking: 'parking',
+      laundry: 'laundry',
+      'owner-room': 'owner-room'
+    };
+    const location = patrolLocations[screen];
+    if (location) setGame(current => recordNightPatrol(current, location));
+  }, [screen, game.night, game.day]);
 
   const recordEvidence = (evidence: Evidence) => {
     setGame(g => {
@@ -404,6 +420,7 @@ export default function App() {
     <header className="topbar game-hud"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night} phoneRinging={game.activeEvent === 'phone-whisper'} cameraInterference={screen === 'cameras' && game.night && ((game.nightMinute >= 23 * 60 + 50 && game.nightMinute < 23 * 60 + 55) || (game.nightMinute >= 24 * 60 + 40 && game.nightMinute < 25 * 60) || (game.nightMinute >= 27 * 60 + 40 && game.nightMinute < 27 * 60 + 50))}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span></div><button className="icon top-save" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div></header>
     <section className="content"><div className="heading" aria-hidden="true"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div></div>
       {maintenanceLabels.length > 0 && <div className={'maintenance-effects'+(coldScene?' cold':'')+(leakScene?' leaking':'')+(powerScene?' failing-power':'')} aria-hidden="true"><span>{maintenanceLabels.join(' · ')}</span></div>}
+      {game.night && <NightWatchPanel game={game} screen={screen} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
       {screen === 'desk' && <><LobbyScene time={time} night={game.night} hasGuest={!!game.guest} guestId={game.guest?.id ?? null} guestMood={game.guest?.id === 'bell' && game.flags.includes('guest-bell-exposed') ? 'guarded' : game.guest && (game.inspected || game.docs) ? 'wary' : 'neutral'} onNavigate={(target)=>{setScreen(target);setNotice('');}} onNotice={setNotice} onGuest={() => game.guest ? setModal('guest') : setNotice('У стойки никого нет. В мотеле тихо.')} onPhone={() => { setScreen('phone'); setModal(null); }} onBook={() => setScreen('journal')}/><div className="scene-caption"><span className="live-dot"/>{game.guest ? 'ГОСТЬ ОЖИДАЕТ У СТОЙКИ · НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ' : game.nextGuestMinute !== null ? 'СЛЕДУЮЩАЯ МАШИНА ОЖИДАЕТСЯ · ' + formatNightTime(game.nextGuestMinute) : 'МОТЕЛЬ · НИКОГО У СТОЙКИ'}</div>{!game.guest && game.nextGuestMinute !== null && <div className="arrival-wait"><div><small>ДО СЛЕДУЮЩЕЙ МАШИНЫ</small><b>Ориентировочно {formatNightTime(game.nextGuestMinute)}</b><p>Трасса затихла. До следующего приезда можно заняться делами мотеля.</p></div><button onClick={()=>setGame(g=>advanceDayTime(g, Math.max(1, (g.nextGuestMinute ?? g.shiftMinute) - g.shiftMinute), true))}>Подождать прибытия <ArrowRight size={14}/></button></div>}</>}
       {screen === 'rooms' && <CorridorScene game={game} onEnter={enterRoom} onEncounter={handleResidentEncounter} onInspectRoom08={handleRoom08Inspection} selectedItem={selectedInventoryItem} onUseItem={applyItem} onNavigate={(target)=>{setScreen(target);setNotice('');}}/>}
       {screen === 'guest-room' && <GuestRoomScene game={game} roomId={selectedRoom} onNavigate={(target)=>{setScreen(target);setNotice('');}} onClean={()=>{handleRoom(selectedRoom,'dirty');}} onNotice={setNotice} onEvidence={recordEvidence} onTakeItem={takeItem} inventory={game.inventory} selectedItem={selectedInventoryItem} onUseItem={applyItem} serviceIssue={getRoomServiceIssue(game, selectedRoom)} onResolveServiceIssue={()=>resolveServiceIssue(selectedRoom)} onResidentDecision={(decision)=>handleResidentDecision(selectedRoom,decision)} onToggleLight={()=>handleRoomLight(selectedRoom)} onCheckDoor={()=>handleRoomDoor(selectedRoom)}/>}
