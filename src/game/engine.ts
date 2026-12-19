@@ -1440,8 +1440,9 @@ export function resolveRoom08NightEvent(state: GameState, decision: 'record' | '
     if (decision !== 'record' && decision !== 'switch') return state;
     const recorded = decision === 'record';
     const flag = recorded ? 'room-08-camera-recorded' : 'room-08-camera-ignored';
+    const activeDescription = getActiveNightEvent(state)?.description;
     const detail = recorded
-      ? 'Ты сохранил кадр. Дверь номера 08 приоткрыта, хотя в старой книге она отмечена как закрытая. Под порогом виден свет, но на записи коридора нет ни одного человека.'
+      ? 'Ты сохранил кадр. ' + (activeDescription ?? 'Дверь номера 08 приоткрыта, хотя в старой книге она отмечена как закрытая. Под порогом виден свет, но на записи коридора нет ни одного человека.')
       : 'Ты переключил камеру. Когда вернулся к коридору, дверь номера 08 была закрыта. Полоска света под ней исчезла.';
     const evidence: Evidence = {
       id: 'room-08-camera-frame',
