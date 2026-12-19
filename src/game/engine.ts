@@ -1871,12 +1871,22 @@ export function resolveCorridorIntruder(state: GameState, decision: 'lock' | 'ap
   };
 }
 
-export function resolveGuestMimic(state: GameState, decision: 'check-register' | 'open-door'): GameState {
+export function resolveGuestMimic(state: GameState, decision: 'check-register' | 'check-cameras' | 'open-door'): GameState {
   if (state.activeEvent !== 'guest-mimic' || state.gameOver) return state;
   const day = state.day;
   if (decision === 'open-door') {
     const cause = 'Ты открыл дверь номера, хотя на камере видел Питера у стойки. За дверью стоял тот же человек, но его лицо было неподвижным, как фотография. Он вошёл в тебя прежде, чем ты успел отступить.';
     return { ...state, activeEvent: null, gameOver: { day, cause }, flags: [...state.flags, 'guest-mimic-resolved-' + day, 'guest-mimic-opened-' + day], journal: [{ time: formatNightTime(state.nightMinute), text: cause, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
+  }
+  if (decision === 'check-cameras') {
+    const evidence: Evidence = {
+      id: 'guest-mimic-cctv-' + day,
+      title: 'Несовпадение на записи',
+      detail: 'Ты сохранил оба канала наблюдения. На записи холла Питер не двигается, пока его двойник в коридоре поворачивает голову. При покадровом сравнении выясняется: фигуры моргают не одновременно. У одной из них глаза вообще не закрываются.',
+      location: 'Комната наблюдения · камеры 01 и 02'
+    };
+    const detail = 'Ты переключил камеры и сохранил обе записи. На одном канале Питер стоит у стойки, на другом — у двери номера. Их движения не совпадают. Когда ты вернулся к первому каналу, фигура у стойки уже смотрела прямо в объектив.';
+    return { ...state, activeEvent: null, flags: [...state.flags, 'guest-mimic-resolved-' + day, 'guest-mimic-cameras-checked-' + day], evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence], journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
   }
   const evidence: Evidence = {
     id: 'guest-mimic-register-' + day,
