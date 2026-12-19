@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
+  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
 function simulateEconomyPolicy(acceptSuspicious: boolean, shifts = 5) {
@@ -1546,6 +1546,61 @@ describe('THE MOTEL game loop', () => {
     expect(line.maintenance.plumbing).toBe(94);
   });
 
+
+  it('schedules maintenance-specific night incidents only when the matching system is below 50%', () => {
+    const electrical = { ...createInitialState(), night: true, nightMinute: 24 * 60 + 45, maintenance: { heating: 100, plumbing: 100, electrical: 49 } };
+    expect(advanceNightTime(electrical, 10).event?.id).toBe('electrical-failure');
+
+    const plumbing = { ...createInitialState(), night: true, nightMinute: 26 * 60, maintenance: { heating: 100, plumbing: 49, electrical: 100 } };
+    expect(advanceNightTime(plumbing, 10).event?.id).toBe('plumbing-leak');
+
+    const heating = { ...createInitialState(), night: true, nightMinute: 26 * 60 + 55, roomResidents: { '04': 'evelyn' }, maintenance: { heating: 49, plumbing: 100, electrical: 100 } };
+    expect(advanceNightTime(heating, 10).event?.id).toBe('heating-failure');
+  });
+
+  it('does not schedule maintenance incidents while the corresponding system is healthy', () => {
+    const healthy = { ...createInitialState(), night: true, nightMinute: 24 * 60 + 45 };
+    expect(advanceNightTime(healthy, 10).event).toBeNull();
+    expect(advanceNightTime({ ...healthy, nightMinute: 26 * 60 }, 10).event).toBeNull();
+    expect(advanceNightTime({ ...healthy, nightMinute: 26 * 60 + 55, roomResidents: { '04': 'evelyn' } }, 10).event).toBeNull();
+  });
+
+  it('makes electrical and plumbing responses persistent, distinct and non-repeatable', () => {
+    const electricalEvent = { ...createInitialState(), night: true, activeEvent: 'electrical-failure', nightMinute: 24 * 60 + 50, maintenance: { heating: 100, plumbing: 100, electrical: 45 } };
+    const inspected = resolveMaintenanceNightEvent(electricalEvent, 'inspect');
+    expect(inspected.maintenance.electrical).toBe(42);
+    expect(inspected.evidence[0].id).toBe('electrical-relay-1');
+    expect(inspected.resolvedEvents).toContain('electrical-failure');
+    expect(resolveMaintenanceNightEvent(inspected, 'inspect')).toBe(inspected);
+
+    const leakEvent = { ...createInitialState(), night: true, activeEvent: 'plumbing-leak', nightMinute: 26 * 60 + 5, maintenance: { heating: 100, plumbing: 45, electrical: 100 } };
+    const shut = resolveMaintenanceNightEvent(leakEvent, 'shut');
+    expect(shut.maintenance.plumbing).toBe(45);
+    expect(shut.dirtyLaundry).toBe(0);
+    expect(shut.resolvedEvents).toContain('plumbing-leak');
+    const inspectedLeak = resolveMaintenanceNightEvent(leakEvent, 'inspect');
+    expect(inspectedLeak.maintenance.plumbing).toBe(41);
+    expect(inspectedLeak.dirtyLaundry).toBe(1);
+    expect(inspectedLeak.evidence[0].id).toBe('plumbing-footprints-1');
+  });
+
+  it('connects a heating failure response to guest trust and the finance ledger', () => {
+    const state = {
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'heating-failure',
+      nightMinute: 27 * 60,
+      money: 20,
+      roomResidents: { '04': 'evelyn' },
+      guestMemory: { evelyn: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 0, wasInspected: false, documentsChecked: true } }
+    };
+    const helped = resolveMaintenanceNightEvent(state, 'blanket');
+    expect(helped.money).toBe(17);
+    expect(helped.finance[0]).toMatchObject({ category: 'service', amount: -3 });
+    expect(helped.guestMemory.evelyn).toMatchObject({ trust: 1, lastServiceOutcome: 'resolved' });
+    const ignored = resolveMaintenanceNightEvent(state, 'ignore');
+    expect(ignored.guestMemory.evelyn).toMatchObject({ trust: -1, lastServiceOutcome: 'missed' });
+  });
 
   it('keeps the conservative five-shift operating loop solvent while servicing rooms and laundry', () => {
     const result = simulateEconomyPolicy(false, 5);
