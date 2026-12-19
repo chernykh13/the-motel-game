@@ -1084,7 +1084,8 @@ describe('THE MOTEL game loop', () => {
     expect(lookedAway.flags).toContain('parking-figure-1-look-away');
     expect(lookedAway.evidence).toHaveLength(0);
 
-    const warned = resolvePhoneWhisper({ ...base, activeEvent: 'phone-whisper' }, 'follow-note');
+    const prepared = takeInventoryItem(base, { id:'warning-card', title:'Карточка с предупреждением', detail:'Не отвечай, если позвонят изнутри.', source:'Номер 04 · тумбочка' });
+    const warned = resolvePhoneWhisper({ ...prepared, activeEvent: 'phone-whisper' }, 'follow-note');
     const warnedParking = advanceNightTime({ ...warned, nightMinute: 25 * 60 + 35 }, 10);
     expect(warnedParking.event?.description).toMatch(/спиной к мотелю/i);
   });
