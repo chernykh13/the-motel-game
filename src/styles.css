@@ -1374,3 +1374,13 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
 .lobby-scene .reception-desk-props{pointer-events:none;filter:drop-shadow(0 3px 3px #0009)}
 .lobby-scene .reception-desk-props text{font-family:'DM Mono',monospace;letter-spacing:.25px}
 .lobby-scene .lamp-aura{transform-origin:62px 322px}
+
+/* Character presentation pass — grounded, illustrated guests */
+.lobby-guest image{filter:drop-shadow(0 7px 9px #000b) saturate(.82) contrast(1.08);transform-origin:50% 88%}
+.lobby-guest.waiting image{animation:guest-breath 5.2s ease-in-out infinite}
+.lobby-guest.mood-wary image,.lobby-guest.mood-guarded image{filter:drop-shadow(0 7px 10px #000d) saturate(.68) contrast(1.16) brightness(.94)}
+.guest-dialog-portrait img{filter:drop-shadow(0 8px 13px #000c) saturate(.84) contrast(1.07)}
+.guest-dialog-portrait.reaction-exposed img{filter:drop-shadow(0 8px 13px #000d) saturate(.66) contrast(1.18) brightness(.92)}
+@keyframes guest-breath{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-1px) scaleY(1.004)}}
+.bell-breath{transform-origin:130px 190px;animation:bell-breath 4.8s ease-in-out infinite}
+@keyframes bell-breath{0%,100%{opacity:.55;transform:scaleY(1)}50%{opacity:1;transform:scaleY(1.035)}}

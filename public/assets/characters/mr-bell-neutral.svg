@@ -30,4 +30,24 @@
 
 <!-- Quiet blink; shared timing with the other guest portraits. -->
 <path d="M96 112 Q111 106 124 112 Q111 118 96 112Z M138 112 Q153 106 166 112 Q153 118 138 112Z" fill="#b28e78" opacity="0"><animate attributeName="opacity" values="0;0;0;1;0;0" keyTimes="0;0.42;0.435;0.45;0.465;1" dur="6.1s" repeatCount="indefinite"/></path>
-</svg>
+
+<!-- Painterly facial structure, cloth seams and low-key material detail. -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M96 124Q101 128 108 126M151 126Q158 128 164 123" stroke="#4c3b35" stroke-width="1.8" opacity=".8"/>
+ <path d="M105 91Q113 87 121 91M143 91Q151 87 159 91" stroke="#d4b69c" stroke-width="1" opacity=".28"/>
+ <path d="M119 145Q130 150 141 145" stroke="#4f3934" stroke-width="1.3" opacity=".75"/>
+ <path d="M102 151Q111 155 119 153M142 153Q151 155 159 151" stroke="#d4ad93" stroke-width="1" opacity=".3"/>
+ <path d="M91 166Q100 174 111 176M149 176Q161 173 169 165" stroke="#4d3931" stroke-width="1.2" opacity=".6"/>
+ <path d="M102 203L88 242M158 203L172 242" stroke="#b8aa91" stroke-width="1.1" opacity=".24"/>
+ <path d="M84 218L65 370M176 218L195 370" stroke="#c7b99d" stroke-width="1" opacity=".13"/>
+ <path d="M114 198L130 217L146 198" stroke="#a99b80" stroke-width="1.1" opacity=".55"/>
+ <path d="M130 218L130 251" stroke="#b9a98d" stroke-width="1" opacity=".38"/>
+ <path d="M43 280Q67 294 83 288M177 288Q195 294 218 278" stroke="#a9a18f" stroke-width="1" opacity=".12"/>
+</g>
+<g fill="#d2c2a8" opacity=".2">
+ <circle cx="105" cy="139" r=".8"/><circle cx="111" cy="141" r=".7"/><circle cx="119" cy="140" r=".65"/>
+ <circle cx="145" cy="140" r=".7"/><circle cx="153" cy="139" r=".8"/><circle cx="159" cy="136" r=".6"/>
+</g>
+<path d="M128 183Q130 180 132 183L137 190L130 196L123 190Z" fill="#8e795b" opacity=".9"/>
+<path d="M130 184L130 193" stroke="#d5c19a" stroke-width="1" opacity=".8"/>
+<g class="bell-breath"><path d="M75 186Q130 200 185 186" fill="none" stroke="#a89b81" stroke-width="1" opacity=".13"/></g></svg>
