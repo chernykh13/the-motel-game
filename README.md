@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 3.9
+# THE MOTEL — prototype 4.0
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -22,7 +22,7 @@ The central dilemma is financial: ordinary guests provide predictable income, wh
 - The room 08 phone decision now has delayed consequences on the following night: answering draws the player toward the former owner's room; hanging up leads to an impossible call through the disconnected phone line. Each path offers a different investigation choice and unique evidence.
 - Motel finances: guest income, operating costs, housekeeping, laundry, maintenance repairs, cash ledger, evening cash-flow forecast and an in-world morning settlement report.
 - Guest-room housekeeping consumes 20 in-game minutes. Temporary repairs consume 15 minutes; full repairs consume 45 minutes. Laundry cycles consume 30 minutes. A dawn report summarises income, expenses, operating costs, closing balance, room cleaning and linen needs.
-- Heating, plumbing and electrical condition affect operating costs, room service and the visual atmosphere.
+- Heating, plumbing and electrical condition affect operating costs, room service and the visual atmosphere. If a system drops below 50%, it can trigger its own deterministic night incident: electrical failures disrupt the desk and cameras, plumbing leaks threaten laundry, and heating failures create guest-service decisions. Each response can change evidence, maintenance, linen, money and guest trust.
 - Automatic browser saves and three manual save slots. Existing save data has backwards-compatible migrations.
 - Procedural rain, low ambience, phone ring and camera interference through Web Audio. Audio starts only after the player enables it.
 - Reduced-motion support and Telegram Mini App viewport, color and haptic integration.
@@ -52,7 +52,7 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **125 test scenarios**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **129 test scenarios**.
 
 Latest verified production build:
 - Commit: `d5a52858a8430a67717e7dd01f2dcb24dbc8e150`
@@ -77,11 +77,11 @@ The active development branch is `feat/gameplay-loop`. Pull request #1 is open a
 
 Next major work:
 1. Extend economy simulations to include night incidents, optional guest service, and long-term repair priorities.
-2. Expand returning guest arcs with distinct story branches and consequences across several shifts.
-3. Add more environment-specific night events that react to maintenance condition and previous decisions.
-4. Upgrade final art, character animation and authored sound.
-5. Implement account-backed cross-device saves and complete Telegram identity integration.
-6. Run structured iPhone and desktop QA before release.
+3. Expand returning guest arcs with distinct story branches and consequences across several shifts.
+4. Add more environment-specific night events that react to maintenance condition and previous decisions.
+5. Upgrade final art, character animation and authored sound.
+6. Implement account-backed cross-device saves and complete Telegram identity integration.
+7. Run structured iPhone and desktop QA before release.
 
 
 ## Morning settlement report · 2.7
@@ -180,6 +180,14 @@ Next major work:
 - No economy prices were changed: the simulation did not provide evidence that the current core prices need arbitrary adjustment.
 - Render production build for commit `97605a92abff8cac2c10b7f50f295445d7fd5ed2` passed all 122 tests, TypeScript and Vite.
 
+
+## Maintenance-driven night incidents · 4.0
+- Added three deterministic night incidents gated by the matching maintenance system falling below 50%: electrical failure, a laundry-room leak and a heating outage.
+- Electrical investigation can reveal a physical clue and worsen the damaged circuit; staying at the desk avoids further damage but leaves the source unknown.
+- The plumbing branch lets the player shut the valve immediately or investigate the leak, risking another ruined linen set and further wear while uncovering evidence.
+- Heating failures create a guest-service choice: spend $3 on an extra blanket and improve the resident's trust, or leave the request unanswered and damage the relationship. Returning guests' remembered service outcomes alter the event description.
+- All branches are persistent and one-time per night; healthy systems do not trigger their incidents. No new save fields were required.
+- Added regression coverage for all three thresholds, healthy-system suppression, branch consequences and event non-repetition. Current suite: 129 scenarios.
 
 ## Returning guest service memories · 3.9
 - Guest memory now records the outcome of the last in-room service issue: resolved or missed.
