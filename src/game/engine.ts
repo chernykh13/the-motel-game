@@ -1398,10 +1398,10 @@ export function advanceDayTime(state: GameState, minutes = 5): GameState {
     const guest = guestForShift(state.day, state.guestIndex, state.rooms, state.guestMemory);
     if (guest) {
       return { ...state, shiftMinute: nextMinute, nextGuestMinute: null, guest, inspected: false, docs: false,
-        journal: [{ time: arrivalTime, text: guest.name + ' остановился у въезда. Через несколько минут он подошёл к стойке.', kind: guest.suspicious ? 'warning' : 'normal' }, ...state.journal].slice(0, 40) };
+        journal: [{ time: arrivalTime, text: guest.name + ' остановился у въезда. Через несколько минут он подошёл к стойке.', kind: guest.suspicious ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40) };
     }
     return { ...state, shiftMinute: nextMinute, nextGuestMinute: null, guestIndex: 6,
-      journal: [{ time: arrivalTime, text: 'У въезда остановилась машина, но свободных подготовленных номеров не осталось. Посетитель развернулся и уехал.', kind: 'warning' }, ...state.journal].slice(0, 40) };
+      journal: [{ time: arrivalTime, text: 'У въезда остановилась машина, но свободных подготовленных номеров не осталось. Посетитель развернулся и уехал.', kind: 'warning' as const }, ...state.journal].slice(0, 40) };
   }
   return { ...state, shiftMinute: nextMinute };
 }
