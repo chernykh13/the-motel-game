@@ -1002,7 +1002,7 @@ describe('THE MOTEL game loop', () => {
 
   it('rotates two additional ordinary guests into later shifts without increasing the six-guest timetable', () => {
     const linda = guestForShift(3, 5);
-    const peter = guestForShift(4, 4);
+    const peter = guestForShift(4, 5);
     expect(linda?.id).toBe('regular-linda');
     expect(peter?.id).toBe('regular-peter');
     expect(linda?.suspicious).toBe(false);
