@@ -1362,3 +1362,15 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
   .room-interior .room-art,.room-interior .resident-presence img,
   .room08-interior .room08-art,.guest-dialog-portrait img{animation:none!important;transform:none!important}
 }
+
+
+/* 4.3 — first painted reception environment */
+.lobby-scene .hotspot-window{left:4%;top:15%;width:62%;height:38%}
+.lobby-scene .hotspot-book{left:18%;top:54%;width:20%;height:10%}
+.lobby-scene .hotspot-phone{left:66%;top:54%;width:20%;height:11%}
+.lobby-scene .hotspot-keys{left:68%;top:28%;width:20%;height:23%}
+.lobby-scene .hotspot-guest{left:43%;top:38%;width:18%;height:31%}
+.lobby-scene .hotspot-office{right:0;top:14%;width:15%;height:48%}
+.lobby-scene .reception-desk-props{pointer-events:none;filter:drop-shadow(0 3px 3px #0009)}
+.lobby-scene .reception-desk-props text{font-family:'DM Mono',monospace;letter-spacing:.25px}
+.lobby-scene .lamp-aura{transform-origin:62px 322px}

@@ -172,7 +172,24 @@ function LobbyScene({ time, night, hasGuest, guestId, guestMood, onNotice, onGue
   const selectedObject = activeObject ? objectInfo[activeObject] : null;
   return <div className={`lobby-scene${night ? ' night' : ' evening'}`}>
     <svg viewBox="0 0 360 640" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid slice">
-      <image href="/assets/backgrounds/reception-portrait.svg" x="0" y="0" width="360" height="640" preserveAspectRatio="none"/>
+      <image href="/assets/backgrounds/reception-painted.webp" x="0" y="0" width="360" height="640" preserveAspectRatio="none"/>
+      <g className="reception-desk-props">
+        <g transform="translate(70 354) rotate(-5 32 14)">
+          <path d="M0 4L57 0L65 23L7 29Z" fill="#171612" stroke="#8d7048" strokeWidth="1.8"/>
+          <path d="M5 6L54 3L60 20L11 25Z" fill="#c2b18e" stroke="#6b5639" strokeWidth="1"/>
+          <path d="M12 10L47 8M13 14L51 12M14 19L44 17" stroke="#87714d" strokeWidth="1" opacity=".72"/>
+          <path d="M7 25L60 20" stroke="#d0bd97" strokeWidth="1.2" opacity=".6"/>
+          <text x="33" y="14" textAnchor="middle" fill="#55452f" fontSize="4.8" fontFamily="monospace" letterSpacing=".35">GUEST REGISTER</text>
+        </g>
+        <g transform="translate(242 351)">
+          <ellipse cx="23" cy="31" rx="28" ry="5" fill="#090908" opacity=".58"/>
+          <path d="M2 16Q4 3 23 3Q43 3 45 16L42 28H5Z" fill="#171715" stroke="#8e7650" strokeWidth="2"/>
+          <ellipse cx="23" cy="16" rx="14" ry="9" fill="#292923" stroke="#a58d64" strokeWidth="1.5"/>
+          <circle cx="23" cy="16" r="5.5" fill="#0c0d0b" stroke="#c1a477" strokeWidth="1"/>
+          <path d="M9 5Q0 -7 8 -11L17 -8M37 5Q46 -7 38 -11L29 -8" fill="none" stroke="#bca274" strokeWidth="4" strokeLinecap="round"/>
+          <path d="M44 21Q56 24 52 35" fill="none" stroke="#181714" strokeWidth="3" strokeLinecap="round"/>
+        </g>
+      </g>
       <g className={`lobby-guest${hasGuest ? " waiting" : ""}${hasGuest ? " mood-" + guestMood : ""}`}>
         <ellipse cx="180" cy="420" rx="47" ry="7" fill="#080807" opacity=".65"/>
         <image href={guestId === 'bell' ? (guestMood !== 'neutral' ? '/assets/characters/mr-bell-guarded.svg' : '/assets/characters/mr-bell-neutral.svg') : guestId === 'miller' ? (guestMood === 'wary' ? '/assets/characters/thomas-miller-wary.svg' : '/assets/characters/thomas-miller-neutral.svg') : guestId === 'june' ? '/assets/characters/june-holloway.svg' : guestId === 'frank' ? '/assets/characters/frank-dwyer.svg' : guestId === 'nora' ? '/assets/characters/nora-whitcomb.svg' : (guestMood === 'wary' ? '/assets/characters/evelyn-harper-wary.svg' : '/assets/characters/evelyn-harper-neutral.svg')} x="130" y="205" width="100" height="220" preserveAspectRatio="xMidYMax meet" role="img" aria-label={guestId === 'june' ? 'Джун Холлоуэй у стойки регистрации' : guestId === 'frank' ? 'Фрэнк Двайер у стойки регистрации' : guestId === 'nora' ? 'Нора Уиткомб у стойки регистрации' : guestId === 'bell' ? 'Мистер Белл у стойки регистрации' : guestId === 'miller' ? 'Томас Миллер у стойки регистрации' : 'Эвелин Харпер у стойки регистрации'}/>
@@ -182,10 +199,10 @@ function LobbyScene({ time, night, hasGuest, guestId, guestMood, onNotice, onGue
         <text x="36" y="20" textAnchor="middle" fill="#c4a878" fontSize="13" fontFamily="monospace">{time}</text>
       </g>
       <g className="rain-streaks" opacity=".38" stroke="#c3d0ca" strokeWidth="1.5">
-        <path d="M54 68L43 123M93 70L80 139M145 69L132 126M211 68L199 132M265 70L252 139M312 68L300 126"/>
+        <path d="M42 148L32 205M76 155L65 222M112 149L102 208M151 158L140 221M192 153L180 218M226 156L215 219M267 154L255 220M301 160L290 222"/>
       </g>
-      <ellipse className="lamp-aura" cx="73" cy="403" rx="72" ry="57" fill="#e9b55b" opacity=".1"/>
-      <g className="office-door-art"><rect x="286" y="245" width="60" height="174" fill="#33271e" stroke="#8a704d" strokeWidth="4"/><rect x="293" y="253" width="46" height="157" fill="#51402d" stroke="#a18458" strokeWidth="1.5"/><path d="M316 255V408M297 330H335" stroke="#806747" strokeWidth="1"/><circle cx="331" cy="333" r="3" fill="#c3a36b"/><rect x="299" y="266" width="34" height="13" fill="#1c1b17" stroke="#9b8054"/><text x="316" y="275" textAnchor="middle" fill="#c9ad7b" fontSize="5.5" fontFamily="monospace">PRIVATE</text></g>
+      <ellipse className="lamp-aura" cx="62" cy="322" rx="78" ry="66" fill="#e9b55b" opacity=".1"/>
+      
     </svg>
     {(['window','book','keys','guest','phone','office'] as const).map(id => <button key={id} className={`scene-hotspot hotspot-${id}${activeObject === id ? ' selected' : ''}`} aria-label={objectInfo[id].title} aria-expanded={activeObject === id} onClick={() => setActiveObject(activeObject === id ? null : id)}><span className="hotspot-pip"/>{activeObject === id && <span className="hotspot-tag">{objectInfo[id].title}</span>}</button>)}
     <ScenePortals exits={[{id:'rooms',label:'КОРИДОР',side:'left'},{id:'parking',label:'ВЫХОД НА ПАРКОВКУ',side:'right'}]} onNavigate={onNavigate}/>
