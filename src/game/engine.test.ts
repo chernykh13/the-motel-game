@@ -759,7 +759,8 @@ describe('THE MOTEL game loop', () => {
   it('adds one dirty laundry load for each occupied room at dawn', () => {
     const initial = createInitialState();
     const one = resolveGuest(verifyGuestDocuments(initial), 'accept').state;
-    const two = resolveGuest(verifyGuestDocuments(one), 'accept').state;
+    const secondArrival = advanceDayTime(one, 25);
+    const two = resolveGuest(verifyGuestDocuments(secondArrival), 'accept').state;
     const morning = advanceShift(advanceShift(two));
     expect(morning.dirtyLaundry).toBe(2);
     expect(morning.cleanLaundry).toBe(2);
@@ -949,8 +950,8 @@ describe('THE MOTEL game loop', () => {
     expect(forecast.occupiedRooms).toBe(1);
     expect(forecast.projectedNightCost).toBe(22);
     expect(forecast.projectedBalance).toBe(132);
-    expect(forecast.potentialGuestPrice).toBe(65);
-    expect(forecast.projectedBalanceIfAccepted).toBe(193);
+    expect(forecast.potentialGuestPrice).toBeNull();
+    expect(forecast.projectedBalanceIfAccepted).toBeNull();
   });
 
   it('warns about the next-night surcharge when a system will cross the critical threshold', () => {
