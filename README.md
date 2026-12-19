@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 4.0
+# THE MOTEL — prototype 4.1
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -180,6 +180,12 @@ Next major work:
 - No economy prices were changed: the simulation did not provide evidence that the current core prices need arbitrary adjustment.
 - Render production build for commit `97605a92abff8cac2c10b7f50f295445d7fd5ed2` passed all 122 tests, TypeScript and Vite.
 
+
+## Cinematic visual pass · 4.1
+- Applied a consistent motel art direction across the interface: aged brass, tobacco-dark wood, warm practical light and cold rain shadows.
+- Refined the global HUD, location headers, scene frames, interaction panels, room cards, camera monitors, modal surfaces and bottom navigation as one visual system.
+- Added restrained film texture, layered lighting, stronger depth and tactile button feedback while preserving existing scene artwork and interaction hotspots.
+- Tuned mobile spacing and safe-area behavior for portrait screens, with reduced-motion overrides retained.
 
 ## Maintenance-driven night incidents · 4.0
 - Added three deterministic night incidents gated by the matching maintenance system falling below 50%: electrical failure, a laundry-room leak and a heating outage.
