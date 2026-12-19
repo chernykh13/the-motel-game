@@ -18,7 +18,7 @@ import {
 } from './game/engine';
 
 
-function App() {
+export default function App() {
   const [game, setGame] = useState<GameState>(() => loadGame(localStorage.getItem(STORAGE_KEY), localStorage.getItem('the-motel-save-v03')));
   const [hasExistingSave] = useState(() => Boolean(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('the-motel-save-v03')));
   const [startView, setStartView] = useState<'title' | 'intro' | null>('title');
