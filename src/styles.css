@@ -1635,3 +1635,48 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
 .campaign-chapter.active { color: #f0e4d1; }
 .campaign-chapter.active .campaign-chapter-mark { border-color: #b18b5b; color: #e0bd88; background: rgba(177,139,91,.12); }
 .campaign-chapter.active small { color: #c9a979; }
+
+
+/* Opening-shift optional guest dialogue */
+.opening-guest-questions {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid rgba(185, 153, 111, .24);
+  border-radius: 10px;
+  background: rgba(15, 17, 16, .56);
+}
+.opening-guest-questions > small {
+  display: block;
+  margin-bottom: 9px;
+  color: #b89a70;
+  font-size: 9px;
+  letter-spacing: .14em;
+}
+.opening-question-actions { display: grid; gap: 7px; }
+.opening-question-actions button {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(185, 153, 111, .3);
+  border-radius: 7px;
+  background: rgba(185, 153, 111, .07);
+  color: #e6d9c6;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+.opening-question-actions button:disabled {
+  border-color: rgba(185, 153, 111, .12);
+  background: rgba(255,255,255,.025);
+  color: #81796f;
+  opacity: .8;
+}
+.opening-question-answer {
+  margin: 9px 0 0;
+  padding: 9px 10px;
+  border-left: 2px solid #a88758;
+  background: rgba(185, 153, 111, .06);
+  color: #c9bead;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.opening-question-answer b { color: #e3d2b7; font-weight: 600; }
