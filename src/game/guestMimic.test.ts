@@ -33,6 +33,20 @@ describe('guest mimic', () => {
     expect(result.gameOver?.cause).toContain('открыл дверь');
   });
 
+  it('remembers that the player checked the register and makes the mimic react the following night', () => {
+    const state = { ...mimicState(), day: 4, activeEvent: 'guest-mimic', flags: ['guest-mimic-register-checked-3'] };
+    const result = advanceNightTime({ ...state, nightMinute: 26 * 60 + 20 }, 30);
+    expect(result.event?.title).toBe('Он заметил проверку');
+    expect(result.event?.description).toContain('продолжает смотреть прямо на тебя');
+  });
+
+  it('escalates to a double-presence sighting on the fifth night', () => {
+    const state = { ...mimicState(), day: 5, nightMinute: 26 * 60 + 20 };
+    const result = advanceNightTime(state, 30);
+    expect(result.event?.title).toBe('Два Питера');
+    expect(result.event?.description).toContain('Оба изображения синхронно');
+  });
+
   it('does not trigger when Peter is not staying at the motel', () => {
     const state = { ...mimicState(), roomResidents: {} };
     const result = advanceNightTime(state, 30);
