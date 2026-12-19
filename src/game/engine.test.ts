@@ -1876,7 +1876,6 @@ describe('opening shift conversation', () => {
     expect(inspectLaundryShelf({ ...initial, day: 2 }).error).toBeTruthy();
     expect(inspectLaundryShelf({ ...initial, night: true }).error).toBeTruthy();
   });
-  });
 
   it('keeps Thomas small talk unavailable outside the first shift or after he leaves', () => {
     const initial = createInitialState();
