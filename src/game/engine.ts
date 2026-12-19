@@ -7,7 +7,7 @@ export type Entry = { time: string; text: string; kind: 'normal' | 'warning' | '
 export type FinanceEntry = { id: string; day: number; time: string; category: 'income' | 'operations' | 'housekeeping' | 'laundry' | 'maintenance' | 'service'; description: string; amount: number };
 export type Evidence = { id: string; title: string; detail: string; location: string };
 export type InventoryItem = { id: string; title: string; detail: string; source: string; usedAt: string | null };
-export type GuestMemory = { visits: number; lastOutcome: 'accepted' | 'refused'; lastDay: number; trust: number; wasInspected: boolean; documentsChecked: boolean; lastRoom?: string; };
+export type GuestMemory = { visits: number; lastOutcome: 'accepted' | 'refused'; lastDay: number; trust: number; wasInspected: boolean; documentsChecked: boolean; lastRoom?: string; lastServiceOutcome?: 'resolved' | 'missed'; };
 export type RoomServiceIssue = { id: string; roomId: string; guestId: string; title: string; detail: string; targetObject: 'bed' | 'phone' | 'table' | 'bath'; cost: number; status: 'pending' | 'resolved' | 'missed' };
 export type GameState = {
   day: number;
@@ -112,7 +112,8 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
           trust: Number.isFinite(memory.trust) ? Math.max(-3, Math.min(3, Number(memory.trust))) : 0,
           wasInspected: memory.wasInspected === true,
           documentsChecked: memory.documentsChecked === true,
-          ...(typeof memory.lastRoom === 'string' ? { lastRoom: memory.lastRoom } : {})
+          ...(typeof memory.lastRoom === 'string' ? { lastRoom: memory.lastRoom } : {}),
+          ...(memory.lastServiceOutcome === 'resolved' || memory.lastServiceOutcome === 'missed' ? { lastServiceOutcome: memory.lastServiceOutcome } : {})
         } satisfies GuestMemory]];
       })) : {},
       serviceIssues: Array.isArray(parsed.serviceIssues) ? parsed.serviceIssues.filter((item): item is RoomServiceIssue => !!item && typeof item.id === 'string' && typeof item.roomId === 'string' && typeof item.guestId === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && ['bed','phone','table','bath'].includes(item.targetObject) && Number.isFinite(item.cost) && item.cost >= 0 && ['pending','resolved','missed'].includes(item.status)) : guests.filter(guest => !isRegularGuest(guest) && !!parsed.rooms && typeof parsed.rooms === 'object' && (parsed.rooms as Record<string, unknown>)[guest.room] === 'occupied').map(guest => ({ ...residentIssueForGuest(guest, Number.isFinite(parsed.day) ? Number(parsed.day) : 1), status: 'resolved' as const })),
@@ -658,7 +659,7 @@ export function resolveRoomServiceIssue(state: GameState, roomId: string): { sta
       ...recordFinance(state, 'service', 'Обслуживание номера ' + roomId + ': ' + issue.title, -issue.cost),
       money: state.money - issue.cost,
       serviceIssues: state.serviceIssues.map(item => item.id === issue.id ? { ...item, status: 'resolved' } : item),
-      guestMemory: memory ? { ...state.guestMemory, [issue.guestId]: { ...memory, trust: Math.min(3, memory.trust + 1) } } : state.guestMemory,
+      guestMemory: memory ? { ...state.guestMemory, [issue.guestId]: { ...memory, trust: Math.min(3, memory.trust + 1), lastServiceOutcome: 'resolved' } } : state.guestMemory,
       journal: [entry, ...state.journal].slice(0, 40)
     }
   };
@@ -895,6 +896,8 @@ export function guestGreeting(state: GameState, guest: Guest): string {
   if (guest.id === 'june' && state.flags.includes('june-suitcase-kept')) return 'Вы не открыли чемодан. Хорошо. Ночью он снова стучал, но теперь я знаю, что он вас не тронет.';
   if (state.flags.includes('resident-movement-admitted-guest-' + guest.id)) return 'Я вернулся, потому что вы поверили мне в прошлый раз. Только, пожалуйста, не спрашивайте, что было под кроватью.';
   if (state.flags.includes('resident-movement-denied-guest-' + guest.id)) return 'Я уже объяснял вам: в номере ничего не было. Неужели вы до сих пор думаете, что я что-то скрываю?';
+  if (memory.lastServiceOutcome === 'missed') return 'В прошлый раз я просил помочь с номером. Вы так и не пришли. Я не уверен, что в этот раз стоит на вас рассчитывать.';
+  if (memory.lastServiceOutcome === 'resolved') return 'Я помню, что вы тогда не оставили меня с этой проблемой. Не каждый владелец стал бы возвращаться ночью.';
   if (memory.lastOutcome === 'refused') {
     if (memory.trust <= -2) return daysAway >= 2 ? 'Прошло ' + daysAway + ' дня, а вы всё ещё не рады меня видеть. Я всё равно вернулся.' : 'Вы уже дали понять, что мне здесь не рады. Я всё равно вернулся.';
     return daysAway >= 2 ? 'Давно не виделись. Надеюсь, на этот раз вы хотя бы выслушаете меня.' : 'В прошлый раз вы отказали мне. Сегодня всё будет иначе?';
@@ -1077,7 +1080,7 @@ export function advanceShift(state: GameState): GameState {
   const guestMemory = { ...state.guestMemory };
   for (const issue of missed) {
     const memory = guestMemory[issue.guestId];
-    if (memory) guestMemory[issue.guestId] = { ...memory, trust: Math.max(-3, memory.trust - 1) };
+    if (memory) guestMemory[issue.guestId] = { ...memory, trust: Math.max(-3, memory.trust - 1), lastServiceOutcome: 'missed' };
   }
   const settledState = recordFinance(state, 'operations', 'Содержание мотеля за ночь', -dailyCost, state.day);
   const balanceEntry: Entry = {
