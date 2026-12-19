@@ -179,7 +179,7 @@ export default function App() {
     setGame(g => timed(result.state, 5));
     setNotice(result.response);
   };
-  const askRegular = (topic: 'route' | 'coffee' | 'sister') => {
+  const askRegular = (topic: 'route' | 'coffee' | 'sister' | 'headphones') => {
     const result = askRegularGuestQuestion(game, topic);
     if (result.error) { setNotice(result.error); return; }
     setGame(g => timed(result.state, 5));
