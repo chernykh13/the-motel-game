@@ -1348,6 +1348,7 @@ export function getConfessionEchoEvent(state: GameState): NightEvent | null {
 const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
   { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
   { minute: 25 * 60 + 25, event: { id: 'corridor-intruder', title: 'Оно вошло внутрь', description: 'Камера гостевого коридора переключается сама. В дальнем конце стоит высокая фигура. Её голова почти касается потолка, а руки свисают ниже колен. На следующем кадре она уже ближе. Один из номеров занят, но фигура смотрит прямо на дверь.', time: '01:25', kind: 'warning' }, requires: state => state.day >= 2 && !state.flags.includes('corridor-intruder-resolved-' + state.day) },
+  { minute: 26 * 60 + 40, event: { id: 'guest-mimic', title: 'Постоялец не в своём номере', description: 'Из номера доносится голос Питера. Он просит не открывать дверь и говорит, что кто-то стоит у стойки. Но ты только что видел Питера в комнате на камере.', time: '02:40', kind: 'warning' }, requires: state => state.day >= 3 && Object.values(state.roomResidents).includes('regular-peter') && !state.flags.includes('guest-mimic-resolved-' + state.day) },
   { minute: 23 * 60 + 50, event: { id: 'confession-echo', title: 'Отголосок признания', description: 'После разговора с постояльцем мотель будто повторяет его слова. Что-то изменилось за стенами.', time: '23:50', kind: 'warning' }, requires: state => pendingConfessionEcho(state) !== null },
 
   { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
@@ -1367,6 +1368,10 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
 ];
 
 function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?: string, corridorRoom?: string): NightEvent {
+  if (baseEvent.id === 'guest-mimic') {
+    const roomId = Object.entries(state.roomResidents).find(([, guestId]) => guestId === 'regular-peter')?.[0] ?? '07';
+    return { ...baseEvent, title: 'Голос из номера ' + roomId, description: 'Из номера ' + roomId + ' доносится голос Питера: «Не открывай. Я всё ещё у стойки». На камере коридора дверь номера закрыта. В отражении стекла на секунду видно человека, стоящего за твоим плечом. В журнале регистрации напротив имени Питера появилась вторая подпись — сегодняшним числом, но почерк не твой.' };
+  }
   if (baseEvent.id === 'corridor-intruder') {
     if (state.day >= 5) {
       return { ...baseEvent, title: 'Оно больше не прячется', description: 'На записи фигура уже не в дальнем конце коридора. Она стоит вплотную к объективу, так близко, что камера не может захватить её голову целиком. На стекле монитора изнутри медленно проступает отпечаток ладони. За твоей спиной скрипит дверь гостевого крыла.' };
@@ -1552,7 +1557,7 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
   const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
   const due = nightSchedule
-    .filter(item => item.minute > state.nightMinute && item.minute <= nextMinute && (item.event.id === 'corridor-intruder' ? !state.flags.includes('corridor-intruder-resolved-' + state.day) : !state.resolvedEvents.includes(item.event.id)) && (!item.requires || item.requires(state)))
+    .filter(item => item.minute > state.nightMinute && item.minute <= nextMinute && (['corridor-intruder', 'guest-mimic'].includes(item.event.id) ? !state.flags.includes(item.event.id + '-resolved-' + state.day) : !state.resolvedEvents.includes(item.event.id)) && (!item.requires || item.requires(state)))
     .sort((left, right) => left.minute - right.minute)[0];
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
   const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
@@ -1857,6 +1862,23 @@ export function resolveCorridorIntruder(state: GameState, decision: 'lock' | 'ap
     maintenance: decision === 'lock' ? { ...state.maintenance, electrical: Math.max(0, state.maintenance.electrical - 4) } : state.maintenance,
     journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40)
   };
+}
+
+export function resolveGuestMimic(state: GameState, decision: 'check-register' | 'open-door'): GameState {
+  if (state.activeEvent !== 'guest-mimic' || state.gameOver) return state;
+  const day = state.day;
+  if (decision === 'open-door') {
+    const cause = 'Ты открыл дверь номера, хотя на камере видел Питера у стойки. За дверью стоял тот же человек, но его лицо было неподвижным, как фотография. Он вошёл в тебя прежде, чем ты успел отступить.';
+    return { ...state, activeEvent: null, gameOver: { day, cause }, flags: [...state.flags, 'guest-mimic-resolved-' + day, 'guest-mimic-opened-' + day], journal: [{ time: formatNightTime(state.nightMinute), text: cause, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
+  }
+  const evidence: Evidence = {
+    id: 'guest-mimic-register-' + day,
+    title: 'Вторая подпись Питера',
+    detail: 'В регистрационной книге появилась вторая подпись Питера. Чернила ещё влажные, но запись сделана поверх страницы, которую ты уже заполнил. Время въезда указано завтрашнее.',
+    location: 'Ресепшен · книга регистрации'
+  };
+  const detail = 'Ты проверил книгу регистрации, не открывая дверь. Вторая подпись медленно проступила поверх первой. За дверью номера кто-то трижды постучал — и голос Питера у стойки повторил те же удары.';
+  return { ...state, activeEvent: null, flags: [...state.flags, 'guest-mimic-resolved-' + day, 'guest-mimic-register-checked-' + day], evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence], journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
 }
 
 export function resolveNightEvent(state: GameState): GameState {
