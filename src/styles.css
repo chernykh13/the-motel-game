@@ -1384,3 +1384,20 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
 @keyframes guest-breath{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-1px) scaleY(1.004)}}
 .bell-breath{transform-origin:130px 190px;animation:bell-breath 4.8s ease-in-out infinite}
 @keyframes bell-breath{0%,100%{opacity:.55;transform:scaleY(1)}50%{opacity:1;transform:scaleY(1.035)}}
+
+
+/* Cohesive guest-art pass: June, Frank and Nora */
+.lobby-guest image[href*="june-holloway"],
+.lobby-guest image[href*="frank-dwyer"],
+.lobby-guest image[href*="nora-whitcomb"]{
+ filter:drop-shadow(0 8px 10px #000c) saturate(.84) contrast(1.09);
+}
+.lobby-guest image[href*="june-holloway"]{filter:drop-shadow(0 8px 10px #000c) saturate(.86) contrast(1.1) sepia(.05)}
+.lobby-guest image[href*="frank-dwyer"]{filter:drop-shadow(0 8px 10px #000c) saturate(.76) contrast(1.14)}
+.lobby-guest image[href*="nora-whitcomb"]{filter:drop-shadow(0 8px 10px #000c) saturate(.72) contrast(1.1) brightness(.98)}
+.lobby-guest.mood-wary image[href*="june-holloway"],
+.lobby-guest.mood-wary image[href*="frank-dwyer"],
+.lobby-guest.mood-wary image[href*="nora-whitcomb"]{filter:drop-shadow(0 9px 12px #000e) saturate(.62) contrast(1.18) brightness(.92)}
+.lobby-guest image[href*="june-holloway"],
+.lobby-guest image[href*="frank-dwyer"],
+.lobby-guest image[href*="nora-whitcomb"]{animation:guest-silhouette-breath 5.7s ease-in-out infinite}
