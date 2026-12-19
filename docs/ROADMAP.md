@@ -11,7 +11,7 @@
 - Pull request: #1, открыт и не слит в `main`: https://github.com/chernykh13/the-motel-game/pull/1
 - Тестовый билд: https://the-motel-game-preview.onrender.com
 - Render preview: https://the-motel-game-preview.onrender.com (автоматический деплой из активной ветки).
-- В активной ветке заявлено 140 регрессионных тестовых сценариев. Production build запускает тесты, TypeScript project check и Vite build.
+- В активной ветке заявлено 147 регрессионных тестовых сценариев. Production build запускает тесты, TypeScript project check и Vite build.
 - GitHub Actions на текущем коммите завершается ошибкой до нормального выполнения шагов; по текущей документации проекта проблема связана с недоступностью runner. Нужно восстановить независимую проверку CI.
 - `main` существенно отстаёт от активной ветки. Новую работу продолжать в `feat/gameplay-loop`; не сливать PR автоматически.
 
