@@ -21,6 +21,7 @@ function simulateEconomyPolicy(acceptSuspicious: boolean, shifts = 5) {
       const result = resolveGuest(verifyGuestDocuments(state), canAccept ? 'accept' : 'refuse');
       expect(result.error).toBeUndefined();
       state = result.state;
+      if (state.nextGuestMinute !== null) state = advanceDayTime(state, state.nextGuestMinute - state.shiftMinute);
       if (canAccept) {
         accepted += 1;
         if (guest.suspicious) suspiciousAccepted += 1;
@@ -330,7 +331,8 @@ describe('THE MOTEL game loop', () => {
     expect(result.error).toBeUndefined();
     expect(result.state.rooms['04']).toBe('occupied');
     expect(result.state.money).toBe(154);
-    expect(result.state.guest?.id).toBe('bell');
+    expect(result.state.guest).toBeNull();
+    expect(advanceDayTime(result.state, 25).guest?.id).toBe('bell');
   });
 
   it('assigns a returning guest to another prepared room when their preferred room is dirty', () => {
@@ -342,10 +344,10 @@ describe('THE MOTEL game loop', () => {
     expect(morning.guest?.room).toBe('07');
     const bellAdmitted = resolveGuest(verifyGuestDocuments(morning), 'accept');
     expect(bellAdmitted.error).toBeUndefined();
-    const waitingWithDirtyPreferredRoom = loadGame(JSON.stringify({
+    const waitingWithDirtyPreferredRoom = advanceDayTime(loadGame(JSON.stringify({
       ...bellAdmitted.state,
       rooms: { ...bellAdmitted.state.rooms, '02': 'dirty' as const }
-    }));
+    })), 25);
     expect(waitingWithDirtyPreferredRoom.guest?.id).toBe('miller');
     expect(waitingWithDirtyPreferredRoom.guest?.room).toBe('01');
     const nextGuestAdmitted = resolveGuest(verifyGuestDocuments(waitingWithDirtyPreferredRoom), 'accept');
