@@ -1864,6 +1864,19 @@ describe('opening shift conversation', () => {
     expect(askRegularGuestQuestion({ ...initial, day: 2 }, 'sister').error).toBeTruthy();
   });
 
+  it('lets Daniel share a quiet detail about the drive without making him suspicious', () => {
+    const initial = { ...createInitialState(), guest: guests.find(guest => guest.id === 'regular-daniel')!, guestIndex: 4 };
+    const asked = askRegularGuestQuestion(initial, 'headphones');
+    expect(asked.error).toBeUndefined();
+    expect(asked.response).toContain('плейлист закончился');
+    expect(asked.state.flags).toContain('first-shift-daniel-headphones');
+    expect(asked.state.journal[0].kind).toBe('normal');
+    expect(asked.state.evidence).toEqual([]);
+    expect(asked.state.guest?.suspicious).toBe(false);
+    expect(askRegularGuestQuestion(asked.state, 'headphones').error).toMatch(/уже спрашивал/i);
+    expect(askRegularGuestQuestion({ ...initial, day: 2 }, 'headphones').error).toBeTruthy();
+  });
+
   it('records the laundry shelf note once as ordinary motel housekeeping', () => {
     const initial = createInitialState();
     const inspected = inspectLaundryShelf(initial);

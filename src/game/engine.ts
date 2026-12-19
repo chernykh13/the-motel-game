@@ -483,7 +483,7 @@ export function inspectGuest(state: GameState): GameState {
 }
 
 export type OpeningQuestion = 'stairs' | 'journey' | 'owner';
-export type RegularGuestQuestion = 'route' | 'coffee' | 'sister';
+export type RegularGuestQuestion = 'route' | 'coffee' | 'sister' | 'headphones';
 
 export function askOpeningQuestion(state: GameState, topic: OpeningQuestion): { state: GameState; response: string; error?: string } {
   const guest = state.guest;
@@ -532,19 +532,21 @@ export function askRegularGuestQuestion(state: GameState, topic: RegularGuestQue
   const guest = state.guest;
   const isThomas = guest?.id === 'miller' && (topic === 'route' || topic === 'coffee');
   const isMargaret = guest?.id === 'regular-margaret' && topic === 'sister';
-  if (!guest || (!isThomas && !isMargaret) || state.day !== 1 || state.night) {
+  const isDaniel = guest?.id === 'regular-daniel' && topic === 'headphones';
+  if (!guest || (!isThomas && !isMargaret && !isDaniel) || state.day !== 1 || state.night) {
     return { state, response: '', error: 'Сейчас этот разговор невозможен. Гость уже ушёл или занят своими делами.' };
   }
-  const flag = isThomas ? 'first-shift-miller-' + topic : 'first-shift-margaret-sister';
+  const flag = isThomas ? 'first-shift-miller-' + topic : isMargaret ? 'first-shift-margaret-sister' : 'first-shift-daniel-headphones';
   if (state.flags.includes(flag)) return { state, response: '', error: 'Ты уже спрашивал об этом.' };
   const responses: Record<RegularGuestQuestion, string> = {
     route: '«Лет десять езжу по этой дороге. Раньше здесь была заправка с круглосуточной кухней. Лучший кофе на всём маршруте — и совершенно ужасные пироги».',
     coffee: '«Крепкий — самое то. Когда ведёшь всю ночь, уже не важно, какой он на вкус. Главное, чтобы был горячим».',
-    sister: '«Если без пробок, часа три. Она сказала, что оставила свет на кухне, чтобы я не искала ключи. Я уже неделю собираюсь к ней переехать. Всё откладывала, а сегодня просто села в машину».'
+    sister: '«Если без пробок, часа три. Она сказала, что оставила свет на кухне, чтобы я не искала ключи. Я уже неделю собираюсь к ней переехать. Всё откладывала, а сегодня просто села в машину».',
+    headphones: '«Плейлист закончился где-то за городом. Я не стал включать новый — иногда приятно немного проехать в тишине. Хотя здесь, у стойки, часы почему-то слышнее, чем в машине».'
   };
   const response = responses[topic];
-  const question = topic === 'route' ? '«Давно ездите по этой трассе?»' : topic === 'coffee' ? '«Кофе всегда такой крепкий?»' : '«Далеко ещё ехать к вашей сестре?»';
-  const guestName = isThomas ? 'Томаса' : 'Маргарет';
+  const question = topic === 'route' ? '«Давно ездите по этой трассе?»' : topic === 'coffee' ? '«Кофе всегда такой крепкий?»' : topic === 'sister' ? '«Далеко ещё ехать к вашей сестре?»' : '«Почему вы сняли наушники?»';
+  const guestName = isThomas ? 'Томаса' : isMargaret ? 'Маргарет' : 'Дэниела';
   const time = formatNightTime(state.shiftMinute);
   return {
     state: {
