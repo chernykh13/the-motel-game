@@ -10,7 +10,7 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRe
     { id: 'stairs', label: 'BACK DOOR', place: 'ЧЁРНЫЙ ВЫХОД', status: 'REAR' }
   ] as const;
   const [active, setActive] = useState<'parking' | 'hall' | 'laundry' | 'stairs'>('parking');
-  const scanned = cameras.filter(camera => game.flags.includes('camera-viewed-' + camera.id)).map(camera => camera.id);
+  const scanned = cameras.filter(camera => game.flags.includes('camera-viewed-' + game.day + '-' + camera.id)).map(camera => camera.id);
   const selected = cameras.find(c => c.id === active)!;
   const anomaly = game.night && game.flags.includes('parking-figure') && active === 'parking';
   const minute = game.nightMinute;
