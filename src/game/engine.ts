@@ -1370,12 +1370,24 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
 function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?: string, corridorRoom?: string): NightEvent {
   if (baseEvent.id === 'guest-mimic') {
     const roomId = Object.entries(state.roomResidents).find(([, guestId]) => guestId === 'regular-peter')?.[0] ?? '07';
-    const checkedYesterday = state.flags.includes('guest-mimic-register-checked-' + (state.day - 1));
+    const previousDay = state.day - 1;
+    const checkedYesterday = state.flags.includes('guest-mimic-register-checked-' + previousDay);
+    const comparedCamerasYesterday = state.flags.includes('guest-mimic-cameras-checked-' + previousDay);
+    const peterTrust = state.guestMemory['regular-peter']?.trust ?? 0;
     if (state.day >= 5) {
       return { ...baseEvent, title: 'Два Питера', description: 'На мониторе холла Питер стоит за стойкой и смотрит прямо в объектив. Камера коридора показывает его у двери номера ' + roomId + '. Оба изображения синхронно поднимают голову. Из динамика звучит один и тот же голос: «Ты ведь уже выбрал, кому верить». В книге регистрации обе подписи теперь выглядят одинаково.' };
     }
+    if (comparedCamerasYesterday) {
+      return { ...baseEvent, title: 'Он видел сохранённую запись', description: 'Монитор сам переключается на архив вчерашней ночи. На сохранённом кадре Питер у стойки медленно поворачивает голову к объективу. В соседнем окне запись коридора остаётся неподвижной — но теперь на стекле монитора виден отпечаток ладони с той стороны. Из номера ' + roomId + ' доносится шёпот: «Зачем ты оставил нас обоих?»' };
+    }
     if (checkedYesterday) {
       return { ...baseEvent, title: 'Он заметил проверку', description: 'Из номера ' + roomId + ' доносится голос Питера: «Ты вчера долго смотрел на мою подпись». На мониторе холла он стоит за стойкой, хотя камера коридора показывает закрытую дверь его номера. Когда изображение обновляется, Питер за стойкой уже повернулся спиной — но его отражение продолжает смотреть прямо на тебя.' };
+    }
+    if (peterTrust >= 2) {
+      return { ...baseEvent, title: 'Настоящий голос', description: 'Из номера ' + roomId + ' тихо произносится твоё имя. Голос Питера звучит испуганно: «Я внутри. Не верь тому, кто сейчас выйдет к стойке». На камере холла человек в зелёной куртке улыбается, не размыкая губ. Он медленно поднимает руку и указывает прямо на комнату наблюдения.' };
+    }
+    if (peterTrust < 0) {
+      return { ...baseEvent, title: 'Он помнит отказ', description: 'Из номера ' + roomId + ' доносится голос: «Ты не пустил меня тогда. Зачем теперь проверяешь, кто из нас настоящий?» На двух камерах Питер стоит в разных местах. Тот, что у стойки, смотрит в объектив; второй — прямо на дверь комнаты наблюдения.' };
     }
     return { ...baseEvent, title: 'Голос из номера ' + roomId, description: 'Из номера ' + roomId + ' доносится голос Питера: «Не открывай. Я всё ещё у стойки». На камере коридора дверь номера закрыта. В отражении стекла на секунду видно человека, стоящего за твоим плечом. В журнале регистрации напротив имени Питера появилась вторая подпись — сегодняшним числом, но почерк не твой.' };
   }
