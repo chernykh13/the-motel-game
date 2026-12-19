@@ -26,6 +26,15 @@ describe('guest mimic', () => {
     expect(result.evidence.some(item => item.id === 'guest-mimic-register-3')).toBe(true);
   });
 
+  it('allows the player to compare both camera feeds and save evidence without approaching the room', () => {
+    const state = { ...mimicState(), activeEvent: 'guest-mimic' };
+    const result = resolveGuestMimic(state, 'check-cameras');
+    expect(result.gameOver).toBeNull();
+    expect(result.flags).toContain('guest-mimic-cameras-checked-3');
+    expect(result.evidence.some(item => item.id === 'guest-mimic-cctv-3')).toBe(true);
+    expect(result.journal[0].text).toContain('движения не совпадают');
+  });
+
   it('kills the player who opens the door despite seeing Peter at reception', () => {
     const state = { ...mimicState(), activeEvent: 'guest-mimic' };
     const result = resolveGuestMimic(state, 'open-door');
