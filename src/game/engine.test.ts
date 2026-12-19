@@ -1090,6 +1090,29 @@ describe('THE MOTEL game loop', () => {
     expect(warnedParking.event?.description).toMatch(/спиной к мотелю/i);
   });
 
+  it('carries the parking decision into a distinct first-dawn consequence', () => {
+    const makeDawn = (phone: 'answer' | 'ignore' | 'follow', parking: 'record' | 'look-away') => {
+      let night = { ...advanceShift(createInitialState()), nightMinute: 25 * 60 + 35, activeEvent: 'parking-figure' };
+      const phoneFlag = phone === 'answer' ? 'answered-phone' : phone === 'ignore' ? 'ignored-phone' : 'followed-warning';
+      night = { ...night, flags: [...night.flags, phoneFlag] };
+      return advanceShift(resolveParkingFigure(night, parking));
+    };
+    const reflectedWoman = makeDawn('answer', 'record');
+    expect(reflectedWoman.journal[2].text).toContain('отражение женщины стоит по эту сторону');
+    const insideHand = makeDawn('ignore', 'record');
+    expect(insideHand.journal[2].text).toContain('ладонь, оставившая след на стекле, видна изнутри');
+    const wetCard = makeDawn('ignore', 'look-away');
+    expect(wetCard.journal[2].text).toContain('мокрая карточка с цифрами «08»');
+    const emptyParking = makeDawn('follow', 'look-away');
+    expect(emptyParking.journal[2].text).toContain('мокрый след, ведущий к двери');
+  });
+
+  it('keeps the original dawn ending when an older save has no parking decision', () => {
+    const night = { ...advanceShift(createInitialState()), flags: ['answered-phone'] };
+    const dawn = advanceShift(night);
+    expect(dawn.journal[1].text).toContain('запись: «08»');
+  });
+
   it('restores the parking decision and its evidence without duplicating it', () => {
     const night = { ...advanceShift(createInitialState()), nightMinute: 25 * 60 + 35, activeEvent: 'parking-figure' };
     const recorded = resolveParkingFigure(night, 'record');

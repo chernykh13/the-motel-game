@@ -1135,11 +1135,28 @@ export function advanceShift(state: GameState): GameState {
   }));
 
   const chapterOneComplete = state.day === 1 && !state.flags.includes('chapter-1-complete');
-  const chapterOneText = state.flags.includes('answered-phone')
-    ? 'К рассвету линия наконец стихла. Ты не помнишь, чтобы открывал книгу регистрации, но напротив пустой строки появилась запись: «08». Почерк похож на твой.'
-    : state.flags.includes('followed-warning')
-      ? 'К рассвету телефон умолк. Ты последовал предупреждению и не ответил. На стекле входной двери остался отпечаток ладони снаружи, хотя дверь была заперта изнутри.'
-      : 'К рассвету телефон умолк. Ты не ответил. На доске ключей пустой крючок под номером 08 медленно покачивался, хотя окна были закрыты.';
+  const parkingRecorded = state.flags.includes('parking-figure-' + state.day + '-record');
+  const parkingIgnored = state.flags.includes('parking-figure-' + state.day + '-look-away');
+  const parkingAftermath = parkingRecorded
+    ? state.flags.includes('answered-phone')
+      ? 'На последнем кадре отражение женщины стоит по эту сторону входной двери. В стекле нет отражения камеры.'
+      : state.flags.includes('ignored-phone')
+        ? 'На последнем кадре ладонь, оставившая след на стекле, видна изнутри. Снаружи парковка пуста.'
+        : 'На записи нет фигуры. Но в последнем кадре все часы в кадре показывают 01:08.'
+    : parkingIgnored
+      ? state.flags.includes('answered-phone')
+        ? 'Ты не сохранил запись. На рассвете замок входной двери оказывается повёрнут изнутри.'
+        : state.flags.includes('ignored-phone')
+          ? 'Ты не сохранил запись. Под стеклом лежит мокрая карточка с цифрами «08».'
+          : 'Ты отвёл взгляд. Парковка пуста, но фонарь продолжает освещать мокрый след, ведущий к двери.'
+      : null;
+  const chapterOneText = parkingAftermath
+    ? 'К рассвету телефон умолк. ' + parkingAftermath
+    : state.flags.includes('answered-phone')
+      ? 'К рассвету линия наконец стихла. Ты не помнишь, чтобы открывал книгу регистрации, но напротив пустой строки появилась запись: «08». Почерк похож на твой.'
+      : state.flags.includes('followed-warning')
+        ? 'К рассвету телефон умолк. Ты последовал предупреждению и не ответил. На стекле входной двери остался отпечаток ладони снаружи, хотя дверь была заперта изнутри.'
+        : 'К рассвету телефон умолк. Ты не ответил. На доске ключей пустой крючок под номером 08 медленно покачивался, хотя окна были закрыты.';
   const chapterOneEntry: Entry | null = chapterOneComplete
     ? { time: '06:00', text: chapterOneText, kind: 'warning' }
     : null;
