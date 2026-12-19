@@ -35,6 +35,7 @@ export type GameState = {
   dirtyLaundry: number;
   cleanLaundry: number;
   maintenance: MaintenanceState;
+  gameOver: { day: number; cause: string } | null;
 };
 
 export const guests: Guest[] = [
@@ -95,7 +96,7 @@ export function createInitialState(): GameState {
     nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
     journal: [{ time:'18:40', text:'Вы открыли мотель и приняли ключи от стойки. В книге остались записи прежнего владельца.', kind:'normal' }],
     finance: [],
-    flags: [], evidence: [], inventory: [], guestMemory: {}, serviceIssues: [], roomResidents: {}, dirtyLaundry: 0, cleanLaundry: 2, maintenance: { heating: 100, plumbing: 100, electrical: 100 }
+    flags: [], evidence: [], inventory: [], guestMemory: {}, serviceIssues: [], roomResidents: {}, dirtyLaundry: 0, cleanLaundry: 2, maintenance: { heating: 100, plumbing: 100, electrical: 100 }, gameOver: null
   };
 }
 
@@ -145,7 +146,10 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
         heating: Number.isFinite(parsed.maintenance?.heating) ? Math.max(0, Math.min(100, Number(parsed.maintenance?.heating))) : 100,
         plumbing: Number.isFinite(parsed.maintenance?.plumbing) ? Math.max(0, Math.min(100, Number(parsed.maintenance?.plumbing))) : 100,
         electrical: Number.isFinite(parsed.maintenance?.electrical) ? Math.max(0, Math.min(100, Number(parsed.maintenance?.electrical))) : 100
-      }
+      },
+      gameOver: parsed.gameOver && typeof parsed.gameOver === 'object' && Number.isFinite(parsed.gameOver.day) && typeof parsed.gameOver.cause === 'string'
+        ? { day: Math.max(1, Math.floor(Number(parsed.gameOver.day))), cause: parsed.gameOver.cause.slice(0, 240) }
+        : null
     };
     for (const [roomId, roomState] of Object.entries(merged.rooms)) {
       if (roomState !== 'occupied' || merged.roomResidents[roomId]) continue;
@@ -1343,6 +1347,7 @@ export function getConfessionEchoEvent(state: GameState): NightEvent | null {
 
 const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
   { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
+  { minute: 25 * 60 + 25, event: { id: 'corridor-intruder', title: 'Оно вошло внутрь', description: 'Камера гостевого коридора переключается сама. В дальнем конце стоит высокая фигура. Её голова почти касается потолка, а руки свисают ниже колен. На следующем кадре она уже ближе. Один из номеров занят, но фигура смотрит прямо на дверь.', time: '01:25', kind: 'warning' }, requires: state => state.day >= 2 && !state.flags.includes('corridor-intruder-resolved-' + state.day) },
   { minute: 23 * 60 + 50, event: { id: 'confession-echo', title: 'Отголосок признания', description: 'После разговора с постояльцем мотель будто повторяет его слова. Что-то изменилось за стенами.', time: '23:50', kind: 'warning' }, requires: state => pendingConfessionEcho(state) !== null },
 
   { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
@@ -1808,6 +1813,42 @@ export function resolveConfessionEcho(state: GameState, decision: 'investigate' 
     journal: [{ time: formatNightTime(state.nightMinute), text: decision === 'investigate' ? evidence.detail : 'Ты не стал искать источник отголоска признания ' + guests.find(guest => guest.id === guestId)!.name + '.', kind: 'warning' as const }, ...state.journal].slice(0, 40)
   };
   return resolveNightEvent(next);
+}
+
+export function resolveCorridorIntruder(state: GameState, decision: 'lock' | 'approach'): GameState {
+  if (state.activeEvent !== 'corridor-intruder' || state.gameOver) return state;
+  const day = state.day;
+  const cameraChecked = state.flags.includes('camera-viewed-' + day + '-hall');
+  const corridorChecked = state.flags.includes('night-patrol-' + day + '-corridor');
+  const prepared = cameraChecked && corridorChecked;
+  if (decision === 'approach' && !prepared) {
+    const cause = 'Ты вышел в коридор, не проверив камеры и не убедившись, что путь свободен. Существо оказалось ближе, чем показывала запись.';
+    return {
+      ...state,
+      activeEvent: null,
+      gameOver: { day, cause },
+      flags: [...state.flags, 'corridor-intruder-death-' + day],
+      journal: [{ time: formatNightTime(state.nightMinute), text: cause, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+    };
+  }
+  const detail = decision === 'lock'
+    ? 'Ты запер внутреннюю дверь и отключил свет в коридоре. На мониторе фигура остановилась у порога, медленно повернула голову к камере и исчезла после помех. На ручке с внутренней стороны остались длинные влажные следы.'
+    : 'Ты сверил запись с обходом. В коридоре никого нет, но у двери номера остались четыре длинные борозды. На кадре фигура стоит лицом к камере — хотя в момент записи её спина была обращена к объективу.';
+  const evidence: Evidence = {
+    id: 'corridor-intruder-' + day,
+    title: decision === 'lock' ? 'Следы на внутренней двери' : 'Несовпадающие кадры',
+    detail,
+    location: decision === 'lock' ? 'Ресепшен · дверь гостевого крыла' : 'Коридор · камера 02'
+  };
+  return {
+    ...state,
+    activeEvent: null,
+    resolvedEvents: state.resolvedEvents.includes('corridor-intruder') ? state.resolvedEvents : [...state.resolvedEvents, 'corridor-intruder'],
+    flags: [...state.flags, 'corridor-intruder-resolved-' + day, decision === 'lock' ? 'corridor-intruder-locked-' + day : 'corridor-intruder-investigated-' + day],
+    evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
+    maintenance: decision === 'lock' ? { ...state.maintenance, electrical: Math.max(0, state.maintenance.electrical - 4) } : state.maintenance,
+    journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+  };
 }
 
 export function resolveNightEvent(state: GameState): GameState {
