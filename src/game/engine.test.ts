@@ -156,6 +156,23 @@ describe('THE MOTEL game loop', () => {
     expect(isRegularGuest(regular)).toBe(true);
   });
 
+  it('gives Robert a small ordinary request and records the response without changing suspicion or money', () => {
+    const base = createInitialState();
+    const robert = { ...base, guest: guests.find(guest => guest.id === 'regular-robert')! };
+    const request = getGuestRequest(robert.guest!);
+    expect(request?.id).toBe('borrow-a-pen');
+    expect(request?.cost).toBe(0);
+    const fulfilled = resolveGuestRequest(robert, 'fulfill');
+    expect(fulfilled.error).toBeUndefined();
+    expect(fulfilled.state.flags).toContain('guest-request-regular-robert-borrow-a-pen-fulfilled');
+    expect(fulfilled.state.journal[0].text).toContain('одолжил Роберту ручку');
+    expect(fulfilled.state.money).toBe(base.money);
+    expect(fulfilled.state.guest?.suspicious).toBe(false);
+    expect(fulfilled.state.evidence).toEqual([]);
+    expect(resolveGuestRequest(fulfilled.state, 'decline').error).toMatch(/уже ответил/i);
+    expect(loadGame(JSON.stringify(fulfilled.state)).flags).toContain('guest-request-regular-robert-borrow-a-pen-fulfilled');
+  });
+
   it('does not trigger resident movement or corridor incidents for ordinary-only occupancy', () => {
     const guest = guestForShift(1, 3)!;
     const state = {

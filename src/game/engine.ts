@@ -907,6 +907,14 @@ export function getGuestRequest(guest: Guest): GuestRequest | null {
     fulfilledText: 'Для Томаса приготовлен горячий кофе. Расходы на продукты: $3.',
     declinedText: 'Ты сказал Томасу, что кофе закончился.'
   };
+  if (guest.id === 'regular-robert') return {
+    id: 'borrow-a-pen',
+    title: 'Одолжить ручку',
+    detail: '«Извините, у вас не найдётся ручки? Хочу записать адрес мастерской, пока не забыл. Завтра опять весь день на дороге».',
+    cost: 0,
+    fulfilledText: 'Ты одолжил Роберту ручку. Он записал адрес мастерской на обороте старого чека и аккуратно вернул её.',
+    declinedText: 'Ты сказал Роберту, что сейчас не можешь найти свободную ручку.'
+  };
   if (guest.id === 'bell') return {
     id: 'no-ledger',
     title: 'Не записывайте меня',
