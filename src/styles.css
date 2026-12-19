@@ -1520,3 +1520,20 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
 .intro-footer .start-primary{width:auto;min-width:154px;min-height:46px}
 @media(max-width:390px){.start-overlay{padding-left:25px;padding-right:25px}.start-overlay:before{inset:9px}.start-overlay:after{inset:15px}.start-bottom{left:24px;right:24px;font-size:6px;letter-spacing:.7px}.intro-overlay{padding-left:27px;padding-right:27px}.intro-content p{font-size:13px;line-height:1.8}.intro-content h2{font-size:32px}}
 @media(prefers-reduced-motion:no-preference){.start-emblem{animation:emblem-glow 5s ease-in-out infinite}@keyframes emblem-glow{0%,100%{box-shadow:0 0 0 5px #b69b6b12,0 8px 32px #0008}50%{box-shadow:0 0 0 8px #b69b6b1a,0 8px 38px #0009}}}
+
+/* Contextual first-shift guidance stays inside the game world */
+.tutorial-guide{
+  position:fixed;z-index:110;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 78px);
+  width:min(520px,calc(100% - 28px));margin:0 auto;
+  display:flex;align-items:flex-start;gap:12px;padding:13px 12px;
+  background:linear-gradient(135deg,#1d1d18f5,#11120ff5);
+  border:1px solid #a68b5a88;box-shadow:0 12px 34px #0009,inset 0 1px #e4d1aa12;
+  color:#e7ddc8;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.tutorial-mark{flex:0 0 28px;height:28px;display:grid;place-items:center;border:1px solid #a68b5a;color:#d4bd91;font:18px 'Playfair Display'}
+.tutorial-copy{min-width:0;flex:1}
+.tutorial-copy small{display:block;color:#a99063;font:8px 'DM Mono';letter-spacing:1.6px;margin:1px 0 5px}
+.tutorial-copy b{display:block;color:#e8d8b8;font:13px 'Playfair Display';font-weight:600;letter-spacing:.2px}
+.tutorial-copy p{margin:5px 0 0;color:#b9b09e;font-size:10px;line-height:1.55}
+.tutorial-guide>button{flex:0 0 auto;align-self:center;min-height:32px;padding:0 8px;background:#28251e;border:1px solid #766344;color:#cbb58a;font:8px 'DM Mono';letter-spacing:.6px}
+@media(max-width:390px){.tutorial-guide{left:10px;right:10px;width:calc(100% - 20px);bottom:calc(env(safe-area-inset-bottom) + 74px);gap:9px;padding:11px 9px}.tutorial-mark{flex-basis:25px;height:25px}.tutorial-copy p{font-size:9px}.tutorial-guide>button{font-size:7px;padding:0 6px}}

@@ -556,6 +556,7 @@ export default function App() {
   const [startView, setStartView] = useState<'title' | 'intro' | null>('title');
   const [introPage, setIntroPage] = useState(0);
   const [confirmNewGame, setConfirmNewGame] = useState(false);
+  const [dismissedTutorials, setDismissedTutorials] = useState<string[]>([]);
   const [screen, setScreen] = useState('desk');
   const [selectedRoom, setSelectedRoom] = useState('04');
   const [modal, setModal] = useState<'guest'|'phone'|'event'|'saves'|'dawn-report'|null>(null);
@@ -867,6 +868,25 @@ export default function App() {
     parking:'Парковка', laundry:'Прачечная', 'owner-room':'Комната владельца', cameras:'Комната наблюдения', phone:'Телефон', journal:'Книга регистрации'
   };
 
+
+  let tutorialHint: { id: string; title: string; body: string; action: string } | null = null;
+  if (game.day === 1 && !game.night && game.guestIndex === 0 && game.guest) {
+    if (modal === 'guest' && !game.docs) {
+      tutorialHint = { id: 'first-docs', title: 'Сначала проверь документы', body: 'Сверь фотографию и данные гостя с тем, что он рассказал. Нажми «Проверить» в карточке документа.', action: 'ПОНЯТНО' };
+    } else if (modal === 'guest' && game.docs && !game.inspected) {
+      tutorialHint = { id: 'first-inspect', title: 'Присмотрись к гостю', body: 'Осмотр помогает заметить детали, которые не совпадают с его словами. Это может пригодиться перед решением.', action: 'ПОНЯТНО' };
+    } else if (modal === 'guest' && game.docs && game.inspected) {
+      tutorialHint = { id: 'first-decision', title: 'Решение за тобой', body: 'Можешь заселить гостя или отказать. Свободный номер, деньги и последствия решения останутся частью этой смены.', action: 'ПОНЯТНО' };
+    } else if (screen === 'desk') {
+      tutorialHint = { id: 'first-arrival', title: 'Первый постоялец', body: 'Гость ждёт у стойки. Нажми прямо на человека, чтобы начать разговор и оформить заселение.', action: 'ПОНЯТНО' };
+    }
+  } else if (game.day === 1 && !game.night && game.guestIndex === 1 && screen === 'desk') {
+    tutorialHint = { id: 'first-register', title: 'Записи остаются в книге', body: 'Первый гость уже получил ответ. Нажми на книгу регистрации на стойке, чтобы посмотреть журнал смены и принятые решения.', action: 'ОТКРЫТЬ ПОЗЖЕ' };
+  } else if (game.day === 1 && !game.night && !game.guest && game.guestIndex >= 6) {
+    tutorialHint = { id: 'first-night', title: 'Вечерняя смена завершена', body: 'Когда будешь готов, нажми «Закончить день». Начнётся ночь: камеры, телефон и события мотеля станут особенно важны.', action: 'ПОНЯТНО' };
+  }
+  if (tutorialHint && dismissedTutorials.includes(tutorialHint.id)) tutorialHint = null;
+
   return <main className="shell">
     {startView === 'title' && <section className="start-overlay" role="dialog" aria-modal="true" aria-label="THE MOTEL — главное меню">
       <div className="start-grain" aria-hidden="true"/>
@@ -920,6 +940,11 @@ export default function App() {
       {['phone','journal','plan','cameras','owner-room'].includes(screen) && <WorldExits screen={screen} onNavigate={(target) => { setScreen(target); setModal(null); setNotice(''); }}/>}
       <div className="shift"><div><b>{game.night ? 'НОЧНАЯ СМЕНА' : 'ВЕЧЕРНЯЯ СМЕНА'}</b><small>{game.night ? 'До рассвета' : 'До закрытия мотеля'}</small></div><button className="primary" disabled={game.night && (game.nightMinute < 29 * 60 + 59 || !!game.activeEvent)} onClick={nextShift}>{game.night ? <Sun size={16}/> : <Moon size={16}/>} {game.night ? (game.nightMinute < 29 * 60 + 59 ? 'Дождаться рассвета' : 'Закончить смену') : 'Закончить день'}</button></div>
     </section>
+    {tutorialHint && <aside className="tutorial-guide" role="status" aria-live="polite">
+      <span className="tutorial-mark">M</span>
+      <div className="tutorial-copy"><small>ПЕРВАЯ СМЕНА · ПОДСКАЗКА</small><b>{tutorialHint.title}</b><p>{tutorialHint.body}</p></div>
+      <button aria-label="Скрыть подсказку" onClick={() => setDismissedTutorials(items => [...items, tutorialHint!.id])}>{tutorialHint.action === 'ОТКРЫТЬ ПОЗЖЕ' ? '×' : 'ПОНЯТНО'}</button>
+    </aside>}
     {notice && <button className="toast" onClick={() => setNotice('')}>{notice}<X size={14}/></button>}
     {modal && <div className="backdrop" onClick={closeModal}><div className="modal" onClick={e => e.stopPropagation()}><button className="close" onClick={closeModal}><X/></button>
       {modal === 'saves' && <div className="save-manager"><small className="eyebrow">LOCAL STORAGE · ROUTE 9</small><h2>Сохранения</h2><p>Автосохранение работает отдельно. Здесь можно хранить три ручные точки прогресса и загружать любую из них.</p><div className="save-slots">{saveSlots.map((slot,index)=><article className="save-slot" key={index}><div className="save-slot-info"><b>СЛОТ 0{index+1}</b><small>{slot ? new Date(slot.savedAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : 'ПУСТО'}</small>{slot && <small>ДЕНЬ {slot.state.day} · {slot.state.night ? 'НОЧЬ' : 'ВЕЧЕР'} · ${slot.state.money}</small>}</div><div className="save-slot-actions"><button onClick={()=>saveToSlot(index+1)}>Сохранить</button><button disabled={!slot} onClick={()=>loadFromSlot(index+1)}>Загрузить</button></div></article>)}</div></div>}
