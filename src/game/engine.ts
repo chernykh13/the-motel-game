@@ -1124,7 +1124,7 @@ export function advanceShift(state: GameState): GameState {
     serviceIssues,
     guestMemory,
     flags: chapterOneComplete ? [...state.flags, 'chapter-1-complete'] : state.flags,
-    journal: [...(chapterOneEntry ? [chapterOneEntry] : []), balanceEntry, ...missedEntries, ...state.journal].slice(0, 40)
+    journal: [balanceEntry, ...missedEntries, ...(chapterOneEntry ? [chapterOneEntry] : []), ...state.journal].slice(0, 40)
   };
 }
 

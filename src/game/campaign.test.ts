@@ -50,16 +50,16 @@ describe('opening chapter conclusion', () => {
   it('records a different dawn beat when the player answered the first call', () => {
     const next = advanceShift({ ...createInitialState(), night: true, flags: ['answered-phone'] });
     expect(next.flags).toContain('chapter-1-complete');
-    expect(next.journal[0].text).toContain('Почерк похож на твой');
+    expect(next.journal.find(entry => entry.text.includes('Почерк похож на твой'))).toBeDefined();
   });
 
   it('records the warning path when the player followed the note', () => {
     const next = advanceShift({ ...createInitialState(), night: true, flags: ['followed-warning'] });
-    expect(next.journal[0].text).toContain('отпечаток ладони снаружи');
+    expect(next.journal.find(entry => entry.text.includes('отпечаток ладони снаружи'))).toBeDefined();
   });
 
   it('records the unanswered-call path without forcing the player to investigate', () => {
     const next = advanceShift({ ...createInitialState(), night: true, flags: ['ignored-phone'] });
-    expect(next.journal[0].text).toContain('пустой крючок под номером 08');
+    expect(next.journal.find(entry => entry.text.includes('пустой крючок под номером 08'))).toBeDefined();
   });
 });
