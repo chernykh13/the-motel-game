@@ -483,6 +483,7 @@ export function inspectGuest(state: GameState): GameState {
 }
 
 export type OpeningQuestion = 'stairs' | 'journey' | 'owner';
+export type RegularGuestQuestion = 'route' | 'coffee';
 
 export function askOpeningQuestion(state: GameState, topic: OpeningQuestion): { state: GameState; response: string; error?: string } {
   const guest = state.guest;
@@ -524,6 +525,30 @@ export function askOpeningQuestion(state: GameState, topic: OpeningQuestion): { 
       journal: [{ time, text: 'Ты спросил Эвелин: ' + ({ stairs: '«Кого вы ждёте у лестницы?»', journey: '«Откуда вы приехали?»', owner: '«Вы знали прежнего владельца?»' }[topic]) + ' ' + answer.response, kind: 'warning' as const }, ...state.journal].slice(0, 40)
     },
     response: answer.response
+  };
+}
+
+export function askRegularGuestQuestion(state: GameState, topic: RegularGuestQuestion): { state: GameState; response: string; error?: string } {
+  const guest = state.guest;
+  if (!guest || guest.id !== 'miller' || state.day !== 1 || state.night) {
+    return { state, response: '', error: 'Томас уже ушёл. Сейчас этот разговор невозможен.' };
+  }
+  const flag = 'first-shift-miller-' + topic;
+  if (state.flags.includes(flag)) return { state, response: '', error: 'Ты уже спрашивал об этом.' };
+  const responses: Record<RegularGuestQuestion, string> = {
+    route: '«Лет десять езжу по этой дороге. Раньше здесь была заправка с круглосуточной кухней. Лучший кофе на всём маршруте — и совершенно ужасные пироги».',
+    coffee: '«Крепкий — самое то. Когда ведёшь всю ночь, уже не важно, какой он на вкус. Главное, чтобы был горячим».'
+  };
+  const response = responses[topic];
+  const question = topic === 'route' ? '«Давно ездите по этой трассе?»' : '«Кофе всегда такой крепкий?»';
+  const time = formatNightTime(state.shiftMinute);
+  return {
+    state: {
+      ...state,
+      flags: [...state.flags, flag],
+      journal: [{ time, text: 'Ты спросил Томаса: ' + question + ' ' + response, kind: 'normal' as const }, ...state.journal].slice(0, 40)
+    },
+    response
   };
 }
 
@@ -927,13 +952,22 @@ export function resolveGuestRequest(state: GameState, decision: 'fulfill' | 'dec
     text: decision === 'fulfill' ? request.fulfilledText : request.declinedText,
     kind: decision === 'fulfill' ? 'good' : 'warning'
   };
+  const journalEntries: Entry[] = [entry];
+  const firstCoffee = guest.id === 'miller' && state.day === 1 && decision === 'fulfill' && request.id === 'coffee' && !state.flags.includes('first-shift-two-cups');
+  if (firstCoffee) {
+    journalEntries.push({
+      time: entry.time,
+      text: 'Пока Томас пил кофе, ты убрал кофейник. На стойке остались две чашки. Одну ты поставил сам — вторую, кажется, никто не приносил.',
+      kind: 'warning'
+    });
+  }
   return {
     state: {
       ...state,
       ... (amount > 0 ? recordFinance(state, 'service', 'Просьба гостя: ' + request.title, -amount) : {}),
       money: state.money - amount,
-      flags: [...state.flags, flag],
-      journal: [entry, ...state.journal].slice(0, 40)
+      flags: [...state.flags, flag, ...(firstCoffee ? ['first-shift-two-cups'] : [])],
+      journal: [...journalEntries, ...state.journal].slice(0, 40)
     }
   };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, guestArrivalMinute, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, resolveParkingFigure, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
+  inspectRoom08, resolveGuest, guestArrivalMinute, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, resolveParkingFigure, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, askRegularGuestQuestion, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
 function simulateEconomyPolicy(acceptSuspicious: boolean, shifts = 5) {
@@ -1838,4 +1838,45 @@ describe('opening shift conversation', () => {
     const later = { ...createInitialState(), day: 2 };
     expect(askOpeningQuestion(later, 'stairs').error).toBe('Эвелин уже ушла. Сейчас этот разговор невозможен.');
   });
+  it('lets Thomas have optional ordinary small talk during the first shift without making him suspicious', () => {
+    const initial = { ...createInitialState(), guest: guests.find(guest => guest.id === 'miller')!, guestIndex: 2 };
+    const asked = askRegularGuestQuestion(initial, 'route');
+    expect(asked.error).toBeUndefined();
+    expect(asked.response).toContain('заправка');
+    expect(asked.state.flags).toContain('first-shift-miller-route');
+    expect(asked.state.journal[0].kind).toBe('normal');
+    expect(asked.state.evidence).toEqual([]);
+    expect(asked.state.guest?.suspicious).toBe(false);
+    expect(askRegularGuestQuestion(asked.state, 'route').error).toMatch(/уже спрашивал/i);
+    expect(askRegularGuestQuestion(initial, 'coffee').state.flags).toContain('first-shift-miller-coffee');
+  });
+
+  it('keeps Thomas small talk unavailable outside the first shift or after he leaves', () => {
+    const initial = createInitialState();
+    const later = { ...initial, day: 2, guest: guests.find(guest => guest.id === 'miller')! };
+    expect(askRegularGuestQuestion(later, 'route').error).toMatch(/уже ушёл/i);
+    expect(askRegularGuestQuestion({ ...initial, guest: null }, 'route').error).toBeTruthy();
+    expect(askRegularGuestQuestion({ ...later, night: true }, 'route').error).toBeTruthy();
+  });
+
+  it('adds the quiet two-cups detail only when first-shift coffee is prepared for Thomas', () => {
+    const initial = { ...createInitialState(), guest: guests.find(guest => guest.id === 'miller')!, guestIndex: 2 };
+    const served = resolveGuestRequest(initial, 'fulfill');
+    expect(served.error).toBeUndefined();
+    expect(served.state.flags).toContain('first-shift-two-cups');
+    expect(served.state.journal[0].text).toContain('две чашки');
+    expect(served.state.journal[0].kind).toBe('warning');
+    expect(loadGame(JSON.stringify(served.state)).flags).toContain('first-shift-two-cups');
+    expect(resolveGuestRequest(initial, 'decline').state.flags).not.toContain('first-shift-two-cups');
+  });
+
+  it('does not replay the two-cups detail on later days or duplicate the first-shift entry', () => {
+    const initial = { ...createInitialState(), guest: guests.find(guest => guest.id === 'miller')!, day: 2, guestIndex: 2 };
+    const later = resolveGuestRequest(initial, 'fulfill');
+    expect(later.state.flags).not.toContain('first-shift-two-cups');
+    expect(later.state.journal[0].text).not.toContain('две чашки');
+    const alreadySeen = { ...initial, day: 1, flags: ['first-shift-two-cups'] };
+    expect(resolveGuestRequest(alreadySeen, 'fulfill').state.journal[0].text).not.toContain('две чашки');
+  });
+
 });
