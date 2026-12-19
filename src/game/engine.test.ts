@@ -427,6 +427,34 @@ describe('THE MOTEL game loop', () => {
     expect(resolveGuest(verifyGuestDocuments(refused.state), 'accept').state.guestMemory.evelyn.trust).toBe(-1);
   });
 
+  it('remembers when a guest service issue was resolved and reflects it on their return', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const resolved = resolveRoomServiceIssue(admitted, '04').state;
+    expect(resolved.guestMemory.evelyn.lastServiceOutcome).toBe('resolved');
+    const returning = { ...resolved, day: 7, guest: guests.find(guest => guest.id === 'evelyn')! };
+    expect(guestGreeting(returning, returning.guest!)).toMatch(/не оставили меня с этой проблемой/i);
+    expect(loadGame(JSON.stringify(resolved)).guestMemory.evelyn.lastServiceOutcome).toBe('resolved');
+  });
+
+  it('remembers an ignored complaint across checkout and changes the returning guest greeting', () => {
+    const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
+    const morning = advanceShift(advanceShift(admitted));
+    expect(morning.guestMemory.evelyn.lastServiceOutcome).toBe('missed');
+    const returningGuest = guests.find(guest => guest.id === 'evelyn')!;
+    const returning = { ...morning, guest: returningGuest };
+    expect(guestGreeting(returning, returningGuest)).toMatch(/так и не пришли/i);
+    expect(loadGame(JSON.stringify(morning)).guestMemory.evelyn.lastServiceOutcome).toBe('missed');
+  });
+
+  it('safely migrates old guest memories without a service outcome', () => {
+    const legacy = { ...createInitialState(), guestMemory: { evelyn: {
+      visits: 1, lastOutcome: 'accepted', lastDay: 1, trust: 1, wasInspected: false, documentsChecked: true
+    } } };
+    expect(loadGame(JSON.stringify(legacy)).guestMemory.evelyn.lastServiceOutcome).toBeUndefined();
+    const invalid = { ...legacy, guestMemory: { evelyn: { ...legacy.guestMemory.evelyn, lastServiceOutcome: 'unknown' } } };
+    expect(loadGame(JSON.stringify(invalid)).guestMemory.evelyn.lastServiceOutcome).toBeUndefined();
+  });
+
   it('creates a room service issue after check-in and resolves it through the room object', () => {
     const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
     const issue = getRoomServiceIssue(admitted, '04');
