@@ -1470,6 +1470,31 @@ describe('THE MOTEL game loop', () => {
     expect(leftAlone.activeEvent).toBeNull();
   });
 
+  it('lets the previous night camera decision alter the following Room 08 incident', () => {
+    const base = {
+      ...createInitialState(),
+      day: 2,
+      night: true,
+      nightMinute: 25 * 60 + 45,
+      flags: ['room-08-call-answered', 'room-08-camera-recorded']
+    };
+    const recorded = advanceNightTime(base, 10);
+    expect(recorded.event?.id).toBe('room-08-aftercall');
+    expect(recorded.event?.description).toContain('сохранённом кадре дверь номера 08 теперь открыта шире');
+
+    const ignored = advanceNightTime({
+      ...base,
+      flags: ['room-08-call-answered', 'room-08-camera-ignored']
+    }, 10);
+    expect(ignored.event?.description).toContain('тень под ней движется против света');
+
+    const unanswered = advanceNightTime({
+      ...base,
+      flags: ['room-08-call-ignored', 'room-08-camera-recorded']
+    }, 10);
+    expect(unanswered.event?.description).toContain('Сохранённый кадр в архиве изменился');
+  });
+
   it('orders overlapping night incidents by their actual in-game time', () => {
     const state = {
       ...createInitialState(),

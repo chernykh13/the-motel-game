@@ -1230,9 +1230,30 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
     };
   }
   if (baseEvent.id === 'room-08-aftercall') {
-    return state.flags.includes('room-08-call-answered')
-      ? { ...baseEvent, title: 'Шаги за дверью владельца', description: 'Ты просыпаешься от трёх ударов. Они доносятся из комнаты прежнего владельца. На старой фотографии, которую ты оставил на столе, теперь видна фигура у двери — хотя накануне её там не было.' }
-      : { ...baseEvent, title: 'Звонок с отключённой линии', description: 'Телефон на стойке молчит. Но из отключённого кабеля у стены доносится тихий звонок. На полу рядом с розеткой лежит свежая полоска мокрой бумаги.' };
+    const cameraRecorded = state.flags.includes('room-08-camera-recorded');
+    const cameraIgnored = state.flags.includes('room-08-camera-ignored');
+    if (state.flags.includes('room-08-call-answered')) {
+      const cameraDetail = cameraRecorded
+        ? ' На сохранённом кадре дверь номера 08 теперь открыта шире, хотя ты не видел, чтобы кто-то подходил к ней.'
+        : cameraIgnored
+          ? ' На мониторе камера коридора сама включается на секунду: дверь номера 08 закрыта, но тень под ней движется против света.'
+          : '';
+      return {
+        ...baseEvent,
+        title: 'Шаги за дверью владельца',
+        description: 'Ты просыпаешься от трёх ударов. Они доносятся из комнаты прежнего владельца. На старой фотографии, которую ты оставил на столе, теперь видна фигура у двери — хотя накануне её там не было.' + cameraDetail
+      };
+    }
+    const cameraDetail = cameraRecorded
+      ? ' Сохранённый кадр в архиве изменился: на пустом коридоре теперь виден свет из-под двери 08.'
+      : cameraIgnored
+        ? ' Ты замечаешь, что индикатор камеры 08 горит, хотя ты выключил её накануне.'
+        : '';
+    return {
+      ...baseEvent,
+      title: 'Звонок с отключённой линии',
+      description: 'Телефон на стойке молчит. Но из отключённого кабеля у стены доносится тихий звонок. На полу рядом с розеткой лежит свежая полоска мокрой бумаги.' + cameraDetail
+    };
   }
   if (baseEvent.id === 'parking-figure' && state.flags.includes('followed-warning')) {
     return { ...baseEvent, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' };
