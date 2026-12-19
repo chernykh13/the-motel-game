@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight, DoorOpen, Volume2, VolumeX } from 'lucide-react';
 import {
-  STORAGE_KEY, advanceShift, advanceDayTime, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, questionGuestAboutObservation, pressGuestContradiction, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor,
+  STORAGE_KEY, createInitialState, advanceShift, advanceDayTime, advanceNightTime, appendJournal, cleanRoom, formatNightTime, inspectGuest, questionGuestAboutObservation, pressGuestContradiction, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor,
   loadGame, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolveConfessionEcho, isRegularGuest, serializeGame, verifyGuestDocuments, washLaundry, LAUNDRY_WASH_MINUTES, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, getMaintenanceWarnings, isCameraSignalLost, type MaintenanceSystem,
   discoverEvidence, inspectRoom08, inspectCamera, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, takeInventoryItem, useInventoryItem, canUseInventoryItem, resolvePhoneWhisper, guestGreeting, guestDocumentAssessment, confrontGuestLie, type Evidence, type Entry, type GameState, type InventoryItem, type RoomServiceIssue
 } from './game/engine';
@@ -552,6 +552,10 @@ function WorldExits({ screen, onNavigate }: { screen: string; onNavigate: (targe
 
 export default function App() {
   const [game, setGame] = useState<GameState>(() => loadGame(localStorage.getItem(STORAGE_KEY), localStorage.getItem('the-motel-save-v03')));
+  const [hasExistingSave] = useState(() => Boolean(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('the-motel-save-v03')));
+  const [startView, setStartView] = useState<'title' | 'intro' | null>('title');
+  const [introPage, setIntroPage] = useState(0);
+  const [confirmNewGame, setConfirmNewGame] = useState(false);
   const [screen, setScreen] = useState('desk');
   const [selectedRoom, setSelectedRoom] = useState('04');
   const [modal, setModal] = useState<'guest'|'phone'|'event'|'saves'|'dawn-report'|null>(null);
@@ -566,6 +570,28 @@ export default function App() {
       return { savedAt: parsed.savedAt, state: loadGame(JSON.stringify(parsed.state)) };
     } catch { return null; }
   }));
+  const startNewGame = () => {
+    setGame(createInitialState());
+    setScreen('desk');
+    setSelectedRoom('04');
+    setModal(null);
+    setNotice('');
+    setSelectedInventoryId(null);
+    setIntroPage(0);
+    setConfirmNewGame(false);
+    setStartView('intro');
+  };
+  const continueGame = () => {
+    setStartView(null);
+    setConfirmNewGame(false);
+  };
+  const advanceIntro = () => {
+    if (introPage < 2) setIntroPage(page => page + 1);
+    else {
+      localStorage.setItem('the-motel-intro-seen-v1', '1');
+      setStartView(null);
+    }
+  };
   const selectedInventoryItem = game.inventory.find(item => item.id === selectedInventoryId && !item.usedAt) ?? null;
   const time = game.night ? formatNightTime(game.nightMinute) : formatNightTime(game.shiftMinute);
   const shiftForecast = getShiftForecast(game);
@@ -842,6 +868,41 @@ export default function App() {
   };
 
   return <main className="shell">
+    {startView === 'title' && <section className="start-overlay" role="dialog" aria-modal="true" aria-label="THE MOTEL — главное меню">
+      <div className="start-grain" aria-hidden="true"/>
+      <div className="start-content">
+        <div className="start-emblem">M</div>
+        <small className="start-kicker">ROUTE 9 · PENNSYLVANIA · 1989</small>
+        <h1>THE MOTEL</h1>
+        <p className="start-subtitle">Некоторые места не отпускают своих постояльцев.</p>
+        <div className="start-rule"><span/></div>
+        {hasExistingSave
+          ? <div className="start-actions">
+              <button className="start-primary" onClick={continueGame}>Продолжить <ArrowRight size={16}/></button>
+              {!confirmNewGame
+                ? <button className="start-secondary" onClick={() => setConfirmNewGame(true)}>Новая игра</button>
+                : <div className="start-confirm"><p>Начать заново? Текущее автосохранение будет заменено. Ручные слоты останутся нетронутыми.</p><div><button onClick={() => setConfirmNewGame(false)}>Отмена</button><button className="start-danger" onClick={startNewGame}>Начать заново</button></div></div>}
+            </div>
+          : <button className="start-primary start-single" onClick={startNewGame}>Начать игру <ArrowRight size={16}/></button>}
+      </div>
+      <div className="start-bottom"><span>AN INDEPENDENT HORROR STORY</span><span>НАЖМИ, ЧТОБЫ НАЧАТЬ</span></div>
+    </section>}
+    {startView === 'intro' && <section className="start-overlay intro-overlay" role="dialog" aria-modal="true" aria-label="Вступление THE MOTEL">
+      <div className="start-grain" aria-hidden="true"/>
+      <div className="intro-top"><span>THE MOTEL</span><span>1989</span></div>
+      <div className="intro-content">
+        <div className="intro-progress">{[0,1,2].map(page => <i key={page} className={page <= introPage ? 'active' : ''}/>)}</div>
+        <small className="start-kicker">{['ТРАССА 9 · ПЕНСИЛЬВАНИЯ','НАСЛЕДСТВО','ПЕРВАЯ СМЕНА'][introPage]}</small>
+        <h2>{['Дождь не прекращается.','Ключи от чужой жизни.','Сегодня ты здесь один.'][introPage]}</h2>
+        <p>{[
+          '1989 год. В нескольких милях от небольшого городка стоит семейный мотель у старой трассы. Днём сюда заезжают дальнобойщики и случайные путешественники. Ночью дорога почти пустеет.',
+          'Несколько недель назад прежний владелец умер, и мотель перешёл к тебе по наследству. Бумаги оформили быстро. Объяснений почти не было. В кабинете остались его вещи, а в книге регистрации — записи, которые никто не стал забирать.',
+          'Это твоя первая вечерняя смена. На стойке лежит книга учёта, рядом — связка ключей и старый телефон. За окнами темнеет. Ты ещё не успел привыкнуть к тишине, когда у въезда останавливается первая машина.'
+        ][introPage]}</p>
+      </div>
+      <div className="intro-footer"><span>0{introPage + 1} / 03</span><button className="start-primary" onClick={advanceIntro}>{introPage === 2 ? 'Войти в мотель' : 'Далее'} <ArrowRight size={16}/></button></div>
+    </section>}
+    <header className="topbar game-hud">
     <header className="topbar game-hud"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night} phoneRinging={game.activeEvent === 'phone-whisper'} cameraInterference={screen === 'cameras' && game.night && ((game.nightMinute >= 23 * 60 + 50 && game.nightMinute < 23 * 60 + 55) || (game.nightMinute >= 24 * 60 + 40 && game.nightMinute < 25 * 60) || (game.nightMinute >= 27 * 60 + 40 && game.nightMinute < 27 * 60 + 50))}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span></div><button className="icon top-save" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div></header>
     <section className="content"><div className="heading" aria-hidden="true"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div></div>
       {maintenanceLabels.length > 0 && <div className={'maintenance-effects'+(coldScene?' cold':'')+(leakScene?' leaking':'')+(powerScene?' failing-power':'')} aria-hidden="true"><span>{maintenanceLabels.join(' · ')}</span></div>}
