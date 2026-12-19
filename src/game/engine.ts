@@ -1168,7 +1168,7 @@ export function inspectLaundryShelf(state: GameState): { state: GameState; error
       journal: [{
         time: formatNightTime(state.shiftMinute),
         text: 'На полке под банкой порошка лежит выцветшая карточка с почерком прежнего владельца: «Одна мерная ложка. Не перегружать барабан — ремень опять придётся менять». Обычная хозяйственная заметка, оставленная на видном месте.',
-        kind: 'normal'
+        kind: 'normal' as const
       }, ...state.journal].slice(0, 40)
     }
   };
