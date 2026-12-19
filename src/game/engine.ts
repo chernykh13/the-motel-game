@@ -1155,6 +1155,9 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 23 * 60 + 50, event: { id: 'confession-echo', title: 'Отголосок признания', description: 'После разговора с постояльцем мотель будто повторяет его слова. Что-то изменилось за стенами.', time: '23:50', kind: 'warning' }, requires: state => pendingConfessionEcho(state) !== null },
 
   { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
+  { minute: 24 * 60 + 50, event: { id: 'electrical-failure', title: 'Свет за стойкой', description: 'Лампы дважды гаснут. Из щитка за стеной доносится сухой треск, а мониторы камер покрываются рябью.', time: '00:50', kind: 'warning' }, requires: state => state.maintenance.electrical < 50 },
+  { minute: 26 * 60 + 5, event: { id: 'plumbing-leak', title: 'Вода под дверью', description: 'Из прачечной доносится непрерывный шум воды. Тонкая тёмная полоска уже ползёт по полу в коридор.', time: '02:05', kind: 'warning' }, requires: state => state.maintenance.plumbing < 50 },
+  { minute: 27 * 60, event: { id: 'heating-failure', title: 'Холодный номер', description: 'Отопление щёлкает и замолкает. Из занятого номера доносится осторожный стук — постоялец просит одеяло.', time: '03:00', kind: 'warning' }, requires: state => state.maintenance.heating < 50 && Object.keys(state.roomResidents).length > 0 },
   { minute: 25 * 60 + 55, event: { id: 'room-08-aftercall', title: 'Последствия звонка', description: 'После вчерашнего звонка в мотеле что-то изменилось.', time: '01:55', kind: 'warning' }, requires: state => state.day > 1 && (state.flags.includes('room-08-call-answered') || state.flags.includes('room-08-call-ignored')) && !state.flags.includes('room-08-aftercall-resolved') },
   { minute: 25 * 60 + 10, event: { id: 'resident-corridor', title: 'Кто-то вышел в коридор', description: 'В коридоре слышны шаги. Кто-то стоит у дальней стены.', time: '01:10', kind: 'warning' }, requires: state => state.resolvedEvents.includes('resident-movement') && Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
   { minute: 25 * 60 + 40, event: { id: 'parking-figure', title: 'Фигура на парковке', description: 'На камере стоит человек лицом к объективу. Когда ты смотришь в окно, парковка пуста.', time: '01:40', kind: 'warning' }, requires: state => !state.flags.includes('refused-stranger') || state.day > 1 },
@@ -1168,6 +1171,23 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
 ];
 
 function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?: string, corridorRoom?: string): NightEvent {
+  if (baseEvent.id === 'electrical-failure') {
+    return { ...baseEvent, description: 'Лампы дважды гаснут. Из щитка за стеной доносится сухой треск, а мониторы камер покрываются рябью. Электрика мотеля изношена до ' + state.maintenance.electrical + '%.' };
+  }
+  if (baseEvent.id === 'plumbing-leak') {
+    return { ...baseEvent, description: 'Из прачечной доносится непрерывный шум воды. Тонкая тёмная полоска уже ползёт по полу в коридор. Состояние водопровода — ' + state.maintenance.plumbing + '%.' };
+  }
+  if (baseEvent.id === 'heating-failure') {
+    const roomId = Object.keys(state.roomResidents)[0];
+    const guest = roomId ? getResidentForRoom(state, roomId) : null;
+    const memory = guest ? state.guestMemory[guest.id] : undefined;
+    const greeting = memory?.lastServiceOutcome === 'missed'
+      ? 'Гость, которому ты раньше не помог, стучит особенно настойчиво.'
+      : memory?.lastServiceOutcome === 'resolved'
+        ? 'Постоялец, которому ты помог в прошлый раз, тихо просит не оставлять его на холоде.'
+        : 'Из номера доносится осторожный стук — постоялец просит одеяло.';
+    return { ...baseEvent, title: 'Холодный номер · ' + (roomId ?? '—'), description: 'Отопление щёлкает и замолкает. ' + greeting + ' Температура в мотеле падает вместе с состоянием системы: ' + state.maintenance.heating + '%.' };
+  }
   if (baseEvent.id === 'resident-corridor' && corridorRoom) {
     const guest = getResidentForRoom(state, corridorRoom);
     const trust = guest ? state.guestMemory[guest.id]?.trust ?? 0 : 0;
@@ -1284,6 +1304,63 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
     journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
   };
   return { state: nextState, event };
+}
+
+export function resolveMaintenanceNightEvent(state: GameState, decision: 'inspect' | 'stay' | 'shut' | 'blanket' | 'ignore'): GameState {
+  const eventId = state.activeEvent;
+  if (!eventId || !['electrical-failure', 'plumbing-leak', 'heating-failure'].includes(eventId)) return state;
+  if (state.resolvedEvents.includes(eventId)) return state;
+  if (eventId === 'electrical-failure' && decision !== 'inspect' && decision !== 'stay') return state;
+  if (eventId === 'plumbing-leak' && decision !== 'inspect' && decision !== 'shut') return state;
+  if (eventId === 'heating-failure' && decision !== 'blanket' && decision !== 'ignore') return state;
+  if (eventId === 'heating-failure' && decision === 'blanket' && state.money < 3) return state;
+
+  const time = formatNightTime(state.nightMinute);
+  let next: GameState = { ...state };
+  let detail = '';
+  let kind: Entry['kind'] = 'warning';
+  if (eventId === 'electrical-failure') {
+    if (decision === 'inspect') {
+      detail = 'Ты открыл щиток. Один из старых контактов почернел, а на внутренней стороне дверцы обнаружилась свежая царапина, похожая на цифру 8.';
+      const clue: Evidence = { id: 'electrical-relay-' + state.day, title: 'Обгоревший контакт', detail, location: 'Ресепшен · электрический щиток' };
+      next = { ...next, evidence: next.evidence.some(item => item.id === clue.id) ? next.evidence : [clue, ...next.evidence] };
+      next = applyIncidentWear(next, 'electrical', 3, 'Осмотр щитка выявил оплавленный контакт.');
+    } else {
+      detail = 'Ты не стал открывать щиток. Свет вернулся сам, но камеры ещё несколько минут показывали пустой коридор.';
+      kind = 'normal';
+    }
+  } else if (eventId === 'plumbing-leak') {
+    if (decision === 'inspect') {
+      detail = 'Под стиральной машиной лопнул старый шланг. На мокром полу видны следы босых ног, ведущие к стене, а не к выходу.';
+      const clue: Evidence = { id: 'plumbing-footprints-' + state.day, title: 'Следы у прачечной', detail, location: 'Прачечная · мокрый пол' };
+      next = { ...next, dirtyLaundry: next.dirtyLaundry + 1, evidence: next.evidence.some(item => item.id === clue.id) ? next.evidence : [clue, ...next.evidence] };
+      next = applyIncidentWear(next, 'plumbing', 4, 'Осмотр протечки занял время, и вода успела испортить ещё один комплект белья.');
+    } else {
+      detail = 'Ты перекрыл вентиль. Шум воды стих, но из-за стены ещё долго доносились три медленных удара.';
+      kind = 'good';
+    }
+  } else {
+    const roomId = Object.keys(state.roomResidents)[0];
+    const guestId = roomId ? state.roomResidents[roomId] : undefined;
+    const memory = guestId ? state.guestMemory[guestId] : undefined;
+    if (decision === 'blanket') {
+      detail = 'Ты принёс дополнительное одеяло. Постоялец поблагодарил тебя, но из-под двери всё равно тянуло холодом.';
+      next = { ...recordFinance(next, 'service', 'Дополнительное одеяло для гостя', -3), money: next.money - 3 };
+      kind = 'good';
+      if (guestId && memory) next = { ...next, guestMemory: { ...next.guestMemory, [guestId]: { ...memory, trust: Math.min(3, memory.trust + 1), lastServiceOutcome: 'resolved' } } };
+    } else {
+      detail = 'Ты остался за стойкой. Стук повторился ещё дважды, после чего из-под двери исчезла полоска света.';
+      if (guestId && memory) next = { ...next, guestMemory: { ...next.guestMemory, [guestId]: { ...memory, trust: Math.max(-3, memory.trust - 1), lastServiceOutcome: 'missed' } } };
+    }
+  }
+  next = {
+    ...next,
+    activeEvent: null,
+    flags: next.flags.includes(eventId + '-resolved-' + state.day) ? next.flags : [...next.flags, eventId + '-resolved-' + state.day],
+    resolvedEvents: next.resolvedEvents.includes(eventId) ? next.resolvedEvents : [...next.resolvedEvents, eventId],
+    journal: [{ time, text: detail, kind }, ...next.journal].slice(0, 40)
+  };
+  return next;
 }
 
 export function resolveGuestNightIncident(state: GameState, decision: 'keep' | 'open' | 'wake' | 'ignore' | 'check' | 'leave'): GameState {
