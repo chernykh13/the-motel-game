@@ -25,6 +25,7 @@ export default function App() {
   const [hasExistingSave] = useState(() => Boolean(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('the-motel-save-v03')));
   const [startView, setStartView] = useState<'title' | 'intro' | null>('title');
   const [introPage, setIntroPage] = useState(0);
+  const [introIsNewGame, setIntroIsNewGame] = useState(true);
   const [confirmNewGame, setConfirmNewGame] = useState(false);
   const [dismissedTutorials, setDismissedTutorials] = useState<string[]>([]);
   const [screen, setScreen] = useState('desk');
@@ -49,6 +50,7 @@ export default function App() {
     setNotice('');
     setSelectedInventoryId(null);
     setIntroPage(0);
+    setIntroIsNewGame(true);
     setDismissedTutorials([]);
     setConfirmNewGame(false);
     setStartView('intro');
@@ -61,7 +63,7 @@ export default function App() {
     if (introPage < INTRO_PAGES.length - 1) setIntroPage(page => page + 1);
     else {
       localStorage.setItem('the-motel-intro-seen-v1', '1');
-      setStartView(null);
+      setStartView(introIsNewGame ? null : 'title');
     }
   };
   const selectedInventoryItem = game.inventory.find(item => item.id === selectedInventoryId && !item.usedAt) ?? null;
@@ -363,6 +365,7 @@ export default function App() {
               {!confirmNewGame
                 ? <button className="start-secondary" onClick={() => setConfirmNewGame(true)}>Новая игра</button>
                 : <div className="start-confirm"><p>Начать заново? Текущее автосохранение будет заменено. Ручные слоты останутся нетронутыми.</p><div><button onClick={() => setConfirmNewGame(false)}>Отмена</button><button className="start-danger" onClick={startNewGame}>Начать заново</button></div></div>}
+              <button className="start-secondary" onClick={() => { setIntroPage(0); setIntroIsNewGame(false); setStartView('intro'); }}>Вступление и обучение</button>
             </div>
           : <button className="start-primary start-single" onClick={startNewGame}>Начать игру <ArrowRight size={16}/></button>}
       </div>
@@ -384,7 +387,7 @@ export default function App() {
               <article><b>04 · КНИГА И СОХРАНЕНИЯ</b><p>В книге собраны журнал, улики, финансы и цели расследования. Игра сохраняется автоматически; три ручных слота — в кнопке сохранения.</p></article>
             </div>}
       </div>
-      <div className="intro-footer"><span>0{introPage + 1} / 04</span><button className="start-primary" onClick={advanceIntro}>{introPage === INTRO_PAGES.length - 1 ? 'Начать смену' : 'Далее'} <ArrowRight size={16}/></button></div>
+      <div className="intro-footer"><span>0{introPage + 1} / 04</span><button className="start-primary" onClick={advanceIntro}>{introPage === INTRO_PAGES.length - 1 ? (introIsNewGame ? 'Начать смену' : 'Вернуться') : 'Далее'} <ArrowRight size={16}/></button></div>
     </section>}
     <header className="topbar game-hud"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night} phoneRinging={game.activeEvent === 'phone-whisper'} cameraInterference={screen === 'cameras' && game.night && ((game.nightMinute >= 23 * 60 + 50 && game.nightMinute < 23 * 60 + 55) || (game.nightMinute >= 24 * 60 + 40 && game.nightMinute < 25 * 60) || (game.nightMinute >= 27 * 60 + 40 && game.nightMinute < 27 * 60 + 50))}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span></div><button className="icon top-save" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div></header>
     <section className="content"><div className="heading" aria-hidden="true"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div></div>
