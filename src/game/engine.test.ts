@@ -1868,7 +1868,7 @@ describe('opening shift conversation', () => {
     const initial = { ...createInitialState(), guest: guests.find(guest => guest.id === 'regular-daniel')!, guestIndex: 4 };
     const asked = askRegularGuestQuestion(initial, 'headphones');
     expect(asked.error).toBeUndefined();
-    expect(asked.response).toContain('плейлист закончился');
+    expect(asked.response).toContain('Плейлист закончился');
     expect(asked.state.flags).toContain('first-shift-daniel-headphones');
     expect(asked.state.journal[0].kind).toBe('normal');
     expect(asked.state.evidence).toEqual([]);
