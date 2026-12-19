@@ -15,7 +15,7 @@ describe('guest mimic', () => {
     const result = advanceNightTime(mimicState(), 30);
     expect(result.event?.id).toBe('guest-mimic');
     expect(result.event?.title).toBe('Голос из номера 07');
-    expect(result.event?.description).toContain('Вторая подпись');
+    expect(result.event?.description).toContain('вторая подпись');
   });
 
   it('lets the player investigate the register without opening the room', () => {
