@@ -902,7 +902,6 @@ export default function App() {
       </div>
       <div className="intro-footer"><span>0{introPage + 1} / 03</span><button className="start-primary" onClick={advanceIntro}>{introPage === 2 ? 'Войти в мотель' : 'Далее'} <ArrowRight size={16}/></button></div>
     </section>}
-    <header className="topbar game-hud">
     <header className="topbar game-hud"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night} phoneRinging={game.activeEvent === 'phone-whisper'} cameraInterference={screen === 'cameras' && game.night && ((game.nightMinute >= 23 * 60 + 50 && game.nightMinute < 23 * 60 + 55) || (game.nightMinute >= 24 * 60 + 40 && game.nightMinute < 25 * 60) || (game.nightMinute >= 27 * 60 + 40 && game.nightMinute < 27 * 60 + 50))}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span></div><button className="icon top-save" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div></header>
     <section className="content"><div className="heading" aria-hidden="true"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div></div>
       {maintenanceLabels.length > 0 && <div className={'maintenance-effects'+(coldScene?' cold':'')+(leakScene?' leaking':'')+(powerScene?' failing-power':'')} aria-hidden="true"><span>{maintenanceLabels.join(' · ')}</span></div>}
