@@ -34,7 +34,7 @@ describe('guest mimic', () => {
   });
 
   it('remembers that the player checked the register and makes the mimic react the following night', () => {
-    const state = { ...mimicState(), day: 4, activeEvent: 'guest-mimic', flags: ['guest-mimic-register-checked-3'] };
+    const state = { ...mimicState(), day: 4, activeEvent: null, flags: ['guest-mimic-register-checked-3'] };
     const result = advanceNightTime({ ...state, nightMinute: 26 * 60 + 20 }, 30);
     expect(result.event?.title).toBe('Он заметил проверку');
     expect(result.event?.description).toContain('продолжает смотреть прямо на тебя');
