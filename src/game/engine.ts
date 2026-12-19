@@ -47,7 +47,10 @@ export const guests: Guest[] = [
   { id: 'regular-margaret', name: 'Margaret Collins', room: '01', detail: 'Аккуратная женщина лет пятидесяти. В руках дорожная сумка и бумажный пакет с едой. Она выглядит уставшей после долгой поездки.', document: 'Водительское удостоверение · Мичиган · действительно', suspicious: false, price: 22, line: 'Добрый вечер. Мне бы тихий номер на одну ночь, пожалуйста.' },
   { id: 'regular-daniel', name: 'Daniel Brooks', room: '02', detail: 'Молодой мужчина в джинсовой куртке. На плече висит спортивная сумка, наушники он снимает только у стойки.', document: 'Водительское удостоверение · Иллинойс · действительно', suspicious: false, price: 20, line: 'Привет. Просто переночевать и утром снова в дорогу.' },
   { id: 'regular-robert', name: 'Robert Hayes', room: '03', detail: 'Мужчина средних лет в рабочей форме. На груди нашивка дорожной службы, ботинки покрыты обычной дорожной пылью.', document: 'Водительское удостоверение · Огайо · действительно', suspicious: false, price: 24, line: 'Есть свободная комната? Завтра рано на смену.' },
-  { id: 'regular-susan', name: 'Susan Parker', room: '08', detail: 'Женщина с короткими светлыми волосами и небольшой сумкой. Она вежливо улыбается и достаёт кошелёк.', document: 'Водительское удостоверение · Кентукки · действительно', suspicious: false, price: 21, line: 'Здравствуйте. Нужна обычная комната на ночь.' }
+  { id: 'regular-susan', name: 'Susan Parker', room: '08', detail: 'Женщина с короткими светлыми волосами и небольшой сумкой. Она вежливо улыбается и достаёт кошелёк.', document: 'Водительское удостоверение · Кентукки · действительно', suspicious: false, price: 21, line: 'Здравствуйте. Нужна обычная комната на ночь.' },
+  { id: 'regular-linda', name: 'Linda Shaw', room: '05', detail: 'Женщина в выцветшей джинсовой куртке. На пассажирском сиденье её машины лежат коробки с посудой, аккуратно завёрнутой в полотенца. Она переезжает к сестре и устала вести машину.', document: 'Водительское удостоверение · Западная Вирджиния · действительно', suspicious: false, price: 23, line: 'Добрый вечер. Я везу вещи к сестре и совсем выбилась из сил. Есть что-нибудь тихое?' },
+  { id: 'regular-peter', name: 'Peter Cole', room: '07', detail: 'Мужчина лет тридцати в простой зелёной куртке. Он держит бумажный стаканчик кофе и карту трасс, испещрённую карандашными отметками. Никакой спешки или тревоги в нём нет.', document: 'Водительское удостоверение · Нью-Йорк · действительно', suspicious: false, price: 22, line: 'Я объезжаю ремонт на трассе. Если есть свободный номер, останусь до утра.' },
+  { id: 'silas', name: 'Silas Reed', room: '06', detail: 'Худой мужчина в сером пальто. Он поставил у стойки небольшой чемодан, но продолжает держать в руке билет на автобус с сегодняшней датой. На вопрос о машине спокойно отвечает, что приехал пешком — хотя ближайшая остановка в нескольких милях.', document: 'Водительское удостоверение · Мэн · действительно', suspicious: true, price: 31, line: 'Мне сказали, что здесь можно переночевать. Не помню, кто именно сказал. Наверное, это неважно.' }
 ];
 
 export const STORAGE_KEY = 'the-motel-save-v04';
@@ -564,6 +567,13 @@ export function questionGuestAboutObservation(state: GameState): { state: GameSt
       wary: '«Не пытайтесь отнять его. Он не для вас и не для этой двери».'
     }
   };
+  if (guest.id === 'silas') {
+    answers.silas = {
+      trusted: '«Билет куплен на завтра. Только я не помню, чтобы сегодня садился в автобус. Может быть, я просто очень устал».',
+      neutral: '«Я уже сказал: пришёл пешком. Не думаю, что расстояние имеет значение».',
+      wary: '«Вы задаёте слишком много вопросов о дороге. Лучше оставим это».'
+    };
+  }
   const answer = answers[guest.id] ?? {
     trusted: '«Я думал, вы тоже это заметили. Не уверен, что стоит говорить об этом здесь».',
     neutral: '«Вы ошиблись. Ничего необычного не произошло».',
@@ -937,6 +947,8 @@ export function guestGreeting(state: GameState, guest: Guest): string {
     if (memory.documentsChecked) return 'Я уже останавливался здесь. Надеюсь, документы не придётся проверять так долго, как в прошлый раз.';
     return daysAway >= 2 ? 'Прошло несколько дней. Я снова на ROUTE 9 — здесь всё так же тихо?' : 'Я уже был у вас. Здесь всё так же тихо?';
   }
+  if (guest.id === 'silas' && memory?.lastOutcome === 'accepted') return 'Я снова шёл по этой дороге. На этот раз я точно помнил, где свернуть. Кажется, это хороший знак.';
+  if (guest.id === 'silas' && memory?.lastOutcome === 'refused') return 'Я не стану спорить. В прошлый раз вы уже сказали, что мест нет. Просто хотел убедиться, что правильно запомнил.';
   if (guest.id === 'bell' && state.flags.includes('guest-bell-exposed')) return 'Я не говорил, что это удостоверение. Вы сами решили, что я хотел вас обмануть.';
   if (guest.id === 'miller' && memory?.lastOutcome === 'accepted' && memory.lastDay === state.day - 1 && (state.flags.includes('parking-figure-' + memory.lastDay + '-record') || state.flags.includes('parking-figure-' + memory.lastDay + '-look-away'))) {
     return state.flags.includes('parking-figure-' + memory.lastDay + '-record')
@@ -1397,9 +1409,20 @@ export function getActiveNightEvent(state: GameState): NightEvent | null {
   return buildNightEvent(state, scheduled.event, movementRoom, corridorRoom);
 }
 
-export function advanceDayTime(state: GameState, minutes = 5): GameState {
+export function advanceDayTime(state: GameState, minutes = 5, waitingForGuest = false): GameState {
   if (state.night || minutes <= 0) return state;
   const nextMinute = Math.min(21 * 60 + 59, state.shiftMinute + minutes);
+  const quietObservationMinute = 20 * 60 + 30;
+  const quietObservationFlag = 'parking-quiet-observation-' + state.day;
+  if (waitingForGuest && state.day >= 2 && !state.guest && state.nextGuestMinute !== null &&
+      state.shiftMinute < quietObservationMinute && nextMinute >= quietObservationMinute &&
+      state.nextGuestMinute > quietObservationMinute && !state.flags.includes(quietObservationFlag)) {
+    const text = state.day % 2 === 0
+      ? 'Пока ты ждёшь следующую машину, на дальнем конце парковки на мгновение загораются фары. Свет медленно проходит по пустым окнам, затем исчезает за поворотом. На дороге не слышно двигателя.'
+      : 'Пока ты ждёшь, у въезда на секунду появляется свет фар. Машина будто собирается свернуть к мотелю, но продолжает путь по трассе. Через несколько мгновений дорога снова пуста.';
+    return { ...state, shiftMinute: quietObservationMinute, flags: [...state.flags, quietObservationFlag],
+      journal: [{ time: formatNightTime(quietObservationMinute), text, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
+  }
   if (!state.guest && state.nextGuestMinute !== null && nextMinute >= state.nextGuestMinute) {
     const arrivalTime = formatNightTime(state.nextGuestMinute);
     const guest = guestForShift(state.day, state.guestIndex, state.rooms, state.guestMemory);

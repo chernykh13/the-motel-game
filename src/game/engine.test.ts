@@ -1000,6 +1000,47 @@ describe('THE MOTEL game loop', () => {
     expect(guestArrivalMinute(1, 6)).toBeNull();
   });
 
+  it('rotates two additional ordinary guests into later shifts without increasing the six-guest timetable', () => {
+    const linda = guestForShift(3, 5);
+    const peter = guestForShift(4, 4);
+    expect(linda?.id).toBe('regular-linda');
+    expect(peter?.id).toBe('regular-peter');
+    expect(linda?.suspicious).toBe(false);
+    expect(peter?.suspicious).toBe(false);
+    expect(guestForShift(1, 6)).toBeNull();
+    expect(guestArrivalMinute(1, 6)).toBeNull();
+  });
+
+  it('introduces Silas only through the later story rotation and remembers his return', () => {
+    const silas = guestForShift(5, 2)!;
+    expect(silas.id).toBe('silas');
+    expect(silas.suspicious).toBe(true);
+    expect(guestGreeting(createInitialState(), silas)).toContain('Не помню, кто именно сказал');
+    const returning = {
+      ...createInitialState(), day: 6,
+      guestMemory: { silas: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 5, trust: 1, wasInspected: false, documentsChecked: true } }
+    };
+    expect(guestGreeting(returning, silas)).toContain('На этот раз я точно помнил');
+  });
+
+  it('interrupts only an explicit wait for a quiet parking observation, then still delivers the guest', () => {
+    const waiting = {
+      ...createInitialState(), day: 2, guest: null, guestIndex: 3,
+      shiftMinute: 20 * 60 + 15, nextGuestMinute: 20 * 60 + 55
+    };
+    const observed = advanceDayTime(waiting, 40, true);
+    expect(observed.shiftMinute).toBe(20 * 60 + 30);
+    expect(observed.flags).toContain('parking-quiet-observation-2');
+    expect(observed.journal[0].text).toContain('дальнем конце парковки');
+    const arrived = advanceDayTime(observed, 25, true);
+    expect(arrived.guest).not.toBeNull();
+    expect(arrived.nextGuestMinute).toBeNull();
+    expect(arrived.journal[0].time).toBe('20:55');
+    const ordinaryWork = advanceDayTime({ ...waiting, flags: [] }, 40);
+    expect(ordinaryWork.shiftMinute).toBe(20 * 60 + 55);
+    expect(ordinaryWork.flags).not.toContain('parking-quiet-observation-2');
+  });
+
   it('lets a returning guest remember the first night without revealing the mystery', () => {
     const miller = guests.find(guest => guest.id === 'miller')!;
     const remembered = { ...createInitialState(), day: 2, flags: ['parking-figure-1-record'],
