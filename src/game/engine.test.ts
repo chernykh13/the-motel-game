@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, resolveParkingFigure, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
+  inspectRoom08, resolveGuest, guestArrivalMinute, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, resolveParkingFigure, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
 function simulateEconomyPolicy(acceptSuspicious: boolean, shifts = 5) {
@@ -332,7 +332,8 @@ describe('THE MOTEL game loop', () => {
     expect(result.state.rooms['04']).toBe('occupied');
     expect(result.state.money).toBe(154);
     expect(result.state.guest).toBeNull();
-    expect(advanceDayTime(result.state, 25).guest?.id).toBe('bell');
+    expect(result.state.nextGuestMinute).toBe(19 * 60 + 25);
+    expect(advanceDayTime(result.state, result.state.nextGuestMinute - result.state.shiftMinute).guest?.id).toBe('bell');
   });
 
   it('assigns a returning guest to another prepared room when their preferred room is dirty', () => {
@@ -347,7 +348,7 @@ describe('THE MOTEL game loop', () => {
     const waitingWithDirtyPreferredRoom = advanceDayTime(loadGame(JSON.stringify({
       ...bellAdmitted.state,
       rooms: { ...bellAdmitted.state.rooms, '02': 'dirty' as const }
-    })), 25);
+    })), bellAdmitted.state.nextGuestMinute! - bellAdmitted.state.shiftMinute);
     expect(waitingWithDirtyPreferredRoom.guest?.id).toBe('miller');
     expect(waitingWithDirtyPreferredRoom.guest?.room).toBe('01');
     const nextGuestAdmitted = resolveGuest(verifyGuestDocuments(waitingWithDirtyPreferredRoom), 'accept');
@@ -759,7 +760,7 @@ describe('THE MOTEL game loop', () => {
   it('adds one dirty laundry load for each occupied room at dawn', () => {
     const initial = createInitialState();
     const one = resolveGuest(verifyGuestDocuments(initial), 'accept').state;
-    const secondArrival = advanceDayTime(one, 25);
+    const secondArrival = advanceDayTime(one, one.nextGuestMinute! - one.shiftMinute);
     const two = resolveGuest(verifyGuestDocuments(secondArrival), 'accept').state;
     const morning = advanceShift(advanceShift(two));
     expect(morning.dirtyLaundry).toBe(2);
@@ -978,15 +979,25 @@ describe('THE MOTEL game loop', () => {
     const firstResolved = resolveGuest({ ...initial, docs: true }, 'refuse').state;
     expect(firstResolved.guest).toBeNull();
     expect(firstResolved.guestIndex).toBe(1);
-    expect(firstResolved.nextGuestMinute).toBe(initial.shiftMinute + 25);
-    expect(advanceDayTime(firstResolved, 24).guest).toBeNull();
-    const arrived = advanceDayTime(firstResolved, 25);
+    expect(firstResolved.nextGuestMinute).toBe(19 * 60 + 25);
+    expect(advanceDayTime(firstResolved, 44).guest).toBeNull();
+    const arrived = advanceDayTime(firstResolved, 45);
     expect(arrived.guest?.id).toBe('bell');
     expect(arrived.nextGuestMinute).toBeNull();
     expect(arrived.journal[0].time).toBe('19:05');
     const restored = loadGame(JSON.stringify(firstResolved));
     expect(restored.guest).toBeNull();
     expect(restored.nextGuestMinute).toBe(firstResolved.nextGuestMinute);
+  });
+
+  it('uses a loose arrival timetable with quiet gaps and small day-to-day variation', () => {
+    expect(guestArrivalMinute(1, 1)).toBe(19 * 60 + 25);
+    expect(guestArrivalMinute(1, 2)).toBe(20 * 60 + 15);
+    expect(guestArrivalMinute(1, 5)).toBe(21 * 60 + 55);
+    expect(guestArrivalMinute(2, 1)).toBe(19 * 60 + 30);
+    expect(guestArrivalMinute(3, 1)).toBe(19 * 60 + 20);
+    expect(guestArrivalMinute(1, 2, 20 * 60 + 30)).toBe(20 * 60 + 35);
+    expect(guestArrivalMinute(1, 6)).toBeNull();
   });
 
   it('lets a returning guest remember the first night without revealing the mystery', () => {

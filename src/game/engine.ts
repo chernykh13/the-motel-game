@@ -60,6 +60,14 @@ export function isRegularGuest(guest: Guest | null | undefined): boolean {
 const storyGuests = guests.filter(guest => !isRegularGuest(guest));
 const regularGuests = guests.filter(isRegularGuest);
 
+export function guestArrivalMinute(day: number, index: number, currentMinute = 18 * 60 + 40): number | null {
+  const schedule = [18 * 60 + 40, 19 * 60 + 25, 20 * 60 + 15, 20 * 60 + 55, 21 * 60 + 30, 21 * 60 + 55];
+  if (!Number.isInteger(index) || index < 1 || index >= schedule.length) return null;
+  const dayOffset = [0, 5, -5][(Math.max(1, Math.floor(day)) - 1) % 3];
+  const planned = Math.min(21 * 60 + 59, schedule[index] + dayOffset);
+  return Math.min(21 * 60 + 59, Math.max(planned, currentMinute + 5));
+}
+
 export function guestForShift(day: number, index: number, rooms?: Record<string, RoomState>, guestMemory: Record<string, GuestMemory> = {}): Guest | null {
   if (index < 0 || index >= 6) return null;
   const shiftDay = Math.max(1, day);
@@ -790,8 +798,7 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
 
   const previous = state.guestMemory[guest.id];
   const nextIndex = state.guestIndex + 1;
-  const arrivalGaps = [25, 35, 30, 40, 30];
-  const nextGuestMinute = nextIndex < 6 ? Math.min(21 * 60 + 59, state.shiftMinute + (arrivalGaps[nextIndex - 1] ?? 30)) : null;
+  const nextGuestMinute = guestArrivalMinute(state.day, nextIndex, state.shiftMinute);
   const maintenanceIssues = decision === 'accept' ? maintenanceIssuesForGuest(guest, state.day, state.maintenance) : [];
   const request = getGuestRequest(guest);
   const requestFulfilled = !!request && state.flags.includes('guest-request-' + guest.id + '-' + request.id + '-fulfilled');
@@ -1398,7 +1405,7 @@ export function advanceDayTime(state: GameState, minutes = 5): GameState {
     const guest = guestForShift(state.day, state.guestIndex, state.rooms, state.guestMemory);
     if (guest) {
       return { ...state, shiftMinute: nextMinute, nextGuestMinute: null, guest, inspected: false, docs: false,
-        journal: [{ time: arrivalTime, text: guest.name + ' остановился у въезда. Через несколько минут он подошёл к стойке.', kind: guest.suspicious ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40) };
+        journal: [{ time: arrivalTime, text: 'На парковку медленно въехала машина. Двигатель ещё несколько секунд работал на холостом ходу, прежде чем водитель вышел и направился к стойке.', kind: guest.suspicious ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40) };
     }
     return { ...state, shiftMinute: nextMinute, nextGuestMinute: null, guestIndex: 6,
       journal: [{ time: arrivalTime, text: 'У въезда остановилась машина, но свободных подготовленных номеров не осталось. Посетитель развернулся и уехал.', kind: 'warning' as const }, ...state.journal].slice(0, 40) };
