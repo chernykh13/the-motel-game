@@ -1823,3 +1823,19 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
 .game-over-art i{position:absolute;left:calc(50% - 14px);bottom:0;width:28px;height:112px;background:linear-gradient(90deg,#030504,#22251e 48%,#050706);clip-path:polygon(35% 0,68% 2%,82% 15%,72% 29%,100% 100%,56% 80%,46% 100%,35% 80%,0 100%,19% 28%,18% 14%)}
 .game-over-art b{position:absolute;left:calc(50% - 7px);bottom:108px;width:14px;height:19px;border-radius:45%;background:#10140f;box-shadow:0 0 18px #a8ad9222}
 .game-over-note{margin:12px 0 18px!important;color:#8f8475!important;font-size:10px!important}
+
+/* The guest mimic: a deliberately flat, diegetic CCTV composition. */
+.mimic-portrait{margin:14px 0 16px;border:1px solid #62533a;background:#111310;padding:8px;box-shadow:inset 0 0 35px #000}
+.mimic-glass{height:176px;position:relative;overflow:hidden;background:linear-gradient(180deg,#1d2828 0%,#29302b 58%,#171a16 59%,#11130f 100%);border:5px solid #514735;box-shadow:inset 0 0 35px #000}
+.mimic-glass:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,#d7d1b51a 4px 5px),linear-gradient(90deg,transparent 49.5%,#c9b88a35 50%,transparent 50.5%);z-index:4;pointer-events:none}
+.mimic-glass:after{content:'';position:absolute;left:0;right:0;bottom:0;height:38%;background:linear-gradient(180deg,#4c4434,#171812 22%);border-top:2px solid #85704b}
+.mimic-lobby-light{position:absolute;left:12%;top:12%;width:30%;height:34%;background:#c8b17a18;filter:blur(13px)}
+.mimic-person,.mimic-reflection{position:absolute;z-index:2;bottom:24%;width:44px;height:91px;background:linear-gradient(90deg,#090b0a,#343a32 48%,#080a09);border-radius:48% 48% 8% 8%;box-shadow:0 0 18px #000}
+.mimic-person{left:28%;transform:scale(.9)}
+.mimic-reflection{right:23%;transform:scale(1.02) scaleX(-1);opacity:.62;filter:blur(.5px)}
+.mimic-person:before,.mimic-reflection:before{content:'';position:absolute;width:31px;height:36px;left:7px;top:-29px;border-radius:48% 48% 42% 42%;background:radial-gradient(ellipse at 50% 45%,#080908 0 52%,#20241f 70%,#070807 100%)}
+.mimic-person:after,.mimic-reflection:after{content:'';position:absolute;left:-12px;right:-12px;top:17px;height:90px;background:linear-gradient(90deg,transparent 0 10%,#171b16 12% 27%,transparent 29% 70%,#171b16 73% 88%,transparent 90%);clip-path:polygon(25% 0,40% 0,48% 72%,35% 100%,24% 100%,30% 74%,17% 18%,0 58%,0 42%)}
+.mimic-person i,.mimic-reflection i{position:absolute;z-index:3;left:12px;top:-12px;width:4px;height:2px;background:#d6c6a0;box-shadow:10px 0 #d6c6a0;opacity:.8}
+.mimic-person b,.mimic-reflection b{position:absolute;z-index:3;left:12px;top:0;width:14px;height:1px;background:#070807}
+.mimic-glass>small{position:absolute;z-index:5;left:8px;top:7px;font:8px 'DM Mono';letter-spacing:1px;color:#c5b88d}
+.mimic-caption{text-align:center;padding:8px 0 1px;color:#b29a6d;font:8px 'DM Mono';letter-spacing:2px}
