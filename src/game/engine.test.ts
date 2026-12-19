@@ -837,7 +837,7 @@ describe('THE MOTEL game loop', () => {
     const cameraFrame = recorded.evidence.find(item => item.id === 'room-08-camera-frame');
     expect(cameraFrame).toBeDefined();
     expect(cameraFrame?.detail).toContain('чужую подпись нельзя исправлять');
-    expect(cameraFrame?.detail).toContain('старая фотография');
+    expect(cameraFrame?.detail).toContain('старой фотографии');
     const audioEvent = advanceNightTime(recorded, 40);
     expect(audioEvent.event?.id).toBe('room-08-knock');
     expect(getActiveNightEvent(audioEvent.state)?.description).toContain('прежнего владельца');
