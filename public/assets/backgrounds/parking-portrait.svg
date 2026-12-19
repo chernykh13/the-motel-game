@@ -40,6 +40,12 @@
 <path d="M0 358L360 328V640H0Z" fill="url(#asphalt)"/>
 <path d="M0 358L360 328" stroke="#a48c60" stroke-opacity=".35" stroke-width="3"/>
 <path d="M0 590H360" stroke="#a58d61" stroke-opacity=".35" stroke-width="2"/>
+<g class="parking-puddles">
+ <path d="M18 505Q58 492 103 507Q119 515 91 522Q49 529 18 516Z" fill="#9ba9a0" opacity=".11"/>
+ <path d="M228 553Q274 539 327 552Q346 560 310 568Q258 574 228 561Z" fill="#aab7ad" opacity=".1"/>
+ <path d="M142 605Q178 596 211 606Q222 612 198 617Q161 620 142 612Z" fill="#d0c3a5" opacity=".08"/>
+ <path d="M30 510Q59 503 88 511M245 556Q278 548 311 557" stroke="#c8d1c5" stroke-opacity=".22" stroke-width="1.5" fill="none"/>
+</g>
 <path d="M0 612H360" stroke="#c0a36d" stroke-opacity=".12" stroke-width="2"/>
 <path d="M0 360L360 335V640H0Z" fill="url(#grain)"/>
 <path d="M0 365L360 340V640H0Z" fill="url(#rain)" opacity=".65"/>
@@ -56,5 +62,9 @@
 <g transform="translate(14 551)"><rect width="82" height="12" rx="2" fill="#171a17" stroke="#777363" stroke-width="2"/><path d="M8 3V9M19 3V9M30 3V9M41 3V9M52 3V9M63 3V9M74 3V9" stroke="#b5a989" stroke-width="2"/></g>
 <g transform="translate(301 450)"><rect width="44" height="76" fill="#2a2b25" stroke="#9b8054" stroke-width="3"/><rect x="6" y="8" width="32" height="60" fill="#171c19"/><path d="M12 17H32M12 29H32M12 41H32M12 53H32" stroke="#a88d60" stroke-width="2"/><circle cx="32" cy="17" r="3" fill="#c2a16b"/></g>
 <path d="M0 0H360V640H0Z" fill="none" stroke="#070907" stroke-width="30" opacity=".4"/>
+<g opacity=".17" fill="none" stroke="#d5ddd2" stroke-width="1">
+ <path d="M14 385L8 412M46 428L39 456M311 375L305 401M346 430L339 459"/>
+ <path d="M85 551L80 570M263 482L258 503M193 360L188 381"/>
+</g>
 <rect width="360" height="640" fill="#090b0a" opacity=".06"/>
 </svg>
