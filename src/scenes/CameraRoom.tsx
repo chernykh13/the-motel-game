@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Camera, ShieldAlert } from 'lucide-react';
 import { getResidentCorridorRoom, isCameraSignalLost, type GameState } from '../game/engine';
 
@@ -10,6 +10,7 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRe
     { id: 'stairs', label: 'BACK DOOR', place: 'ЧЁРНЫЙ ВЫХОД', status: 'REAR' }
   ] as const;
   const [active, setActive] = useState<'parking' | 'hall' | 'laundry' | 'stairs'>('parking');
+  useEffect(() => { if (game.activeEvent === 'corridor-intruder') setActive('hall'); }, [game.activeEvent]);
   const scanned = cameras.filter(camera => game.flags.includes('camera-viewed-' + game.day + '-' + camera.id)).map(camera => camera.id);
   const selected = cameras.find(c => c.id === active)!;
   const anomaly = game.night && game.flags.includes('parking-figure') && active === 'parking';
@@ -45,7 +46,7 @@ function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRe
           {active === 'hall' && <><div className="hall-wall"/><div className="hall-floor"/><div className="hall-doors"><i>02</i><i>03</i><i>04</i><i>05</i></div><div className="hall-light"/></>}
           {active === 'laundry' && <><div className="laundry-wall"/><div className="washer"><i/><i/></div><div className="laundry-sink"/></>}
           {active === 'stairs' && <><div className="exit-door"><b>EXIT</b></div><div className="exit-floor"/><div className="exit-shadow"/></>}
-          {anomaly && <div className="parking-figure"><i/><b/></div>}{hallShadow && <div className="hall-figure"><i/><b/></div>}
+          {anomaly && <div className="parking-figure"><i/><b/></div>}{hallShadow && <div className="hall-figure"><i/><b/></div>}{game.activeEvent === 'corridor-intruder' && active === 'hall' && <div className="intruder-figure"><i/><b/><em/></div>}
         </div>
         <div className="cctv-scanlines"/><div className="cctv-noise"/>{signalLost && <div className="signal-lost-label">NO SIGNAL <small>CAM 0{cameras.findIndex(camera => camera.id === active) + 1} · CONNECTION LOST</small></div>}{signalFlicker && <div className="signal-flicker-label">SIGNAL INTERFERENCE</div>}
         <div className="cctv-overlay"><span>CAM 0{cameras.findIndex(c=>c.id===active)+1} / {selected.status}</span><span>{time}:43</span></div>
