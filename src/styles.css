@@ -1537,3 +1537,101 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
 .tutorial-copy p{margin:5px 0 0;color:#b9b09e;font-size:10px;line-height:1.55}
 .tutorial-guide>button{flex:0 0 auto;align-self:center;min-height:32px;padding:0 8px;background:#28251e;border:1px solid #766344;color:#cbb58a;font:8px 'DM Mono';letter-spacing:.6px}
 @media(max-width:390px){.tutorial-guide{left:10px;right:10px;width:calc(100% - 20px);bottom:calc(env(safe-area-inset-bottom) + 74px);gap:9px;padding:11px 9px}.tutorial-mark{flex-basis:25px;height:25px}.tutorial-copy p{font-size:9px}.tutorial-guide>button{font-size:7px;padding:0 6px}}
+
+
+/* Narrative campaign progress */
+.campaign-file {
+  margin: 0 0 18px;
+  padding: 18px;
+  border: 1px solid rgba(184, 151, 105, .28);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(42, 34, 27, .94), rgba(20, 19, 18, .96));
+  box-shadow: inset 0 1px rgba(255,255,255,.035), 0 12px 30px rgba(0,0,0,.16);
+}
+.campaign-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #bca27d;
+  font-size: 10px;
+  letter-spacing: .14em;
+}
+.campaign-heading b { color: #e4d3b5; font-size: 10px; font-weight: 600; }
+.campaign-current { padding: 18px 0 12px; }
+.campaign-current > small, .campaign-objective small {
+  color: #9e8a70;
+  font-size: 9px;
+  letter-spacing: .13em;
+}
+.campaign-current h2 {
+  margin: 7px 0;
+  color: #f0e5d2;
+  font-family: Georgia, serif;
+  font-size: clamp(20px, 5vw, 25px);
+  font-weight: 500;
+}
+.campaign-current p {
+  margin: 0;
+  color: #c1b6a5;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.campaign-objective {
+  margin-top: 15px;
+  padding: 12px 13px;
+  border-left: 2px solid #a88758;
+  background: rgba(176, 140, 91, .08);
+}
+.campaign-objective b {
+  display: block;
+  margin-top: 5px;
+  color: #e9dcc8;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.campaign-progress-track {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgba(255,255,255,.09);
+}
+.campaign-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #b18b5b;
+  transition: width .3s ease;
+}
+.campaign-chapters {
+  display: grid;
+  gap: 9px;
+  margin: 15px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.campaign-chapter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #81796f;
+}
+.campaign-chapter-mark {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 50%;
+  font-size: 12px;
+}
+.campaign-chapter div { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 10px; }
+.campaign-chapter b { font-size: 11px; font-weight: 500; }
+.campaign-chapter small { font-size: 8px; letter-spacing: .1em; }
+.campaign-chapter.complete { color: #c3ad8b; }
+.campaign-chapter.complete .campaign-chapter-mark { border-color: rgba(177,139,91,.65); color: #d7b989; }
+.campaign-chapter.active { color: #f0e4d1; }
+.campaign-chapter.active .campaign-chapter-mark { border-color: #b18b5b; color: #e0bd88; background: rgba(177,139,91,.12); }
+.campaign-chapter.active small { color: #c9a979; }
