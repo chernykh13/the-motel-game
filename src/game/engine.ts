@@ -503,7 +503,7 @@ export function askOpeningQuestion(state: GameState, topic: OpeningQuestion): { 
       ...state,
       flags: [...state.flags, flag],
       evidence: [evidence, ...state.evidence.filter(item => item.id !== evidence.id)],
-      journal: [{ time, text: 'Ты спросил Эвелин: ' + (topic === 'stairs' ? '«Кого вы ждёте у лестницы?»' : '«Откуда вы приехали?»') + ' ' + answer.response, kind: 'warning' }, ...state.journal].slice(0, 40)
+      journal: [{ time, text: 'Ты спросил Эвелин: ' + (topic === 'stairs' ? '«Кого вы ждёте у лестницы?»' : '«Откуда вы приехали?»') + ' ' + answer.response, kind: 'warning' as const }, ...state.journal].slice(0, 40)
     },
     response: answer.response
   };
