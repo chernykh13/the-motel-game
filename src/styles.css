@@ -1244,3 +1244,121 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
 @media(min-width:650px){.content{padding:28px 34px 110px}.lobby-scene{height:420px}.camera-room{padding:16px}}
 @media(max-width:520px){.topbar.game-hud{height:64px;padding-left:13px;padding-right:13px}.brand{gap:8px}.brand .mark{width:32px;height:32px}.brand b{font-size:11px}.brand small{font-size:7px}.heading h1{font-size:27px}.content{padding-left:12px;padding-right:12px}.guest-room,.parking-scene-wrap,.corridor-room,.laundry-room,.owner-room{padding:9px}.modal{padding:20px 16px 18px;border-radius:17px 17px 8px 8px}.backdrop{padding:8px 8px max(8px,env(safe-area-inset-bottom))}.bottom{height:calc(74px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.lobby-scene:before,.lobby-scene:after{animation:none!important}button,.scene-hotspot,.corridor-door,.scene-portal,.world-exit{transition:none!important}}
+
+
+/* 4.2 — environmental depth and character presence */
+.lobby-scene>svg>image:first-child{
+  transform-box:fill-box;transform-origin:50% 54%;
+  animation:lobby-background-drift 28s ease-in-out infinite alternate;
+}
+@keyframes lobby-background-drift{
+  from{transform:scale(1) translate3d(0,0,0)}
+  to{transform:scale(1.035) translate3d(-.35%,.25%,0)}
+}
+.lobby-scene .lobby-guest:not(.mood-wary):not(.mood-guarded){
+  transform-origin:180px 420px;
+  animation:guest-idle-breath 6.8s ease-in-out infinite;
+}
+.lobby-scene .lobby-guest image{
+  transform-box:fill-box;transform-origin:50% 100%;
+  animation:guest-silhouette-breath 5.4s ease-in-out infinite;
+}
+@keyframes guest-idle-breath{
+  0%,100%{transform:translateY(0)}
+  48%{transform:translateY(-1.1px)}
+  53%{transform:translateY(-.35px)}
+}
+@keyframes guest-silhouette-breath{
+  0%,100%{transform:scaleX(1) scaleY(1)}
+  48%{transform:scaleX(1.006) scaleY(1.009)}
+  54%{transform:scaleX(1) scaleY(1)}
+}
+.lobby-scene.night .lamp-aura{animation:lamp-breathe 3.2s ease-in-out infinite, lamp-uneasy-flicker 17s steps(1,end) infinite}
+@keyframes lamp-uneasy-flicker{
+  0%,38%,40%,72%,74%,100%{opacity:1}
+  39%,73%{opacity:.42}
+}
+.lobby-scene.night .rain-streaks{animation-duration:3.8s;opacity:.5}
+.corridor-scene .corridor-art{
+  transform:scale(1.015);transform-origin:50% 52%;
+  animation:corridor-perspective 24s ease-in-out infinite alternate;
+}
+@keyframes corridor-perspective{
+  from{transform:scale(1.015) translateY(0)}
+  to{transform:scale(1.055) translateY(-.5%)}
+}
+.corridor-scene .corridor-visitor{
+  animation:corridor-visitor-presence 8s ease-in-out infinite;
+  transform-origin:50% 100%;
+  filter:drop-shadow(0 4px 8px #000b);
+}
+@keyframes corridor-visitor-presence{
+  0%,100%{transform:translateY(0) scale(1);opacity:.84}
+  44%{transform:translateY(-1px) scale(1.012);opacity:.96}
+  48%{transform:translateY(0) scale(1);opacity:.7}
+  52%{opacity:.92}
+}
+.parking-art .parking-artwork{
+  transform:scale(1.012);transform-origin:50% 60%;
+  transition:filter 1.2s ease;
+}
+.parking-art.night .parking-artwork{
+  animation:parking-night-drift 26s ease-in-out infinite alternate;
+}
+@keyframes parking-night-drift{
+  from{transform:scale(1.012) translateX(0)}
+  to{transform:scale(1.06) translateX(-.6%)}
+}
+.parking-art.night::before{
+  content:"";position:absolute;z-index:1;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 18% 58%,#d4c08a18,transparent 34%);
+  opacity:.45;animation:parking-lamp-fade 9s ease-in-out infinite;
+}
+@keyframes parking-lamp-fade{0%,100%{opacity:.3}47%{opacity:.8}52%{opacity:.38}}
+.room-interior .room-art{
+  transform:scale(1.012);transform-origin:50% 58%;
+  animation:room-air-drift 22s ease-in-out infinite alternate;
+}
+@keyframes room-air-drift{
+  from{transform:scale(1.012) translateY(0)}
+  to{transform:scale(1.045) translateY(-.4%)}
+}
+.room-interior .resident-presence img{
+  transform-origin:50% 100%;
+  animation:resident-breath 5.8s ease-in-out infinite;
+}
+@keyframes resident-breath{
+  0%,100%{transform:translateY(0) scale(1)}
+  46%{transform:translateY(-1px) scale(1.006)}
+  51%{transform:translateY(0) scale(1)}
+}
+.room08-interior .room08-art{
+  transform:scale(1.015);transform-origin:50% 50%;
+  animation:room08-slow-drift 31s ease-in-out infinite alternate;
+}
+@keyframes room08-slow-drift{
+  from{transform:scale(1.015) translate3d(0,0,0)}
+  to{transform:scale(1.065) translate3d(-.5%,-.3%,0)}
+}
+.guest-dialog-portrait img{
+  transform-origin:50% 72%;
+  animation:portrait-presence 7s ease-in-out infinite;
+}
+@keyframes portrait-presence{
+  0%,100%{transform:translateY(0) scale(1);filter:brightness(1)}
+  48%{transform:translateY(-1px) scale(1.003);filter:brightness(1.025)}
+  52%{transform:translateY(0) scale(1);filter:brightness(1)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .scene-hotspot:hover{background:#e2c48a0d}
+  .corridor-door:hover{filter:brightness(1.13)}
+  .parking-hotspot:hover{box-shadow:0 0 18px #d4b77a55}
+}
+@media(prefers-reduced-motion:reduce){
+  .lobby-scene>svg>image:first-child,.lobby-scene .lobby-guest:not(.mood-wary):not(.mood-guarded),
+  .lobby-scene .lobby-guest image,.lobby-scene.night .lamp-aura,.lobby-scene.night .rain-streaks,
+  .corridor-scene .corridor-art,.corridor-scene .corridor-visitor,
+  .parking-art.night .parking-artwork,.parking-art.night::before,
+  .room-interior .room-art,.room-interior .resident-presence img,
+  .room08-interior .room08-art,.guest-dialog-portrait img{animation:none!important;transform:none!important}
+}
