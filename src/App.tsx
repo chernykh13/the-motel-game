@@ -880,6 +880,12 @@ export default function App() {
     } else if (screen === 'desk') {
       tutorialHint = { id: 'first-arrival', title: 'Первый постоялец', body: 'Гость ждёт у стойки. Нажми прямо на человека, чтобы начать разговор и оформить заселение.', action: 'ПОНЯТНО' };
     }
+  } else if (game.day === 1 && game.night && screen === 'cameras' && !game.activeEvent && !game.flags.includes('camera-viewed-parking')) {
+    tutorialHint = { id: 'first-night-parking', title: 'Проверь парковку', body: 'Выбери камеру PARKING и нажми «Осмотреть кадр». Осмотр фиксирует увиденное в журнале наблюдения.', action: 'ПОНЯТНО' };
+  } else if (game.day === 1 && game.night && screen === 'cameras' && !game.activeEvent && game.flags.includes('camera-viewed-parking') && !game.flags.includes('camera-viewed-hall')) {
+    tutorialHint = { id: 'first-night-hall', title: 'Не забывай про коридор', body: 'Переключи монитор на HALLWAY. Иногда важнее не то, что попало в кадр, а то, чего там быть не должно.', action: 'ПОНЯТНО' };
+  } else if (game.day === 1 && game.night && screen === 'cameras' && !game.activeEvent && ['parking','hall','laundry','stairs'].every(camera => game.flags.includes('camera-viewed-' + camera))) {
+    tutorialHint = { id: 'first-night-scan', title: 'Ночь идёт своим чередом', body: 'Кнопка «Сканировать» продвигает время на 20 минут. События могут прервать наблюдение — тогда сначала придётся принять решение.', action: 'ПОНЯТНО' };
   } else if (game.day === 1 && !game.night && game.guestIndex === 1 && screen === 'desk') {
     tutorialHint = { id: 'first-register', title: 'Записи остаются в книге', body: 'Первый гость уже получил ответ. Нажми на книгу регистрации на стойке, чтобы посмотреть журнал смены и принятые решения.', action: 'ОТКРЫТЬ ПОЗЖЕ' };
   } else if (game.day === 1 && !game.night && !game.guest && game.guestIndex >= 6) {
