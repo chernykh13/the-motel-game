@@ -43,6 +43,24 @@ describe('corridor intruder', () => {
     expect(result.maintenance.electrical).toBe(96);
   });
 
+  it('returns on later nights and escalates its behaviour instead of being globally marked resolved', () => {
+    let state: GameState = { ...intruderState(), activeEvent: 'corridor-intruder' };
+    state = resolveCorridorIntruder(state, 'lock');
+    expect(state.resolvedEvents).not.toContain('corridor-intruder');
+
+    const nextNight: GameState = {
+      ...state,
+      day: 3,
+      nightMinute: 25 * 60 + 10,
+      activeEvent: null,
+      flags: state.flags.filter(flag => !flag.endsWith('-2'))
+    };
+    const result = advanceNightTime(nextNight, 20);
+    expect(result.event?.id).toBe('corridor-intruder');
+    expect(result.event?.title).toBe('Оно запомнило дорогу');
+    expect(result.event?.description).toContain('следит за камерой');
+  });
+
   it('loads older saves without a game-over field', () => {
     const old = { ...createInitialState() } as Record<string, unknown>;
     delete old.gameOver;
