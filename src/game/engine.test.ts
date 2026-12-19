@@ -1814,6 +1814,19 @@ describe('opening shift conversation', () => {
     expect(result.state.evidence[0].id).toBe('opening-evelyn-journey');
   });
 
+  it('adds a quiet clue about the former owner without explaining the mystery', () => {
+    const result = askOpeningQuestion(createInitialState(), 'owner');
+    expect(result.error).toBeUndefined();
+    expect(result.response).toContain('две чашки');
+    expect(result.response).toContain('человек или его дорога');
+    expect(result.state.flags).toContain('opening-question-evelyn-owner');
+    expect(result.state.evidence[0]).toMatchObject({
+      id: 'opening-evelyn-owner',
+      title: 'Две чашки прежнего владельца'
+    });
+    expect(result.state.journal[0].text).toContain('Вы знали прежнего владельца?');
+  });
+
   it('prevents asking the same opening question twice', () => {
     const first = askOpeningQuestion(createInitialState(), 'stairs');
     const second = askOpeningQuestion(first.state, 'stairs');

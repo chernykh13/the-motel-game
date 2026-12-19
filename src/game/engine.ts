@@ -482,7 +482,7 @@ export function inspectGuest(state: GameState): GameState {
   };
 }
 
-export type OpeningQuestion = 'stairs' | 'journey';
+export type OpeningQuestion = 'stairs' | 'journey' | 'owner';
 
 export function askOpeningQuestion(state: GameState, topic: OpeningQuestion): { state: GameState; response: string; error?: string } {
   const guest = state.guest;
@@ -501,6 +501,11 @@ export function askOpeningQuestion(state: GameState, topic: OpeningQuestion): { 
       title: 'Дорога Эвелин',
       response: '«Я не ехала сюда. Я просто вышла под дождь, а потом увидела вывеску. Иногда дорога сама выбирает, где тебе остановиться».',
       detail: 'Эвелин утверждает, что не ехала к мотелю: она вышла под дождь и увидела вывеску. На вопрос о том, откуда она пришла, больше не отвечает.'
+    },
+    owner: {
+      title: 'Две чашки прежнего владельца',
+      response: '«Я знала его не очень хорошо. Он всегда ставил на стойку две чашки, хотя работал один. Говорил: “Никогда не знаешь, кто зайдёт первым — человек или его дорога”. Я думала, это просто одна из его странных поговорок».',
+      detail: 'По словам Эвелин, прежний владелец каждый вечер ставил на стойку две чашки, хотя работал один. Он объяснял это тем, что не всегда знаешь, кто войдёт первым — человек или его дорога.'
     }
   };
   const answer = responses[topic];
@@ -516,7 +521,7 @@ export function askOpeningQuestion(state: GameState, topic: OpeningQuestion): { 
       ...state,
       flags: [...state.flags, flag],
       evidence: [evidence, ...state.evidence.filter(item => item.id !== evidence.id)],
-      journal: [{ time, text: 'Ты спросил Эвелин: ' + (topic === 'stairs' ? '«Кого вы ждёте у лестницы?»' : '«Откуда вы приехали?»') + ' ' + answer.response, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+      journal: [{ time, text: 'Ты спросил Эвелин: ' + ({ stairs: '«Кого вы ждёте у лестницы?»', journey: '«Откуда вы приехали?»', owner: '«Вы знали прежнего владельца?»' }[topic]) + ' ' + answer.response, kind: 'warning' as const }, ...state.journal].slice(0, 40)
     },
     response: answer.response
   };
