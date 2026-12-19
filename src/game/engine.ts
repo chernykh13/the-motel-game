@@ -469,6 +469,46 @@ export function inspectGuest(state: GameState): GameState {
   };
 }
 
+export type OpeningQuestion = 'stairs' | 'journey';
+
+export function askOpeningQuestion(state: GameState, topic: OpeningQuestion): { state: GameState; response: string; error?: string } {
+  const guest = state.guest;
+  if (!guest || guest.id !== 'evelyn' || state.day !== 1 || state.night) {
+    return { state, response: '', error: 'Эвелин уже ушла. Сейчас этот разговор невозможен.' };
+  }
+  const flag = 'opening-question-evelyn-' + topic;
+  if (state.flags.includes(flag)) return { state, response: '', error: 'Ты уже задавал этот вопрос.' };
+  const responses: Record<OpeningQuestion, { title: string; response: string; detail: string }> = {
+    stairs: {
+      title: 'Эвелин смотрит на лестницу',
+      response: '«Я не на лестницу смотрю. Я жду, когда кто-нибудь спустится. В прошлый раз он так и не дошёл до стойки».',
+      detail: 'Эвелин сказала, что ждёт человека, который должен спуститься по лестнице, но однажды так и не дошёл до стойки. Она не уточнила, кого имеет в виду.'
+    },
+    journey: {
+      title: 'Дорога Эвелин',
+      response: '«Я не ехала сюда. Я просто вышла под дождь, а потом увидела вывеску. Иногда дорога сама выбирает, где тебе остановиться».',
+      detail: 'Эвелин утверждает, что не ехала к мотелю: она вышла под дождь и увидела вывеску. На вопрос о том, откуда она пришла, больше не отвечает.'
+    }
+  };
+  const answer = responses[topic];
+  const time = formatNightTime(state.shiftMinute);
+  const evidence: Evidence = {
+    id: 'opening-evelyn-' + topic,
+    title: answer.title,
+    detail: answer.detail,
+    location: 'Ресепшен · первый разговор'
+  };
+  return {
+    state: {
+      ...state,
+      flags: [...state.flags, flag],
+      evidence: [evidence, ...state.evidence.filter(item => item.id !== evidence.id)],
+      journal: [{ time, text: 'Ты спросил Эвелин: ' + (topic === 'stairs' ? '«Кого вы ждёте у лестницы?»' : '«Откуда вы приехали?»') + ' ' + answer.response, kind: 'warning' }, ...state.journal].slice(0, 40)
+    },
+    response: answer.response
+  };
+}
+
 export function verifyGuestDocuments(state: GameState): GameState {
   if (!state.guest) return state;
   return { ...state, docs: true };

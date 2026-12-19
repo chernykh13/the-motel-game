@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
+  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
 function simulateEconomyPolicy(acceptSuspicious: boolean, shifts = 5) {
@@ -1660,5 +1660,35 @@ describe('THE MOTEL game loop', () => {
     const accepted = resolveGuest(verifyGuestDocuments(initial), 'accept').state;
     const after = getShiftForecast(accepted);
     expect(before.projectedBalanceIfAccepted).toBe(after.projectedBalance);
+  });
+});
+
+
+describe('opening shift conversation', () => {
+  it('lets the player ask Evelyn about the staircase and records her answer', () => {
+    const result = askOpeningQuestion(createInitialState(), 'stairs');
+    expect(result.error).toBeUndefined();
+    expect(result.response).toContain('не дошёл до стойки');
+    expect(result.state.flags).toContain('opening-question-evelyn-stairs');
+    expect(result.state.evidence[0].id).toBe('opening-evelyn-stairs');
+  });
+
+  it('records the journey answer as a separate clue', () => {
+    const result = askOpeningQuestion(createInitialState(), 'journey');
+    expect(result.error).toBeUndefined();
+    expect(result.response).toContain('дорога сама выбирает');
+    expect(result.state.evidence[0].id).toBe('opening-evelyn-journey');
+  });
+
+  it('prevents asking the same opening question twice', () => {
+    const first = askOpeningQuestion(createInitialState(), 'stairs');
+    const second = askOpeningQuestion(first.state, 'stairs');
+    expect(second.error).toBe('Ты уже задавал этот вопрос.');
+    expect(second.state.journal).toHaveLength(first.state.journal.length);
+  });
+
+  it('does not expose the opening conversation for other guests or later shifts', () => {
+    const later = { ...createInitialState(), day: 2 };
+    expect(askOpeningQuestion(later, 'stairs').error).toBe('Эвелин уже ушла. Сейчас этот разговор невозможен.');
   });
 });
