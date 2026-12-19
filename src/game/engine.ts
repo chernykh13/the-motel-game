@@ -1367,6 +1367,15 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
 ];
 
 function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?: string, corridorRoom?: string): NightEvent {
+  if (baseEvent.id === 'corridor-intruder') {
+    if (state.day >= 5) {
+      return { ...baseEvent, title: 'Оно больше не прячется', description: 'На записи фигура уже не в дальнем конце коридора. Она стоит вплотную к объективу, так близко, что камера не может захватить её голову целиком. На стекле монитора изнутри медленно проступает отпечаток ладони. За твоей спиной скрипит дверь гостевого крыла.' };
+    }
+    if (state.day >= 3) {
+      return { ...baseEvent, title: 'Оно запомнило дорогу', description: 'Камера коридора включается сама. Фигура стоит у того же номера, что и прошлой ночью, но теперь дверь за её спиной приоткрыта. На каждом третьем кадре она оказывается ближе. В этот раз она не смотрит на дверь — она следит за камерой.' };
+    }
+    return baseEvent;
+  }
   if (baseEvent.id === 'electrical-failure') {
     return { ...baseEvent, description: 'Лампы дважды гаснут. Из щитка за стеной доносится сухой треск, а мониторы камер покрываются рябью. Электрика мотеля изношена до ' + state.maintenance.electrical + '%.' };
   }
@@ -1543,7 +1552,7 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
   const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
   const due = nightSchedule
-    .filter(item => item.minute > state.nightMinute && item.minute <= nextMinute && !state.resolvedEvents.includes(item.event.id) && (!item.requires || item.requires(state)))
+    .filter(item => item.minute > state.nightMinute && item.minute <= nextMinute && (item.event.id === 'corridor-intruder' ? !state.flags.includes('corridor-intruder-resolved-' + state.day) : !state.resolvedEvents.includes(item.event.id)) && (!item.requires || item.requires(state)))
     .sort((left, right) => left.minute - right.minute)[0];
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
   const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.roomResidents).find(([, guestId]) => storyGuests.some(guest => guest.id === guestId))?.[0] : undefined;
@@ -1843,7 +1852,6 @@ export function resolveCorridorIntruder(state: GameState, decision: 'lock' | 'ap
   return {
     ...state,
     activeEvent: null,
-    resolvedEvents: state.resolvedEvents.includes('corridor-intruder') ? state.resolvedEvents : [...state.resolvedEvents, 'corridor-intruder'],
     flags: [...state.flags, 'corridor-intruder-resolved-' + day, decision === 'lock' ? 'corridor-intruder-locked-' + day : 'corridor-intruder-investigated-' + day],
     evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence],
     maintenance: decision === 'lock' ? { ...state.maintenance, electrical: Math.max(0, state.maintenance.electrical - 4) } : state.maintenance,
