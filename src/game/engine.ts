@@ -1370,6 +1370,13 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
 function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?: string, corridorRoom?: string): NightEvent {
   if (baseEvent.id === 'guest-mimic') {
     const roomId = Object.entries(state.roomResidents).find(([, guestId]) => guestId === 'regular-peter')?.[0] ?? '07';
+    const checkedYesterday = state.flags.includes('guest-mimic-register-checked-' + (state.day - 1));
+    if (state.day >= 5) {
+      return { ...baseEvent, title: 'Два Питера', description: 'На мониторе холла Питер стоит за стойкой и смотрит прямо в объектив. Камера коридора показывает его у двери номера ' + roomId + '. Оба изображения синхронно поднимают голову. Из динамика звучит один и тот же голос: «Ты ведь уже выбрал, кому верить». В книге регистрации обе подписи теперь выглядят одинаково.' };
+    }
+    if (checkedYesterday) {
+      return { ...baseEvent, title: 'Он заметил проверку', description: 'Из номера ' + roomId + ' доносится голос Питера: «Ты вчера долго смотрел на мою подпись». На мониторе холла он стоит за стойкой, хотя камера коридора показывает закрытую дверь его номера. Когда изображение обновляется, Питер за стойкой уже повернулся спиной — но его отражение продолжает смотреть прямо на тебя.' };
+    }
     return { ...baseEvent, title: 'Голос из номера ' + roomId, description: 'Из номера ' + roomId + ' доносится голос Питера: «Не открывай. Я всё ещё у стойки». На камере коридора дверь номера закрыта. В отражении стекла на секунду видно человека, стоящего за твоим плечом. В журнале регистрации напротив имени Питера появилась вторая подпись — сегодняшним числом, но почерк не твой.' };
   }
   if (baseEvent.id === 'corridor-intruder') {
