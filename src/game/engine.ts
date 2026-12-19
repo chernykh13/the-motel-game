@@ -1093,6 +1093,16 @@ export function advanceShift(state: GameState): GameState {
     text: 'Жалоба из номера ' + issue.roomId + ' осталась без ответа: «' + issue.title + '». Доверие постояльца снизилось.',
     kind: 'warning'
   }));
+
+  const chapterOneComplete = state.day === 1 && !state.flags.includes('chapter-1-complete');
+  const chapterOneText = state.flags.includes('answered-phone')
+    ? 'К рассвету линия наконец стихла. Ты не помнишь, чтобы открывал книгу регистрации, но напротив пустой строки появилась запись: «08». Почерк похож на твой.'
+    : state.flags.includes('followed-warning')
+      ? 'К рассвету телефон умолк. Ты последовал предупреждению и не ответил. На стекле входной двери остался отпечаток ладони снаружи, хотя дверь была заперта изнутри.'
+      : 'К рассвету телефон умолк. Ты не ответил. На доске ключей пустой крючок под номером 08 медленно покачивался, хотя окна были закрыты.';
+  const chapterOneEntry: Entry | null = chapterOneComplete
+    ? { time: '06:00', text: chapterOneText, kind: 'warning' }
+    : null;
   return {
     ...settledState,
     rooms,
@@ -1113,7 +1123,8 @@ export function advanceShift(state: GameState): GameState {
     eventSeen: false,
     serviceIssues,
     guestMemory,
-    journal: [balanceEntry, ...missedEntries, ...state.journal].slice(0, 40)
+    flags: chapterOneComplete ? [...state.flags, 'chapter-1-complete'] : state.flags,
+    journal: [...(chapterOneEntry ? [chapterOneEntry] : []), balanceEntry, ...missedEntries, ...state.journal].slice(0, 40)
   };
 }
 
