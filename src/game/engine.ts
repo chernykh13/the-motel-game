@@ -171,9 +171,33 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
 export function inspectCamera(state: GameState, cameraId: string): GameState {
   const valid: string[] = ['parking', 'hall', 'laundry', 'stairs'];
   if (!valid.includes(cameraId)) return state;
-  const flag = 'camera-viewed-' + cameraId;
+  const legacyFlag = 'camera-viewed-' + cameraId;
+  const dailyFlag = 'camera-viewed-' + state.day + '-' + cameraId;
+  if (state.flags.includes(dailyFlag) && state.flags.includes(legacyFlag)) return state;
+  const flags = [...state.flags];
+  if (!flags.includes(legacyFlag)) flags.push(legacyFlag);
+  if (!flags.includes(dailyFlag)) flags.push(dailyFlag);
+  return { ...state, flags };
+}
+
+export type NightPatrolLocation = 'reception' | 'corridor' | 'parking' | 'laundry' | 'owner-room';
+
+export function recordNightPatrol(state: GameState, location: NightPatrolLocation): GameState {
+  if (!state.night || !['reception', 'corridor', 'parking', 'laundry', 'owner-room'].includes(location)) return state;
+  const flag = 'night-patrol-' + state.day + '-' + location;
   if (state.flags.includes(flag)) return state;
-  return { ...state, flags: [...state.flags, flag] };
+  const labels: Record<NightPatrolLocation, string> = {
+    reception: 'ресепшен',
+    corridor: 'гостевой коридор',
+    parking: 'парковка',
+    laundry: 'прачечная',
+    'owner-room': 'комната прежнего владельца'
+  };
+  return {
+    ...state,
+    flags: [...state.flags, flag],
+    journal: [{ time: formatNightTime(state.nightMinute), text: 'Ночной обход: проверено помещение — ' + labels[location] + '.', kind: 'normal' as const }, ...state.journal].slice(0, 40)
+  };
 }
 
 export function recordCameraFigure(state: GameState): GameState {
