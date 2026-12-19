@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { advanceNightTime, createInitialState, loadGame, recordNightPatrol, inspectCamera, resolveCorridorIntruder } from './engine';
+import { advanceNightTime, createInitialState, loadGame, recordNightPatrol, inspectCamera, resolveCorridorIntruder, type GameState } from './engine';
 
 describe('corridor intruder', () => {
-  const intruderState = () => ({
+  const intruderState = (): GameState => ({
     ...createInitialState(),
     day: 2,
     night: true,
@@ -26,7 +26,7 @@ describe('corridor intruder', () => {
   });
 
   it('allows a prepared player to investigate and collect evidence', () => {
-    let state = { ...intruderState(), activeEvent: 'corridor-intruder' };
+    let state: GameState = { ...intruderState(), activeEvent: 'corridor-intruder' };
     state = inspectCamera(state, 'hall');
     state = recordNightPatrol(state, 'corridor');
     const result = resolveCorridorIntruder(state, 'approach');
