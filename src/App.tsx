@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { INTRO_PAGES, getTutorialHint } from './game/onboarding';
 import AmbientAudio from './components/AmbientAudio';
 import LobbyScene from './scenes/LobbyScene';
 import CampaignProgress from './components/CampaignProgress';
@@ -48,6 +49,7 @@ export default function App() {
     setNotice('');
     setSelectedInventoryId(null);
     setIntroPage(0);
+    setDismissedTutorials([]);
     setConfirmNewGame(false);
     setStartView('intro');
   };
@@ -56,7 +58,7 @@ export default function App() {
     setConfirmNewGame(false);
   };
   const advanceIntro = () => {
-    if (introPage < 2) setIntroPage(page => page + 1);
+    if (introPage < INTRO_PAGES.length - 1) setIntroPage(page => page + 1);
     else {
       localStorage.setItem('the-motel-intro-seen-v1', '1');
       setStartView(null);
@@ -344,35 +346,7 @@ export default function App() {
   };
 
 
-  let tutorialHint: { id: string; title: string; body: string; action: string } | null = null;
-  if (game.day === 1 && !game.night && game.guestIndex === 0 && game.guest) {
-    if (modal === 'guest' && !game.docs) {
-      tutorialHint = { id: 'first-docs', title: 'Сначала проверь документы', body: 'Сверь фотографию и данные гостя с тем, что он рассказал. Нажми «Проверить» в карточке документа.', action: 'ПОНЯТНО' };
-    } else if (modal === 'guest' && game.docs && !game.inspected) {
-      tutorialHint = { id: 'first-inspect', title: 'Присмотрись к гостю', body: 'Осмотр помогает заметить детали, которые не совпадают с его словами. Это может пригодиться перед решением.', action: 'ПОНЯТНО' };
-    } else if (modal === 'guest' && game.docs && game.inspected) {
-      tutorialHint = { id: 'first-decision', title: 'Решение за тобой', body: 'Можешь заселить гостя или отказать. Свободный номер, деньги и последствия решения останутся частью этой смены.', action: 'ПОНЯТНО' };
-    } else if (screen === 'desk') {
-      tutorialHint = { id: 'first-arrival', title: 'Первый постоялец', body: 'Гость ждёт у стойки. Нажми прямо на человека, чтобы начать разговор и оформить заселение.', action: 'ПОНЯТНО' };
-    }
-  } else if (screen === 'owner-room' && !game.evidence.some(item => item.id === 'owner-ledger-fragment') && !game.evidence.some(item => item.id === 'owner-family-photo')) {
-    tutorialHint = { id: 'owner-room-first-look', title: 'Вещи прежнего владельца', body: 'Осмотри личный журнал и фотографию. В этой комнате остались следы того, что происходило до твоего приезда.', action: 'ПОНЯТНО' };
-  } else if (screen === 'owner-room' && game.evidence.some(item => item.id === 'owner-ledger-fragment') !== game.evidence.some(item => item.id === 'owner-family-photo')) {
-    tutorialHint = { id: 'owner-room-second-look', title: 'Две находки связаны', body: 'Одна из вещей уже многое объяснила, но вторая может подсказать, почему прежний хозяин так боялся номера 08.', action: 'ПОНЯТНО' };
-  } else if (screen === 'owner-room' && game.evidence.some(item => item.id === 'owner-ledger-fragment') && game.evidence.some(item => item.id === 'owner-family-photo') && !game.evidence.some(item => item.id === 'owner-letter-sealed')) {
-    tutorialHint = { id: 'owner-room-drawer', title: 'Нижний ящик разблокирован', body: 'Теперь можно открыть нижний ящик стола. Похоже, прежний владелец оставил там последнее предупреждение.', action: 'ПОНЯТНО' };
-  } else if (game.day === 1 && game.night && screen === 'cameras' && !game.activeEvent && !game.flags.includes('camera-viewed-parking')) {
-    tutorialHint = { id: 'first-night-parking', title: 'Проверь парковку', body: 'Выбери камеру PARKING и нажми «Осмотреть кадр». Осмотр фиксирует увиденное в журнале наблюдения.', action: 'ПОНЯТНО' };
-  } else if (game.day === 1 && game.night && screen === 'cameras' && !game.activeEvent && game.flags.includes('camera-viewed-parking') && !game.flags.includes('camera-viewed-hall')) {
-    tutorialHint = { id: 'first-night-hall', title: 'Не забывай про коридор', body: 'Переключи монитор на HALLWAY. Иногда важнее не то, что попало в кадр, а то, чего там быть не должно.', action: 'ПОНЯТНО' };
-  } else if (game.day === 1 && game.night && screen === 'cameras' && !game.activeEvent && ['parking','hall','laundry','stairs'].every(camera => game.flags.includes('camera-viewed-' + camera))) {
-    tutorialHint = { id: 'first-night-scan', title: 'Ночь идёт своим чередом', body: 'Кнопка «Сканировать» продвигает время на 20 минут. События могут прервать наблюдение — тогда сначала придётся принять решение.', action: 'ПОНЯТНО' };
-  } else if (game.day === 1 && !game.night && game.guestIndex === 1 && screen === 'desk') {
-    tutorialHint = { id: 'first-register', title: 'Записи остаются в книге', body: 'Первый гость уже получил ответ. Нажми на книгу регистрации на стойке, чтобы посмотреть журнал смены и принятые решения.', action: 'ОТКРЫТЬ ПОЗЖЕ' };
-  } else if (game.day === 1 && !game.night && !game.guest && game.guestIndex >= 6) {
-    tutorialHint = { id: 'first-night', title: 'Вечерняя смена завершена', body: 'Когда будешь готов, нажми «Закончить день». Начнётся ночь: камеры, телефон и события мотеля станут особенно важны.', action: 'ПОНЯТНО' };
-  }
-  if (tutorialHint && dismissedTutorials.includes(tutorialHint.id)) tutorialHint = null;
+  const tutorialHint = getTutorialHint({ game, modal, screen, dismissedIds: dismissedTutorials });
 
   return <main className="shell">
     {startView === 'title' && <section className="start-overlay" role="dialog" aria-modal="true" aria-label="THE MOTEL — главное меню">
@@ -398,16 +372,19 @@ export default function App() {
       <div className="start-grain" aria-hidden="true"/>
       <div className="intro-top"><span>THE MOTEL</span><span>1989</span></div>
       <div className="intro-content">
-        <div className="intro-progress">{[0,1,2].map(page => <i key={page} className={page <= introPage ? 'active' : ''}/>)}</div>
-        <small className="start-kicker">{['ТРАССА 9 · ПЕНСИЛЬВАНИЯ','НАСЛЕДСТВО','ПЕРВАЯ СМЕНА'][introPage]}</small>
-        <h2>{['Дождь не прекращается.','Ключи от чужой жизни.','Сегодня ты здесь один.'][introPage]}</h2>
-        <p>{[
-          '1989 год. В нескольких милях от небольшого городка стоит семейный мотель у старой трассы. Днём сюда заезжают дальнобойщики и случайные путешественники. Ночью дорога почти пустеет.',
-          'Несколько недель назад прежний владелец умер, и мотель перешёл к тебе по наследству. Бумаги оформили быстро. Объяснений почти не было. В кабинете остались его вещи, а в книге регистрации — записи, которые никто не стал забирать.',
-          'Это твоя первая вечерняя смена. На стойке лежит книга учёта, рядом — связка ключей и старый телефон. За окнами темнеет. Ты ещё не успел привыкнуть к тишине, когда у въезда останавливается первая машина.'
-        ][introPage]}</p>
+        <div className="intro-progress">{INTRO_PAGES.map((page, index) => <i key={page.kicker} className={index <= introPage ? 'active' : ''}/>)}</div>
+        <small className="start-kicker">{INTRO_PAGES[introPage].kicker}</small>
+        <h2>{INTRO_PAGES[introPage].title}</h2>
+        {introPage < 3
+          ? <p>{INTRO_PAGES[introPage].body}</p>
+          : <div className="intro-guide-grid">
+              <article><b>01 · ПОСТОЯЛЬЦЫ</b><p>Нажми на гостя у стойки. Проверь документы, осмотри его и реши — заселить или отказать.</p></article>
+              <article><b>02 · МОТЕЛЬ</b><p>Исследуй комнаты и служебные помещения. Уборка требует денег и чистого белья, а ремонт помогает поддерживать системы.</p></article>
+              <article><b>03 · НОЧЬ</b><p>После закрытия следи за камерами и телефоном. Сканирование двигает время, а некоторые события потребуют решения.</p></article>
+              <article><b>04 · КНИГА И СОХРАНЕНИЯ</b><p>В книге собраны журнал, улики, финансы и цели расследования. Игра сохраняется автоматически; три ручных слота — в кнопке сохранения.</p></article>
+            </div>}
       </div>
-      <div className="intro-footer"><span>0{introPage + 1} / 03</span><button className="start-primary" onClick={advanceIntro}>{introPage === 2 ? 'Войти в мотель' : 'Далее'} <ArrowRight size={16}/></button></div>
+      <div className="intro-footer"><span>0{introPage + 1} / 04</span><button className="start-primary" onClick={advanceIntro}>{introPage === INTRO_PAGES.length - 1 ? 'Начать смену' : 'Далее'} <ArrowRight size={16}/></button></div>
     </section>}
     <header className="topbar game-hud"><div className="brand"><span className="mark">M</span><div><b>THE MOTEL</b><small>ROUTE 9 · PENNSYLVANIA</small></div></div><div className="topbar-tools"><AmbientAudio night={game.night} phoneRinging={game.activeEvent === 'phone-whisper'} cameraInterference={screen === 'cameras' && game.night && ((game.nightMinute >= 23 * 60 + 50 && game.nightMinute < 23 * 60 + 55) || (game.nightMinute >= 24 * 60 + 40 && game.nightMinute < 25 * 60) || (game.nightMinute >= 27 * 60 + 40 && game.nightMinute < 27 * 60 + 50))}/><div className="status"><span><Wallet size={14}/> ${game.money}</span><span>{time}</span></div><button className="icon top-save" onClick={save} aria-label="Сохранить"><Save size={17}/></button></div></header>
     <section className="content"><div className="heading" aria-hidden="true"><div><small>{game.night ? 'НОЧНАЯ СМЕНА' : 'СЕМЕЙНЫЙ МОТЕЛЬ · СМЕНА'}</small><h1>{locationTitles[screen] ?? 'THE MOTEL'}</h1></div></div>

@@ -1684,3 +1684,14 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
 
 /* Staggered guest arrivals */
 .arrival-wait{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 18px;padding:14px 15px;border:1px solid rgba(198,176,132,.2);background:rgba(20,21,18,.72);border-radius:12px}.arrival-wait>div{min-width:0}.arrival-wait small{display:block;color:#a89a7e;font-size:9px;letter-spacing:.16em}.arrival-wait b{display:block;margin-top:5px;color:#e5ddcb;font-size:13px;font-weight:500}.arrival-wait p{margin:5px 0 0;color:#8f8c82;font-size:11px;line-height:1.45}.arrival-wait button{display:flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;padding:10px 12px;border:1px solid rgba(198,176,132,.35);border-radius:8px;background:rgba(157,133,91,.12);color:#e2d4b8;font-size:11px}.arrival-wait button:active{background:rgba(157,133,91,.24)}@media(max-width:420px){.arrival-wait{align-items:flex-start;flex-direction:column}.arrival-wait button{width:100%}}
+
+
+/* Four-page prologue and compact first-session field guide. */
+.intro-content{max-height:calc(100dvh - 190px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#826d4b transparent}
+.intro-content::-webkit-scrollbar{width:3px}
+.intro-content::-webkit-scrollbar-thumb{background:#826d4b}
+.intro-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:8px}
+.intro-guide-grid article{min-height:112px;padding:13px 12px;border:1px solid #8e785044;background:linear-gradient(145deg,#29261fbb,#171814cc)}
+.intro-guide-grid article b{display:block;color:#c9ae7b;font:9px 'DM Mono';letter-spacing:.8px;margin-bottom:8px}
+.intro-guide-grid article p{font-size:11px;line-height:1.55;color:#b8ad99;margin:0}
+@media(max-width:390px){.intro-guide-grid{gap:7px}.intro-guide-grid article{min-height:108px;padding:10px 9px}.intro-guide-grid article p{font-size:10px;line-height:1.5}.intro-content{max-height:calc(100dvh - 175px)}}
