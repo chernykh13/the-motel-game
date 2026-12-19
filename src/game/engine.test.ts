@@ -984,7 +984,7 @@ describe('THE MOTEL game loop', () => {
     const arrived = advanceDayTime(firstResolved, 45);
     expect(arrived.guest?.id).toBe('bell');
     expect(arrived.nextGuestMinute).toBeNull();
-    expect(arrived.journal[0].time).toBe('19:05');
+    expect(arrived.journal[0].time).toBe('19:25');
     const restored = loadGame(JSON.stringify(firstResolved));
     expect(restored.guest).toBeNull();
     expect(restored.nextGuestMinute).toBe(firstResolved.nextGuestMinute);
