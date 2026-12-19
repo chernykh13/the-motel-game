@@ -30,7 +30,7 @@ describe('guest mimic', () => {
     const state = { ...mimicState(), activeEvent: 'guest-mimic' };
     const result = resolveGuestMimic(state, 'open-door');
     expect(result.gameOver?.day).toBe(3);
-    expect(result.gameOver?.cause).toContain('Открыл дверь');
+    expect(result.gameOver?.cause).toContain('открыл дверь');
   });
 
   it('does not trigger when Peter is not staying at the motel', () => {
