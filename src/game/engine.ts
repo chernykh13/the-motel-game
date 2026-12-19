@@ -955,7 +955,7 @@ export function resolveGuestRequest(state: GameState, decision: 'fulfill' | 'dec
   const journalEntries: Entry[] = [entry];
   const firstCoffee = guest.id === 'miller' && state.day === 1 && decision === 'fulfill' && request.id === 'coffee' && !state.flags.includes('first-shift-two-cups');
   if (firstCoffee) {
-    journalEntries.push({
+    journalEntries.unshift({
       time: entry.time,
       text: 'Пока Томас пил кофе, ты убрал кофейник. На стойке остались две чашки. Одну ты поставил сам — вторую, кажется, никто не приносил.',
       kind: 'warning'
