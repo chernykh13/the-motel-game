@@ -1680,3 +1680,7 @@ button:focus-visible{outline:2px solid #e2c58d;outline-offset:3px}button:disable
   line-height: 1.55;
 }
 .opening-question-answer b { color: #e3d2b7; font-weight: 600; }
+
+
+/* Staggered guest arrivals */
+.arrival-wait{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 18px;padding:14px 15px;border:1px solid rgba(198,176,132,.2);background:rgba(20,21,18,.72);border-radius:12px}.arrival-wait>div{min-width:0}.arrival-wait small{display:block;color:#a89a7e;font-size:9px;letter-spacing:.16em}.arrival-wait b{display:block;margin-top:5px;color:#e5ddcb;font-size:13px;font-weight:500}.arrival-wait p{margin:5px 0 0;color:#8f8c82;font-size:11px;line-height:1.45}.arrival-wait button{display:flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;padding:10px 12px;border:1px solid rgba(198,176,132,.35);border-radius:8px;background:rgba(157,133,91,.12);color:#e2d4b8;font-size:11px}.arrival-wait button:active{background:rgba(157,133,91,.24)}@media(max-width:420px){.arrival-wait{align-items:flex-start;flex-direction:column}.arrival-wait button{width:100%}}

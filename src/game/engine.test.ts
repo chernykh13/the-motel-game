@@ -970,6 +970,30 @@ describe('THE MOTEL game loop', () => {
     expect(advanceDayTime(initial, MAINTENANCE_REPAIR_MINUTES).shiftMinute).toBe(19 * 60 + 25);
   });
 
+  it('spaces guest arrivals across the evening and preserves the waiting state in saves', () => {
+    const initial = createInitialState();
+    const firstResolved = resolveGuest({ ...initial, docs: true }, 'refuse').state;
+    expect(firstResolved.guest).toBeNull();
+    expect(firstResolved.guestIndex).toBe(1);
+    expect(firstResolved.nextGuestMinute).toBe(initial.shiftMinute + 25);
+    expect(advanceDayTime(firstResolved, 24).guest).toBeNull();
+    const arrived = advanceDayTime(firstResolved, 25);
+    expect(arrived.guest?.id).toBe('bell');
+    expect(arrived.nextGuestMinute).toBeNull();
+    expect(arrived.journal[0].time).toBe('19:05');
+    const restored = loadGame(JSON.stringify(firstResolved));
+    expect(restored.guest).toBeNull();
+    expect(restored.nextGuestMinute).toBe(firstResolved.nextGuestMinute);
+  });
+
+  it('lets a returning guest remember the first night without revealing the mystery', () => {
+    const miller = guests.find(guest => guest.id === 'miller')!;
+    const remembered = { ...createInitialState(), day: 2, flags: ['parking-figure-1-record'],
+      guestMemory: { miller: { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 0, wasInspected: false, documentsChecked: true } } };
+    expect(guestGreeting(remembered, miller)).toContain('под фонарём');
+    expect(guestGreeting({ ...remembered, flags: [] }, miller)).not.toContain('под фонарём');
+  });
+
   it('charges daily operating costs and increases them for occupied rooms', () => {
     const empty = createInitialState();
     expect(getDailyOperatingCost(empty)).toBe(18);

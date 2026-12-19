@@ -13,6 +13,7 @@ export type GameState = {
   day: number;
   night: boolean;
   shiftMinute: number;
+  nextGuestMinute: number | null;
   money: number;
   rooms: Record<string, RoomState>;
   guestIndex: number;
@@ -77,7 +78,7 @@ export function guestForShift(day: number, index: number, rooms?: Record<string,
 
 export function createInitialState(): GameState {
   return {
-    day: 1, night: false, shiftMinute: 18 * 60 + 40, money: 126,
+    day: 1, night: false, shiftMinute: 18 * 60 + 40, nextGuestMinute: null, money: 126,
     rooms: { '01':'free','02':'free','03':'dirty','04':'free','05':'free','06':'free','07':'free','08':'free' },
     guestIndex: 0, guest: guestForShift(1, 0, { '01':'free','02':'free','03':'dirty','04':'free','05':'free','06':'free','07':'free','08':'free' }), inspected: false, docs: false, eventSeen: false,
     nightMinute: 22 * 60, activeEvent: null, resolvedEvents: [],
@@ -118,6 +119,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
       })) : {},
       serviceIssues: Array.isArray(parsed.serviceIssues) ? parsed.serviceIssues.filter((item): item is RoomServiceIssue => !!item && typeof item.id === 'string' && typeof item.roomId === 'string' && typeof item.guestId === 'string' && typeof item.title === 'string' && typeof item.detail === 'string' && ['bed','phone','table','bath'].includes(item.targetObject) && Number.isFinite(item.cost) && item.cost >= 0 && ['pending','resolved','missed'].includes(item.status)) : guests.filter(guest => !isRegularGuest(guest) && !!parsed.rooms && typeof parsed.rooms === 'object' && (parsed.rooms as Record<string, unknown>)[guest.room] === 'occupied').map(guest => ({ ...residentIssueForGuest(guest, Number.isFinite(parsed.day) ? Number(parsed.day) : 1), status: 'resolved' as const })),
       shiftMinute: Number.isFinite(parsed.shiftMinute) ? Math.min(21 * 60 + 59, Math.max(18 * 60 + 40, Number(parsed.shiftMinute))) : 18 * 60 + 40,
+      nextGuestMinute: Number.isFinite(parsed.nextGuestMinute) ? Math.min(21 * 60 + 59, Math.max(18 * 60 + 40, Number(parsed.nextGuestMinute))) : null,
       nightMinute: Number.isFinite(parsed.nightMinute) ? Math.min(29 * 60 + 59, Math.max(22 * 60, Number(parsed.nightMinute))) : 22 * 60,
       activeEvent: typeof parsed.activeEvent === 'string' ? parsed.activeEvent : null,
       resolvedEvents: Array.isArray(parsed.resolvedEvents) ? parsed.resolvedEvents : [],
@@ -141,7 +143,7 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
     }
     if (!Number.isFinite(merged.day) || merged.day < 1) merged.day = 1;
     if (!Number.isFinite(merged.guestIndex) || merged.guestIndex < 0) merged.guestIndex = 0;
-    if (!merged.night && !merged.guest && merged.guestIndex < guests.length) {
+    if (!merged.night && !merged.guest && merged.nextGuestMinute === null && merged.guestIndex < 6) {
       merged.guest = guestForShift(merged.day, merged.guestIndex, merged.rooms, merged.guestMemory);
       merged.inspected = false;
       merged.docs = false;
@@ -788,6 +790,8 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
 
   const previous = state.guestMemory[guest.id];
   const nextIndex = state.guestIndex + 1;
+  const arrivalGaps = [25, 35, 30, 40, 30];
+  const nextGuestMinute = nextIndex < 6 ? Math.min(21 * 60 + 59, state.shiftMinute + (arrivalGaps[nextIndex - 1] ?? 30)) : null;
   const maintenanceIssues = decision === 'accept' ? maintenanceIssuesForGuest(guest, state.day, state.maintenance) : [];
   const request = getGuestRequest(guest);
   const requestFulfilled = !!request && state.flags.includes('guest-request-' + guest.id + '-' + request.id + '-fulfilled');
@@ -813,7 +817,8 @@ export function resolveGuest(state: GameState, decision: 'accept' | 'refuse'): {
   const next: GameState = {
     ...state,
     guestIndex: nextIndex,
-    guest: guestForShift(state.day, nextIndex, decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms, { ...state.guestMemory, [guest.id]: memory }),
+    guest: null,
+    nextGuestMinute,
     inspected: false,
     docs: false,
     rooms: decision === 'accept' ? { ...state.rooms, [guest.room]: 'occupied' } : state.rooms,
@@ -926,6 +931,11 @@ export function guestGreeting(state: GameState, guest: Guest): string {
     return daysAway >= 2 ? 'Прошло несколько дней. Я снова на ROUTE 9 — здесь всё так же тихо?' : 'Я уже был у вас. Здесь всё так же тихо?';
   }
   if (guest.id === 'bell' && state.flags.includes('guest-bell-exposed')) return 'Я не говорил, что это удостоверение. Вы сами решили, что я хотел вас обмануть.';
+  if (guest.id === 'miller' && memory?.lastOutcome === 'accepted' && memory.lastDay === state.day - 1 && (state.flags.includes('parking-figure-' + memory.lastDay + '-record') || state.flags.includes('parking-figure-' + memory.lastDay + '-look-away'))) {
+    return state.flags.includes('parking-figure-' + memory.lastDay + '-record')
+      ? 'Вчера ночью у въезда что-то долго стояло под фонарём. Я видел, как в окне мониторов отражался свет. Вы ведь тоже это заметили?'
+      : 'Я проснулся от шагов у входа. Потом стало тихо. Утром на парковке не было ни одного следа. Вы что-нибудь видели?';
+  }
   if (!memory) return guest.line;
   const daysAway = Math.max(0, state.day - memory.lastDay);
   if (guest.id === 'june' && state.flags.includes('june-promise-broken')) return 'Я ведь просила не открывать его. Теперь он знает, как вы выглядите. Я не уверена, что он останется в чемодане.';
@@ -1170,6 +1180,7 @@ export function advanceShift(state: GameState): GameState {
     maintenance,
     night: false,
     shiftMinute: 18 * 60 + 40,
+    nextGuestMinute: null,
     guestIndex: 0,
     nightMinute: 22 * 60,
     activeEvent: null,
@@ -1381,7 +1392,18 @@ export function getActiveNightEvent(state: GameState): NightEvent | null {
 
 export function advanceDayTime(state: GameState, minutes = 5): GameState {
   if (state.night || minutes <= 0) return state;
-  return { ...state, shiftMinute: Math.min(21 * 60 + 59, state.shiftMinute + minutes) };
+  const nextMinute = Math.min(21 * 60 + 59, state.shiftMinute + minutes);
+  if (!state.guest && state.nextGuestMinute !== null && nextMinute >= state.nextGuestMinute) {
+    const arrivalTime = formatNightTime(state.nextGuestMinute);
+    const guest = guestForShift(state.day, state.guestIndex, state.rooms, state.guestMemory);
+    if (guest) {
+      return { ...state, shiftMinute: nextMinute, nextGuestMinute: null, guest, inspected: false, docs: false,
+        journal: [{ time: arrivalTime, text: guest.name + ' остановился у въезда. Через несколько минут он подошёл к стойке.', kind: guest.suspicious ? 'warning' : 'normal' }, ...state.journal].slice(0, 40) };
+    }
+    return { ...state, shiftMinute: nextMinute, nextGuestMinute: null, guestIndex: 6,
+      journal: [{ time: arrivalTime, text: 'У въезда остановилась машина, но свободных подготовленных номеров не осталось. Посетитель развернулся и уехал.', kind: 'warning' }, ...state.journal].slice(0, 40) };
+  }
+  return { ...state, shiftMinute: nextMinute };
 }
 
 export function formatNightTime(minute: number): string {
