@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { advanceNightTime, createInitialState, loadGame, recordNightPatrol, inspectCamera, resolveCorridorIntruder } from './engine';
+
+describe('corridor intruder', () => {
+  const intruderState = () => ({
+    ...createInitialState(),
+    day: 2,
+    night: true,
+    nightMinute: 25 * 60 + 10,
+    resolvedEvents: ['phone-whisper', 'confession-echo', 'resident-movement', 'electrical-failure', 'plumbing-leak', 'heating-failure', 'room-08-aftercall', 'resident-corridor', 'parking-figure', 'june-suitcase', 'room-08-camera', 'nora-knock', 'room-knock', 'room-08-knock', 'frank-engine', 'room-08-call']
+  });
+
+  it('reveals the creature on the hallway camera from the second night', () => {
+    const result = advanceNightTime(intruderState(), 20);
+    expect(result.event?.id).toBe('corridor-intruder');
+    expect(result.state.activeEvent).toBe('corridor-intruder');
+    expect(result.state.nightMinute).toBe(25 * 60 + 25);
+  });
+
+  it('kills the player who enters without checking the camera and patrolling the corridor', () => {
+    const state = { ...intruderState(), activeEvent: 'corridor-intruder' };
+    const result = resolveCorridorIntruder(state, 'approach');
+    expect(result.gameOver?.day).toBe(2);
+    expect(result.gameOver?.cause).toContain('не проверив камеры');
+    expect(result.activeEvent).toBeNull();
+  });
+
+  it('allows a prepared player to investigate and collect evidence', () => {
+    let state = { ...intruderState(), activeEvent: 'corridor-intruder' };
+    state = inspectCamera(state, 'hall');
+    state = recordNightPatrol(state, 'corridor');
+    const result = resolveCorridorIntruder(state, 'approach');
+    expect(result.gameOver).toBeNull();
+    expect(result.flags).toContain('corridor-intruder-investigated-2');
+    expect(result.evidence.some(item => item.id === 'corridor-intruder-2')).toBe(true);
+  });
+
+  it('lets the player lock the wing without entering the corridor', () => {
+    const state = { ...intruderState(), activeEvent: 'corridor-intruder' };
+    const result = resolveCorridorIntruder(state, 'lock');
+    expect(result.gameOver).toBeNull();
+    expect(result.flags).toContain('corridor-intruder-locked-2');
+    expect(result.maintenance.electrical).toBe(96);
+  });
+
+  it('loads older saves without a game-over field', () => {
+    const old = { ...createInitialState() } as Record<string, unknown>;
+    delete old.gameOver;
+    expect(loadGame(JSON.stringify(old)).gameOver).toBeNull();
+  });
+});
