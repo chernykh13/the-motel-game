@@ -880,6 +880,12 @@ export default function App() {
     } else if (screen === 'desk') {
       tutorialHint = { id: 'first-arrival', title: 'Первый постоялец', body: 'Гость ждёт у стойки. Нажми прямо на человека, чтобы начать разговор и оформить заселение.', action: 'ПОНЯТНО' };
     }
+  } else if (screen === 'owner-room' && !game.evidence.some(item => item.id === 'owner-ledger-fragment') && !game.evidence.some(item => item.id === 'owner-family-photo')) {
+    tutorialHint = { id: 'owner-room-first-look', title: 'Вещи прежнего владельца', body: 'Осмотри личный журнал и фотографию. В этой комнате остались следы того, что происходило до твоего приезда.', action: 'ПОНЯТНО' };
+  } else if (screen === 'owner-room' && game.evidence.some(item => item.id === 'owner-ledger-fragment') !== game.evidence.some(item => item.id === 'owner-family-photo')) {
+    tutorialHint = { id: 'owner-room-second-look', title: 'Две находки связаны', body: 'Одна из вещей уже многое объяснила, но вторая может подсказать, почему прежний хозяин так боялся номера 08.', action: 'ПОНЯТНО' };
+  } else if (screen === 'owner-room' && game.evidence.some(item => item.id === 'owner-ledger-fragment') && game.evidence.some(item => item.id === 'owner-family-photo') && !game.evidence.some(item => item.id === 'owner-letter-sealed')) {
+    tutorialHint = { id: 'owner-room-drawer', title: 'Нижний ящик разблокирован', body: 'Теперь можно открыть нижний ящик стола. Похоже, прежний владелец оставил там последнее предупреждение.', action: 'ПОНЯТНО' };
   } else if (game.day === 1 && game.night && screen === 'cameras' && !game.activeEvent && !game.flags.includes('camera-viewed-parking')) {
     tutorialHint = { id: 'first-night-parking', title: 'Проверь парковку', body: 'Выбери камеру PARKING и нажми «Осмотреть кадр». Осмотр фиксирует увиденное в журнале наблюдения.', action: 'ПОНЯТНО' };
   } else if (game.day === 1 && game.night && screen === 'cameras' && !game.activeEvent && game.flags.includes('camera-viewed-parking') && !game.flags.includes('camera-viewed-hall')) {
