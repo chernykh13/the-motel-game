@@ -1214,6 +1214,21 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
           : 'Из номера ' + movementRoom + ' доносится медленный скрип пола. Шаги подходят к двери и останавливаются прямо за ней.'
     };
   }
+  if (baseEvent.id === 'room-08-camera') {
+    const ledgerFound = state.evidence.some(item => item.id === 'owner-ledger-fragment');
+    const photoFound = state.evidence.some(item => item.id === 'owner-family-photo');
+    if (ledgerFound && photoFound) {
+      return {
+        ...baseEvent,
+        title: 'Запись из закрытого крыла · 08',
+        description: 'На камере дверь номера 08 приоткрыта. Ты вспоминаешь запись в журнале: чужую подпись нельзя исправлять. На старой фотографии за стеклом теперь проступает та же полоска света, что видна под дверью. В коридоре никого нет.'
+      };
+    }
+    return {
+      ...baseEvent,
+      description: 'На камере дверь номера 08 приоткрыта. В старой книге номер отмечен как закрытый, а под дверью видна полоска света. На следующем кадре дверь уже закрыта.'
+    };
+  }
   if (baseEvent.id === 'room-08-aftercall') {
     return state.flags.includes('room-08-call-answered')
       ? { ...baseEvent, title: 'Шаги за дверью владельца', description: 'Ты просыпаешься от трёх ударов. Они доносятся из комнаты прежнего владельца. На старой фотографии, которую ты оставил на столе, теперь видна фигура у двери — хотя накануне её там не было.' }

@@ -822,10 +822,16 @@ describe('THE MOTEL game loop', () => {
       ...initial,
       night: true,
       nightMinute: 26 * 60 + 20,
-      flags: ['owner-letter-sealed', 'room-08-door-anomaly']
+      flags: ['owner-letter-sealed', 'room-08-door-anomaly'],
+      evidence: [
+        { id: 'owner-ledger-fragment', title: 'Журнал', detail: 'Не исправлять чужую подпись.', location: 'Комната владельца' },
+        { id: 'owner-family-photo', title: 'Фотография', detail: 'Снимок семьи у мотеля.', location: 'Комната владельца' }
+      ]
     };
     const cameraEvent = advanceNightTime(prepared, 20);
     expect(cameraEvent.event?.id).toBe('room-08-camera');
+    expect(cameraEvent.event?.title).toContain('Запись из закрытого крыла');
+    expect(cameraEvent.event?.description).toContain('чужую подпись нельзя исправлять');
     const recorded = resolveRoom08NightEvent(cameraEvent.state, 'record');
     expect(recorded.flags).toContain('room-08-camera-recorded');
     expect(recorded.evidence.some(item => item.id === 'room-08-camera-frame')).toBe(true);
