@@ -333,7 +333,7 @@ describe('THE MOTEL game loop', () => {
     expect(result.state.money).toBe(154);
     expect(result.state.guest).toBeNull();
     expect(result.state.nextGuestMinute).toBe(19 * 60 + 25);
-    expect(advanceDayTime(result.state, result.state.nextGuestMinute - result.state.shiftMinute).guest?.id).toBe('bell');
+    expect(advanceDayTime(result.state, result.state.nextGuestMinute! - result.state.shiftMinute).guest?.id).toBe('bell');
   });
 
   it('assigns a returning guest to another prepared room when their preferred room is dirty', () => {
