@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import AmbientAudio from './components/AmbientAudio';
 import LobbyScene from './scenes/LobbyScene';
+import CameraRoom from './scenes/CameraRoom';
+import CorridorScene from './scenes/CorridorScene';
+import ParkingScene from './scenes/ParkingScene';
 import ScenePortals from './scenes/ScenePortals';
 import { BookOpen, Camera, FileText, Moon, Phone, Save, ShieldAlert, Sun, Wallet, X, ArrowLeft, ArrowRight, ArrowUpRight, DoorOpen } from 'lucide-react';
 import {
@@ -9,143 +12,6 @@ import {
   discoverEvidence, inspectRoom08, inspectCamera, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, takeInventoryItem, useInventoryItem, canUseInventoryItem, resolvePhoneWhisper, guestGreeting, guestDocumentAssessment, confrontGuestLie, type Evidence, type Entry, type GameState, type InventoryItem, type RoomServiceIssue
 } from './game/engine';
 
-
-function CameraRoom({ game, time, onAdvance, onNotice, onInspect, onRecord, onRecordMovement, onRecordCorridor }: { game: GameState; time: string; onAdvance: () => void; onNotice: (message: string) => void; onInspect: (cameraId: string) => void; onRecord: () => void; onRecordMovement: () => void; onRecordCorridor: () => void }) {
-  const cameras = [
-    { id: 'parking', label: 'PARKING', place: 'ВЪЕЗД С ТРАССЫ 9', status: 'OUTDOOR' },
-    { id: 'hall', label: 'HALLWAY', place: 'ГОСТЕВОЙ КОРИДОР', status: 'INDOOR' },
-    { id: 'laundry', label: 'LAUNDRY', place: 'ПРАЧЕЧНАЯ', status: 'SERVICE' },
-    { id: 'stairs', label: 'BACK DOOR', place: 'ЧЁРНЫЙ ВЫХОД', status: 'REAR' }
-  ] as const;
-  const [active, setActive] = useState<'parking' | 'hall' | 'laundry' | 'stairs'>('parking');
-  const scanned = cameras.filter(camera => game.flags.includes('camera-viewed-' + camera.id)).map(camera => camera.id);
-  const selected = cameras.find(c => c.id === active)!;
-  const anomaly = game.night && game.flags.includes('parking-figure') && active === 'parking';
-  const minute = game.nightMinute;
-  const signalLost = isCameraSignalLost(game, active);
-  const movementRoom = game.flags.find(flag => flag.startsWith('resident-movement-room-'))?.slice('resident-movement-room-'.length) ?? null;
-  const corridorPresenceRoom = getResidentCorridorRoom(game);
-  const hallMovement = game.night && active === 'hall' && !!movementRoom && !game.flags.includes('camera-recorded-resident-movement');
-  const hallCorridorPresence = game.night && active === 'hall' && !!corridorPresenceRoom && !game.flags.includes('camera-recorded-resident-corridor');
-  const hallShadow = (game.night && active === 'hall' && minute >= 26 * 60 + 10 && minute < 26 * 60 + 30) || hallMovement || hallCorridorPresence;
-  const signalFlicker = game.night && !signalLost && ((minute >= 23 * 60 + 50 && minute < 23 * 60 + 55) || (minute >= 27 * 60 + 40 && minute < 27 * 60 + 50));
-  const inspect = () => {
-    if (signalLost) {
-      onNotice('На мониторе нет изображения. Электрическое реле щёлкает, но питание камеры ещё не восстановилось.');
-      return;
-    }
-    onInspect(active);
-    const messages: Record<string,string> = {
-      parking: anomaly ? 'На парковке неподвижно стоит человек. Камера не фиксирует ни одного движения.' : 'Мокрый асфальт отражает вывеску мотеля. У обочины никого нет.',
-      hall: hallCorridorPresence && corridorPresenceRoom ? 'В конце коридора стоит постоялец из номера ' + corridorPresenceRoom + '. Его дверь закрыта, а на записи он не двигается.' : hallMovement && movementRoom ? 'Коридор пуст. Под дверью номера ' + movementRoom + ' движется тень, хотя дверь не открывается.' : 'Коридор пуст. Свет у номера 04 иногда мерцает.',
-      laundry: 'Сушильная машина остановилась. Дверца медленно покачивается.',
-      stairs: 'Запасная дверь закрыта. На полу виден мокрый след.'
-    };
-    onNotice(signalLost ? 'На мониторе нет изображения. Слышен тихий щелчок реле, хотя система не должна отключаться.' : hallMovement || hallCorridorPresence ? messages.hall : hallShadow ? 'На одном кадре в конце коридора виден силуэт. Следующий кадр снова пуст.' : messages[active]);
-  };
-  return <section className="camera-room">
-    <img className="security-room-art" src="/assets/backgrounds/security-room-portrait.svg" alt="" aria-hidden="true"/>
-    <div className="cctv-header"><div><span className="rec-dot"/><b>SECURITY MONITOR</b><small>ANALOG SYSTEM · 1991</small></div><strong>{time}<small>LOCAL TIME</small></strong></div>
-    <div className="cctv-main">
-      <div className={'cctv-picture scene-'+active+(anomaly?' anomaly':'')+(signalLost?' signal-lost':'')+(signalFlicker?' signal-flicker':'')} role="img" aria-label={'Изображение камеры '+selected.place}>
-        <div className="cctv-scene">
-          {active === 'parking' && <><div className="cctv-sky"/><div className="cctv-motel"><i/><i/><i/><b>VACANCY</b></div><div className="cctv-road"/><div className="cctv-puddle"/></>}
-          {active === 'hall' && <><div className="hall-wall"/><div className="hall-floor"/><div className="hall-doors"><i>02</i><i>03</i><i>04</i><i>05</i></div><div className="hall-light"/></>}
-          {active === 'laundry' && <><div className="laundry-wall"/><div className="washer"><i/><i/></div><div className="laundry-sink"/></>}
-          {active === 'stairs' && <><div className="exit-door"><b>EXIT</b></div><div className="exit-floor"/><div className="exit-shadow"/></>}
-          {anomaly && <div className="parking-figure"><i/><b/></div>}{hallShadow && <div className="hall-figure"><i/><b/></div>}
-        </div>
-        <div className="cctv-scanlines"/><div className="cctv-noise"/>{signalLost && <div className="signal-lost-label">NO SIGNAL <small>CAM 0{cameras.findIndex(camera => camera.id === active) + 1} · CONNECTION LOST</small></div>}{signalFlicker && <div className="signal-flicker-label">SIGNAL INTERFERENCE</div>}
-        <div className="cctv-overlay"><span>CAM 0{cameras.findIndex(c=>c.id===active)+1} / {selected.status}</span><span>{time}:43</span></div>
-        <div className="cctv-crosshair">+</div>
-        {anomaly && <div className="signal-warning">MOTION DETECTED</div>}{hallShadow && <div className="signal-warning">FRAME DIFFERENCE</div>}
-      </div>
-      <div className="camera-meta"><b>{selected.place}</b><span>{scanned.includes(active) ? 'ПРОВЕРЕНО' : 'ОЖИДАЕТ ПРОВЕРКИ'} · {game.night ? 'LIVE' : 'STANDBY'}</span></div>
-    </div>
-    <div className="camera-selector">{cameras.map((camera,i)=><button key={camera.id} className={active===camera.id?'selected':''} onClick={()=>setActive(camera.id)}><span>0{i+1}</span><b>{camera.label}</b><small>{isCameraSignalLost(game, camera.id)?'NO SIGNAL':scanned.includes(camera.id)?'VIEWED':'SIGNAL OK'}</small></button>)}</div>
-    <div className="camera-actions"><button className="secondary-action" onClick={inspect}> <Camera size={15}/> Осмотреть кадр</button><button className="primary" disabled={!game.night || !!game.activeEvent || game.nightMinute >= 29 * 60 + 59} onClick={onAdvance}><ShieldAlert size={16}/>{game.activeEvent ? 'Разберись с событием' : game.night ? 'Сканировать · +20 мин.' : 'Ожидание ночной смены'}</button></div>
-    {active === 'hall' && hallCorridorPresence && corridorPresenceRoom && <div className="camera-record"><div><b>ПОСТОЯЛЕЦ В КОРИДОРЕ · {corridorPresenceRoom}</b><small>{scanned.includes('hall') ? 'КАДР МОЖНО СОХРАНИТЬ' : 'СНАЧАЛА ОСМОТРИ КАДР'}</small></div><button disabled={!scanned.includes('hall')} onClick={onRecordCorridor}>СОХРАНИТЬ КАДР</button></div>}
-    {active === 'hall' && hallMovement && movementRoom && <div className="camera-record"><div><b>ДВИЖЕНИЕ ЗА ДВЕРЬЮ · {movementRoom}</b><small>{scanned.includes('hall') ? 'ЗАПИСЬ ДОСТУПНА' : 'СНАЧАЛА ОСМОТРИ КАДР'}</small></div><button disabled={!scanned.includes('hall')} onClick={onRecordMovement}>СОХРАНИТЬ КАДР</button></div>}
-    {active === 'parking' && anomaly && <div className="camera-record"><div><b>НЕСООТВЕТСТВИЕ В КАДРЕ</b><small>{game.flags.includes('camera-recorded-figure') ? 'ЗАПИСЬ СОХРАНЕНА В ДЕЛО' : scanned.includes('parking') ? 'ОБЪЕКТ ДОСТУПЕН ДЛЯ ФИКСАЦИИ' : 'СНАЧАЛА ОСМОТРИ КАДР'}</small></div><button disabled={!scanned.includes('parking') || game.flags.includes('camera-recorded-figure')} onClick={onRecord}>{game.flags.includes('camera-recorded-figure') ? 'ЗАПИСАНО ✓' : 'СОХРАНИТЬ КАДР'}</button></div>}
-    <p className="camera-footnote">Камеры записывают изображение с задержкой. Иногда запись показывает то, чего нет перед глазами.</p>
-  </section>;
-}
-
-
-function CorridorScene({ game, onEnter, onNavigate, onEncounter, onInspectRoom08, selectedItem, onUseItem }: { game: GameState; onEnter: (id: string) => void; onNavigate: (target: string) => void; onEncounter: (roomId: string, decision: 'approach' | 'wait') => void; onInspectRoom08: () => void; selectedItem: InventoryItem | null; onUseItem: (id: string, targetId: string, targetLabel: string) => void }) {
-  const [selected, setSelected] = useState('04');
-  const [encounterOpen, setEncounterOpen] = useState(false);
-  const [room08Open, setRoom08Open] = useState(false);
-  const hasRoom08Clue = game.evidence.some(item => item.id === 'room-08-door-anomaly');
-  const room08Unlocked = game.flags.includes('room-08-unlocked');
-  const status = game.rooms[selected];
-  const serviceIssue = getRoomServiceIssue(game, selected);
-  const corridorPresenceRoom = getResidentCorridorRoom(game);
-  const touchDoor = (id: string) => {
-    if (selected === id) onEnter(id);
-    else setSelected(id);
-  };
-  return <section className="corridor-room">
-    <div className="corridor-scene" aria-label="Коридор гостевых номеров старого мотеля">
-      <img className="corridor-art" src="/assets/backgrounds/corridor-portrait.svg" alt="" aria-hidden="true"/>
-      <div className="corridor-doors">
-        {Object.entries(game.rooms).slice(0,4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(game.flags.includes('resident-movement-room-'+id)?' movement-needed':'')+(selected===id?' chosen':'')} onClick={()=>touchDoor(id)} aria-label={'Номер '+id+', '+state}><span>{id}</span><i/><small>{state==='occupied'?(getRoomServiceIssue(game,id)?'!':'●'):state==='dirty'?'!':'—'}</small></button>)}
-      </div>
-      <div className="corridor-doors far">
-        {Object.entries(game.rooms).slice(4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(game.flags.includes('resident-movement-room-'+id)?' movement-needed':'')+(selected===id?' chosen':'')} onClick={()=>touchDoor(id)} aria-label={'Номер '+id+', '+state}><span>{id}</span><i/><small>{state==='occupied'?(getRoomServiceIssue(game,id)?'!':'●'):state==='dirty'?'!':'—'}</small></button>)}
-      </div>
-      {corridorPresenceRoom && <button className="corridor-visitor" onClick={()=>setEncounterOpen(!encounterOpen)} aria-label="Подойти к силуэту в коридоре"><i/><span>...</span></button>}
-      {game.evidence.some(item => item.id === 'owner-letter-sealed') && <button className="room08-inspect-hotspot" onClick={()=>setRoom08Open(!room08Open)} aria-label="Осмотреть дверь номера 08"><span>08</span></button>}
-      {room08Open && <div className="room08-interaction"><button className="room08-close" onClick={()=>setRoom08Open(false)} aria-label="Закрыть">×</button><small>ЗАКРЫТЫЙ НОМЕР · 08</small><b>{room08Unlocked ? 'Замок поддался.' : hasRoom08Clue ? 'За дверью снова тихо.' : 'У двери нет таблички о ремонте.'}</b><p>{room08Unlocked ? 'Дверь открыта. За ней видна та же комната, что на старой фотографии, хотя её не должно существовать.' : hasRoom08Clue ? 'Ты уже слышал ответ с другой стороны. Ручка неподвижна.' : 'Ключа от этого номера нет на стойке. В коридоре не слышно ни шагов, ни дыхания.'}</p>{room08Unlocked ? <button className="primary" onClick={()=>{onEnter('08');setRoom08Open(false);}}>Войти в номер 08</button> : selectedItem?.id === 'room-08-key' ? <button className="primary" onClick={()=>{onUseItem(selectedItem.id,'room-08-door','Дверь 08');setRoom08Open(false);}}>Повернуть ключ</button> : <button className="primary" disabled={hasRoom08Clue} onClick={()=>{onInspectRoom08();setRoom08Open(false);}}>{hasRoom08Clue ? 'УЛИКА СОХРАНЕНА' : 'Коснуться ручки'}</button>}</div>}
-      <div className="corridor-vignette"/>
-      <ScenePortals exits={[{id:'desk',label:'РЕСЕПШЕН',side:'left'},{id:'laundry',label:'ПРАЧЕЧНАЯ',side:'right'},{id:'parking',label:'ПАРКОВКА',side:'right'}]} onNavigate={onNavigate}/>
-    </div>
-    {corridorPresenceRoom && encounterOpen && <div className="corridor-encounter"><small>01:10 · КОРИДОР · НОМЕР {corridorPresenceRoom}</small><b>Постоялец стоит в конце коридора.</b><p>Дверь его номера закрыта. Ты слышишь тихое дыхание, но не можешь разобрать, кто перед тобой.</p><div><button onClick={()=>{onEncounter(corridorPresenceRoom,'wait');setEncounterOpen(false);}}>Остаться на месте</button><button className="primary" onClick={()=>{onEncounter(corridorPresenceRoom,'approach');setEncounterOpen(false);}}>Позвать его</button></div></div>}
-    <div className="corridor-title"><div><small>ВЫБРАННАЯ ДВЕРЬ · ПОВТОРНОЕ НАЖАТИЕ — ВОЙТИ</small><b>НОМЕР {selected}</b></div><span className={'room-state '+status}>{status==='free'?'СВОБОДЕН':status==='occupied'?'ГОСТЬ ВНУТРИ':'ТРЕБУЕТ УБОРКИ'}</span></div>
-    <p className="corridor-detail">{corridorPresenceRoom ? 'В конце коридора стоит человек. Его дверь закрыта, но ты уверен, что видел его в комнате совсем недавно.' : status==='free'?'За этой дверью тихо. Номер подготовлен для нового постояльца.':status==='occupied'?(game.flags.includes('resident-movement-room-'+selected)?'Ночью из этого номера доносились шаги, хотя дверь не открывалась. Стоит проверить кровать и запись камеры.':serviceIssue?'Гость просит о помощи: '+serviceIssue.title+'. Войди в номер и осмотри нужный предмет.':'Из-за двери доносится едва различимое движение. Гость ещё внутри.'):'На полу видны мокрые следы. Номер ждёт уборки.'}</p>
-    <div className="corridor-legend"><span><i className="free-dot"/> Свободен</span><span><i className="busy-dot"/> Занят</span><span><i className="dirty-dot"/> Нужна уборка</span></div>
-    <p className="corridor-note">Ночью коридор кажется длиннее. Иногда звук шагов приближается, хотя двери остаются закрытыми.</p>
-  </section>;
-}
-
-
-function ParkingScene({ game, onNotice, onEvidence, onNavigate, onTakeItem, inventory, selectedItem, onUseItem }: { game: GameState; onNotice: (message: string) => void; onEvidence: (evidence: Evidence) => void; onNavigate: (target: string) => void; onTakeItem: (item: Omit<InventoryItem, 'usedAt'>) => void; inventory: InventoryItem[]; selectedItem: InventoryItem | null; onUseItem: (id: string, targetId: string, targetLabel: string) => void }) {
-  const [checked, setChecked] = useState<string[]>([]);
-  const [activeSpot, setActiveSpot] = useState<string | null>(null);
-  const isNight = game.night;
-  const figure = isNight && game.flags.includes('parking-figure');
-  const spots = [
-    {id:'car',label:'Машина у въезда', detail:'Старый седан стоит у самого края парковки. Двигатель холодный, но на лобовом стекле нет ни капли дождя — будто кто-то только что вытер его изнутри.'},
-    {id:'sign',label:'Вывеска мотеля',detail:'Неоновая буква «M» мигает через раз. На секунду кажется, что вывеска складывается в другое слово, но свет снова выравнивается.'},
-    {id:'road',label:'Трасса 9',detail:'Мокрая дорога уходит в темноту. Машин не видно. Шум дождя иногда напоминает далёкий работающий мотор.'},
-    {id:'booth',label:'Служебный щиток',detail:'Металлическая дверца заперта. Внутри щёлкает реле, хотя наружный свет работает без перебоев.'},
-    {id:'drain',label:'Водосток',detail:'У решётки лежит свежая сигарета. Бумага ещё сухая, хотя вокруг всё залито дождём.'},
-    {id:'figure',label:'Тёмный силуэт',detail:figure?(game.flags.includes('followed-warning')?'На камере человек стоит спиной к мотелю. Он не приближается к двери и не поворачивает головы.':'Между двумя фонарями стоит человек. Ты моргаешь — и видишь только пустое место. На мокром асфальте нет следов.'):'Между фонарями никого нет. Только тень от дорожного знака вытянулась слишком далеко.'}
-  ];
-  const inspect = (item: typeof spots[number]) => { setChecked(p=>p.includes(item.id)?p:[...p,item.id]); onNotice(item.detail); if (item.id === 'drain') onEvidence({ id:'parking-cigarette', title:'Сухая сигарета', detail:'У водостока лежит свежая сигарета. Бумага совершенно сухая, хотя асфальт вокруг залит дождём. Кто-то стоял здесь совсем недавно — или дождь не касается этого предмета.', location:'Парковка · водосток' }); setActiveSpot(null); };
-  const selectedSpot = spots.find(item => item.id === activeSpot);
-  return <section className="parking-scene-wrap">
-    <div className="parking-heading"><div><small>OUTSIDE · ROUTE 9</small><h2>Парковка мотеля</h2></div><span>{isNight?'НОЧЬ · ДОЖДЬ':'ВЕЧЕР · ДОЖДЬ'}</span></div>
-    <div className={'parking-art '+(isNight?'night':'day')+(figure?' figure-seen':'')}>
-      <img className="parking-artwork" src="/assets/backgrounds/parking-portrait.svg" alt="" aria-hidden="true"/>
-      <div className="parking-figure-shadow"/>
-      <div className="parking-rain"/>
-      <div className="parking-grain"/>
-      {spots.map(item=><button key={item.id} className={'parking-hotspot spot-'+item.id+(checked.includes(item.id)?' checked':'')+(activeSpot===item.id?' selected':'')} aria-label={'Выбрать: '+item.label} aria-expanded={activeSpot===item.id} onClick={()=>setActiveSpot(activeSpot===item.id?null:item.id)}><span>{checked.includes(item.id)?'✓':'+'}</span></button>)}
-      <ScenePortals exits={[{id:'desk',label:'ВОЙТИ В МОТЕЛЬ',side:'left'}]} onNavigate={onNavigate}/>
-      {selectedSpot && <div className={'world-object-card parking-object-card spot-card-'+selectedSpot.id} role="group" aria-label={selectedSpot.label}>
-        <button className="world-object-close" aria-label="Закрыть" onClick={()=>setActiveSpot(null)}>×</button>
-        <small>ОБЪЕКТ · OUTSIDE</small><b>{selectedSpot.label}</b><p>{selectedSpot.detail}</p>
-        <button className="world-object-action" onClick={()=>inspect(selectedSpot)}>{checked.includes(selectedSpot.id)?'Осмотреть ещё раз':'Осмотреть'} <span>→</span></button>
-        {selectedSpot.id === 'drain' && !inventory.some(item=>item.id==='dry-cigarette') && <button className="world-object-take" onClick={()=>{onTakeItem({id:'dry-cigarette',title:'Сухая сигарета',detail:'Свежая сигарета с совершенно сухой бумагой. Найдена у водостока во время дождя.',source:'Парковка · водосток'});setActiveSpot(null);}}>Взять предмет <span>＋</span></button>}
-        {selectedItem && <button className="world-object-use" onClick={()=>onUseItem(selectedItem.id, selectedSpot.id, selectedSpot.label)}>Применить «{selectedItem.title}» здесь</button>}
-      </div>}
-    </div>
-    <div className="parking-caption"><span><i/> КАМЕРА 01 · НАРУЖНОЕ НАБЛЮДЕНИЕ</span><span>{isNight?'IR / 03:17':'NATURAL LIGHT'}</span></div>
-    <p className="parking-intro">Коснись предмета в окружении, чтобы осмотреть его. За пределами света фонарей начинается непроглядная темнота.</p>
-    <div className="parking-footnote">Дверь обратно в мотель не заперта. Если снаружи станет не по себе, лучше вернуться внутрь.</div>
-  </section>;
-}
 
 function GuestRoomScene({ game, roomId, onClean, onNotice, onEvidence, onNavigate, onTakeItem, inventory, selectedItem, onUseItem, serviceIssue, onResolveServiceIssue, onResidentDecision, onToggleLight, onCheckDoor }: { game: GameState; roomId: string; onClean: () => void; onNotice: (message: string) => void; onEvidence: (evidence: Evidence) => void; onNavigate: (target: string) => void; onTakeItem: (item: Omit<InventoryItem, 'usedAt'>) => void; inventory: InventoryItem[]; selectedItem: InventoryItem | null; onUseItem: (id: string, targetId: string, targetLabel: string) => void; serviceIssue: RoomServiceIssue | null; onResolveServiceIssue: () => void; onResidentDecision: (decision: 'ask' | 'leave') => void; onToggleLight: () => void; onCheckDoor: () => void }) {
   const status = game.rooms[roomId];
