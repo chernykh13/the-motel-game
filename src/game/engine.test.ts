@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
+  inspectRoom08, resolveGuest, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, resolveParkingFigure, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
 function simulateEconomyPolicy(acceptSuspicious: boolean, shifts = 5) {
@@ -1065,6 +1065,37 @@ describe('THE MOTEL game loop', () => {
     const later = advanceNightTime(state, 10);
     expect(later.event?.id).toBe('parking-figure');
     expect(later.event?.description).toMatch(/спиной к мотелю/i);
+  });
+
+  it('branches the first parking encounter from the phone decision and records only deliberate evidence', () => {
+    const base = { ...advanceShift(createInitialState()), nightMinute: 25 * 60 + 35 };
+    const answered = resolvePhoneWhisper({ ...base, activeEvent: 'phone-whisper' }, 'answer');
+    const answeredParking = advanceNightTime({ ...answered, nightMinute: 25 * 60 + 35 }, 10);
+    expect(answeredParking.event?.title).toBe('Женщина у въезда');
+    const recorded = resolveParkingFigure(answeredParking.state, 'record');
+    expect(recorded.flags).toContain('parking-figure-1-record');
+    expect(recorded.evidence[0].id).toBe('parking-figure-record-1');
+    expect(resolveParkingFigure(recorded, 'look-away')).toBe(recorded);
+
+    const ignored = resolvePhoneWhisper({ ...base, activeEvent: 'phone-whisper' }, 'ignore');
+    const ignoredParking = advanceNightTime({ ...ignored, nightMinute: 25 * 60 + 35 }, 10);
+    expect(ignoredParking.event?.title).toBe('Фигура у фонаря');
+    const lookedAway = resolveParkingFigure(ignoredParking.state, 'look-away');
+    expect(lookedAway.flags).toContain('parking-figure-1-look-away');
+    expect(lookedAway.evidence).toHaveLength(0);
+
+    const warned = resolvePhoneWhisper({ ...base, activeEvent: 'phone-whisper' }, 'follow-note');
+    const warnedParking = advanceNightTime({ ...warned, nightMinute: 25 * 60 + 35 }, 10);
+    expect(warnedParking.event?.description).toMatch(/спиной к мотелю/i);
+  });
+
+  it('restores the parking decision and its evidence without duplicating it', () => {
+    const night = { ...advanceShift(createInitialState()), nightMinute: 25 * 60 + 35, activeEvent: 'parking-figure' };
+    const recorded = resolveParkingFigure(night, 'record');
+    const restored = loadGame(JSON.stringify(recorded));
+    expect(restored.flags).toContain('parking-figure-1-record');
+    expect(resolveParkingFigure(restored, 'record')).toBe(restored);
+    expect(restored.evidence.filter(item => item.id === 'parking-figure-record-1')).toHaveLength(1);
   });
 
   it('makes Bell deny the lie after the player exposes his document', () => {

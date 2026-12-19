@@ -1309,6 +1309,12 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
   if (baseEvent.id === 'parking-figure' && state.flags.includes('followed-warning')) {
     return { ...baseEvent, description: 'На камере человек стоит спиной к мотелю. Он не двигается и не приближается к дверям. Кажется, предупреждение изменило то, что происходит снаружи.' };
   }
+  if (baseEvent.id === 'parking-figure' && state.flags.includes('answered-phone')) {
+    return { ...baseEvent, title: 'Женщина у въезда', description: 'На парковке стоит женщина в светлом пальто. Она не смотрит на камеры — только на входную дверь. Когда ты подносишь руку к замку, телефон за стойкой коротко звонит один раз.' };
+  }
+  if (baseEvent.id === 'parking-figure' && state.flags.includes('ignored-phone')) {
+    return { ...baseEvent, title: 'Фигура у фонаря', description: 'Человек стоит под дальним фонарём лицом к мотелю. На стекле входной двери появляется запотевший овал, будто кто-то снаружи только что приложил к нему ладонь.' };
+  }
   if (baseEvent.id === 'parking-figure' && state.flags.includes('guest-bell-exposed-refused')) {
     return { ...baseEvent, description: 'У въезда стоит человек. Теперь ты знаешь, что бумага Белла была подделкой. Но откуда этот человек знает, что ты его разоблачил?' };
   }
@@ -1658,6 +1664,40 @@ export function resolvePhoneWhisper(state: GameState, decision: 'answer' | 'igno
   const flag = decision === 'answer' ? 'answered-phone' : decision === 'ignore' ? 'ignored-phone' : 'followed-warning';
   const next = { ...state, flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag] };
   return resolveNightEvent(appendJournal(next, messages[decision], 'warning'));
+}
+
+export function resolveParkingFigure(state: GameState, decision: 'record' | 'look-away'): GameState {
+  if (state.activeEvent !== 'parking-figure') return state;
+  const recordedFlag = 'parking-figure-' + state.day + '-record';
+  const ignoredFlag = 'parking-figure-' + state.day + '-look-away';
+  if (state.flags.includes(recordedFlag) || state.flags.includes(ignoredFlag)) return state;
+  const answered = state.flags.includes('answered-phone');
+  const ignored = state.flags.includes('ignored-phone');
+  const detail = decision === 'record'
+    ? answered
+      ? 'Ты сохранил запись. Женщина у въезда не двинулась, но на последнем кадре её отражение уже стоит по другую сторону стеклянной двери.'
+      : ignored
+        ? 'Ты сохранил запись. Фигура не шевелилась, пока горел индикатор записи. На последнем кадре ладонь на стекле оказалась внутри мотеля.'
+        : 'Ты сохранил запись. Человек под фонарём не попал ни в один кадр целиком: каждый раз камера фиксировала только пустую парковку и мокрый свет.'
+    : answered
+      ? 'Ты отвёл взгляд от монитора. Через несколько секунд входная дверь тихо щёлкнула, хотя ты не подходил к ней.'
+      : ignored
+        ? 'Ты выключил монитор. Снаружи раздался один глухой удар по стеклу, а затем кто-то прошёл вдоль стены к закрытому крылу.'
+        : 'Ты выключил монитор. Когда снова посмотрел в окно, фонарь освещал пустую парковку.';
+  const evidence: Evidence = {
+    id: 'parking-figure-record-' + state.day,
+    title: answered ? 'Запись женщины у въезда' : ignored ? 'Запись фигуры у фонаря' : 'Неполная запись парковки',
+    detail,
+    location: 'Комната наблюдения · камера 01'
+  };
+  return {
+    ...state,
+    flags: [...state.flags, decision === 'record' ? recordedFlag : ignoredFlag],
+    evidence: decision === 'record' && !state.evidence.some(item => item.id === evidence.id) ? [evidence, ...state.evidence] : state.evidence,
+    journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: decision === 'record' ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40),
+    activeEvent: null,
+    resolvedEvents: state.resolvedEvents.includes('parking-figure') ? state.resolvedEvents : [...state.resolvedEvents, 'parking-figure']
+  };
 }
 
 export function triggerParkingEvent(state: GameState): GameState {
