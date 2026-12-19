@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, guestArrivalMinute, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, resolveParkingFigure, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, askRegularGuestQuestion, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
+  inspectRoom08, resolveGuest, guestArrivalMinute, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, resolveParkingFigure, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, askRegularGuestQuestion, inspectLaundryShelf, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
 function simulateEconomyPolicy(acceptSuspicious: boolean, shifts = 5) {
@@ -1849,6 +1849,33 @@ describe('opening shift conversation', () => {
     expect(asked.state.guest?.suspicious).toBe(false);
     expect(askRegularGuestQuestion(asked.state, 'route').error).toMatch(/уже спрашивал/i);
     expect(askRegularGuestQuestion(initial, 'coffee').state.flags).toContain('first-shift-miller-coffee');
+  });
+
+  it('lets Margaret share an ordinary detail about her move without creating a clue', () => {
+    const initial = { ...createInitialState(), guest: guests.find(guest => guest.id === 'regular-margaret')!, guestIndex: 3 };
+    const asked = askRegularGuestQuestion(initial, 'sister');
+    expect(asked.error).toBeUndefined();
+    expect(asked.response).toContain('оставила свет на кухне');
+    expect(asked.state.flags).toContain('first-shift-margaret-sister');
+    expect(asked.state.journal[0].kind).toBe('normal');
+    expect(asked.state.evidence).toEqual([]);
+    expect(asked.state.guest?.suspicious).toBe(false);
+    expect(askRegularGuestQuestion(asked.state, 'sister').error).toMatch(/уже спрашивал/i);
+    expect(askRegularGuestQuestion({ ...initial, day: 2 }, 'sister').error).toBeTruthy();
+  });
+
+  it('records the laundry shelf note once as ordinary motel housekeeping', () => {
+    const initial = createInitialState();
+    const inspected = inspectLaundryShelf(initial);
+    expect(inspected.error).toBeUndefined();
+    expect(inspected.state.flags).toContain('first-shift-laundry-note');
+    expect(inspected.state.journal[0].kind).toBe('normal');
+    expect(inspected.state.journal[0].text).toContain('Одна мерная ложка');
+    expect(inspectLaundryShelf(inspected.state).error).toMatch(/уже осмотрел/i);
+    expect(loadGame(JSON.stringify(inspected.state)).flags).toContain('first-shift-laundry-note');
+    expect(inspectLaundryShelf({ ...initial, day: 2 }).error).toBeTruthy();
+    expect(inspectLaundryShelf({ ...initial, night: true }).error).toBeTruthy();
+  });
   });
 
   it('keeps Thomas small talk unavailable outside the first shift or after he leaves', () => {

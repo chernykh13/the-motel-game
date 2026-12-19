@@ -483,7 +483,7 @@ export function inspectGuest(state: GameState): GameState {
 }
 
 export type OpeningQuestion = 'stairs' | 'journey' | 'owner';
-export type RegularGuestQuestion = 'route' | 'coffee';
+export type RegularGuestQuestion = 'route' | 'coffee' | 'sister';
 
 export function askOpeningQuestion(state: GameState, topic: OpeningQuestion): { state: GameState; response: string; error?: string } {
   const guest = state.guest;
@@ -530,23 +530,27 @@ export function askOpeningQuestion(state: GameState, topic: OpeningQuestion): { 
 
 export function askRegularGuestQuestion(state: GameState, topic: RegularGuestQuestion): { state: GameState; response: string; error?: string } {
   const guest = state.guest;
-  if (!guest || guest.id !== 'miller' || state.day !== 1 || state.night) {
-    return { state, response: '', error: 'Томас уже ушёл. Сейчас этот разговор невозможен.' };
+  const isThomas = guest?.id === 'miller' && (topic === 'route' || topic === 'coffee');
+  const isMargaret = guest?.id === 'regular-margaret' && topic === 'sister';
+  if (!guest || (!isThomas && !isMargaret) || state.day !== 1 || state.night) {
+    return { state, response: '', error: 'Сейчас этот разговор невозможен. Гость уже ушёл или занят своими делами.' };
   }
-  const flag = 'first-shift-miller-' + topic;
+  const flag = isThomas ? 'first-shift-miller-' + topic : 'first-shift-margaret-sister';
   if (state.flags.includes(flag)) return { state, response: '', error: 'Ты уже спрашивал об этом.' };
   const responses: Record<RegularGuestQuestion, string> = {
     route: '«Лет десять езжу по этой дороге. Раньше здесь была заправка с круглосуточной кухней. Лучший кофе на всём маршруте — и совершенно ужасные пироги».',
-    coffee: '«Крепкий — самое то. Когда ведёшь всю ночь, уже не важно, какой он на вкус. Главное, чтобы был горячим».'
+    coffee: '«Крепкий — самое то. Когда ведёшь всю ночь, уже не важно, какой он на вкус. Главное, чтобы был горячим».',
+    sister: '«Если без пробок, часа три. Она сказала, что оставила свет на кухне, чтобы я не искала ключи. Я уже неделю собираюсь к ней переехать. Всё откладывала, а сегодня просто села в машину».'
   };
   const response = responses[topic];
-  const question = topic === 'route' ? '«Давно ездите по этой трассе?»' : '«Кофе всегда такой крепкий?»';
+  const question = topic === 'route' ? '«Давно ездите по этой трассе?»' : topic === 'coffee' ? '«Кофе всегда такой крепкий?»' : '«Далеко ещё ехать к вашей сестре?»';
+  const guestName = isThomas ? 'Томаса' : 'Маргарет';
   const time = formatNightTime(state.shiftMinute);
   return {
     state: {
       ...state,
       flags: [...state.flags, flag],
-      journal: [{ time, text: 'Ты спросил Томаса: ' + question + ' ' + response, kind: 'normal' as const }, ...state.journal].slice(0, 40)
+      journal: [{ time, text: 'Ты спросил ' + guestName + ': ' + question + ' ' + response, kind: 'normal' as const }, ...state.journal].slice(0, 40)
     },
     response
   };
@@ -1153,6 +1157,22 @@ export function getLastShiftReport(state: GameState): ShiftReport | null {
 
 export const LAUNDRY_WASH_COST = 3;
 export const LAUNDRY_WASH_MINUTES = 30;
+
+export function inspectLaundryShelf(state: GameState): { state: GameState; error?: string } {
+  if (state.day !== 1 || state.night) return { state, error: 'На полке больше нечего искать.' };
+  if (state.flags.includes('first-shift-laundry-note')) return { state, error: 'Ты уже осмотрел полку.' };
+  return {
+    state: {
+      ...state,
+      flags: [...state.flags, 'first-shift-laundry-note'],
+      journal: [{
+        time: formatNightTime(state.shiftMinute),
+        text: 'На полке под банкой порошка лежит выцветшая карточка с почерком прежнего владельца: «Одна мерная ложка. Не перегружать барабан — ремень опять придётся менять». Обычная хозяйственная заметка, оставленная на видном месте.',
+        kind: 'normal'
+      }, ...state.journal].slice(0, 40)
+    }
+  };
+}
 
 export function washLaundry(state: GameState): { state: GameState; error?: string } {
   if (state.dirtyLaundry < 1) return { state, error: 'Корзина пуста. Грязного белья для стирки нет.' };

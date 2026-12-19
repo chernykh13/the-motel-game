@@ -7,13 +7,14 @@ import {
 } from '../game/engine';
 import ScenePortals from './ScenePortals';
 
-function LaundryRoom({ game, onWash, onNavigate }: { game: GameState; onWash: () => void; onNavigate: (target: string) => void }) {
+function LaundryRoom({ game, onWash, onInspectShelf, onNavigate }: { game: GameState; onWash: () => void; onInspectShelf: () => void; onNavigate: (target: string) => void }) {
   const [selected, setSelected] = useState<'washer'|'basket'|null>(null);
   return <section className="laundry-room">
     <div className="laundry-scene">
       <div className="laundry-ceiling-light"/>
       <div className="laundry-pipes"><i/><i/><i/></div>
       <div className="laundry-shelf"><span>DETERGENT</span><i/><i/><b>SOAP</b></div>
+      {game.day === 1 && !game.night && !game.flags.includes('first-shift-laundry-note') && <button className="laundry-shelf-hotspot" onClick={onInspectShelf} aria-label="Осмотреть полку с моющими средствами"><span>ОСМОТРЕТЬ ПОЛКУ</span></button>}
       <button className={'laundry-basket'+(selected==='basket'?' selected':'')} onClick={()=>setSelected(selected==='basket'?null:'basket')} aria-label="Корзина с грязным бельём"><span/><i/><i/><b>LINEN</b></button>
       <button className={'laundry-washer'+(selected==='washer'?' selected':'')} onClick={()=>setSelected(selected==='washer'?null:'washer')} aria-label="Стиральная машина"><span className="washer-panel"><i/><b>04:30</b><i/></span><span className="washer-door"><i/></span><small>WHIRLPOOL · 1989</small></button>
       <div className="laundry-floor"/>
