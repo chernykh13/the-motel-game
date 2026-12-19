@@ -1,4 +1,4 @@
-# THE MOTEL — prototype 3.7
+# THE MOTEL — prototype 3.9
 
 A portrait-first atmospheric horror game about running a small family motel on the edge of an American town in the late 1980s. Built with React, TypeScript and Vite. The primary target is an iPhone-sized vertical screen, with a responsive desktop web version and Telegram Mini App integration.
 
@@ -52,11 +52,11 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **122 test scenarios**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **125 test scenarios**.
 
 Latest verified production build:
-- Commit: `97605a92abff8cac2c10b7f50f295445d7fd5ed2`
-- Vitest: 122 passed
+- Commit: `d5a52858a8430a67717e7dd01f2dcb24dbc8e150`
+- Vitest: 125 passed
 - TypeScript: passed
 - Vite: passed
 - Render deployment: live
@@ -77,7 +77,7 @@ The active development branch is `feat/gameplay-loop`. Pull request #1 is open a
 
 Next major work:
 1. Extend economy simulations to include night incidents, optional guest service, and long-term repair priorities.
-2. Expand returning guest arcs and consequences across several shifts.
+2. Expand returning guest arcs with distinct story branches and consequences across several shifts.
 3. Add more environment-specific night events that react to maintenance condition and previous decisions.
 4. Upgrade final art, character animation and authored sound.
 5. Implement account-backed cross-device saves and complete Telegram identity integration.
@@ -179,3 +179,11 @@ Next major work:
 - Added a forecast consistency check: the predicted morning balance before check-in matches the forecast recalculated immediately after accepting that guest.
 - No economy prices were changed: the simulation did not provide evidence that the current core prices need arbitrary adjustment.
 - Render production build for commit `97605a92abff8cac2c10b7f50f295445d7fd5ed2` passed all 122 tests, TypeScript and Vite.
+
+
+## Returning guest service memories · 3.9
+- Guest memory now records the outcome of the last in-room service issue: resolved or missed.
+- Successfully resolving a guest's complaint increases trust and is remembered when that character returns; leaving a complaint unanswered at dawn lowers trust and changes the returning guest's greeting.
+- The memory field is optional and safely migrated, so older local saves remain compatible.
+- Added regression coverage for both outcomes, return dialogue, and legacy/invalid save data.
+- Render production build for commit `d5a52858a8430a67717e7dd01f2dcb24dbc8e150` reached `live`; all 125 tests passed, TypeScript and Vite succeeded.
