@@ -173,7 +173,7 @@ describe('THE MOTEL game loop', () => {
     expect(loadGame(JSON.stringify(fulfilled.state)).flags).toContain('guest-request-regular-robert-borrow-a-pen-fulfilled');
   });
 
-  it('does not trigger resident movement or corridor incidents for ordinary-only occupancy', () => {
+  it('allows an ordinary returning guest to trigger the shared resident movement incident', () => {
     const guest = guestForShift(1, 3)!;
     const state = {
       ...createInitialState(),
@@ -182,7 +182,9 @@ describe('THE MOTEL game loop', () => {
       rooms: { ...createInitialState().rooms, [guest.room]: 'occupied' as const },
       roomResidents: { [guest.room]: guest.id }
     };
-    expect(advanceNightTime(state, 20).event).toBeNull();
+    const result = advanceNightTime(state, 20);
+    expect(result.event?.id).toBe('resident-movement');
+    expect(result.event?.title).toContain(guest.room);
   });
 
   it('gives the new visitors individual clues, testimony and requests', () => {
