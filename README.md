@@ -52,20 +52,20 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **199 passing tests**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **205 passing tests**.
 
 Latest verified preview build:
-- Commit: `440f2877a19110cc4ab6be9897e7bf9c25276a07`
-- Vitest: 199 passed
+- Commit: `d4bf6624dc8b27bbacf257173438420272ad51a8`
+- Vitest: 205 passed across 8 test files
 - TypeScript: passed
 - Vite: passed
-- Render deployment: live
+- Render deployment: `dep-dcjqj0a35qos73ch4il0` — live
 
 GitHub Actions currently fails before allocating a runner; the job reports no runner and executes no workflow steps. Render's production build is therefore currently the verified test/build gate. The GitHub Actions runner issue remains open.
 
 ## Current limitations
 
-- Saves are local to the current browser/device. There is no account system or cross-device synchronisation yet.
+- Saves are local to the current browser/device. The game now keeps a validated previous autosave and can recover from a damaged primary save; JSON export/import supports manual transfer between devices. There is no account system or automatic cross-device synchronisation yet.
 - Telegram launch integration is present, but Telegram identity authentication and a backend are not connected.
 - Character/environment art uses custom SVG and CSS illustration. Full hand-painted animation and authored audio recordings are not yet integrated.
 - Guest schedules and night events are prototype logic, not the complete long-form narrative campaign.
@@ -76,7 +76,7 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 The active development branch is `feat/gameplay-loop`. Pull request #1 is open against `main` and intentionally unmerged. Do not merge it without explicit approval.
 
 Next major work:
-1. Add portable save export/import or account-backed cross-device saves.
+1. Design account-backed cross-device save synchronisation without weakening local recovery.
 2. Complete Telegram identity integration only after the backend and privacy model are defined.
 3. Run structured iPhone-in-Telegram, Safari and desktop QA using `docs/RELEASE_CHECKLIST.md`.
 4. Finish content pacing, balance and long-session playtesting.
