@@ -3,10 +3,23 @@ import {
   createInitialState,
   isCameraSignalLost,
   resolveMaintenanceNightEvent,
+  advanceShift,
   type GameState
 } from './engine';
 
 describe('critical maintenance consequences', () => {
+  it('warns about failing systems when the night shift begins', () => {
+    const state: GameState = {
+      ...createInitialState(),
+      maintenance: { heating: 42, plumbing: 100, electrical: 18 }
+    };
+    const next = advanceShift(state);
+    expect(next.night).toBe(true);
+    expect(next.journal[0].time).toBe('22:00');
+    expect(next.journal[0].text).toContain('отопление (42%)');
+    expect(next.journal[0].text).toContain('электрика (18%)');
+  });
+
   it('keeps critical electrical camera failures active across a wider part of the night', () => {
     const state: GameState = {
       ...createInitialState(),
