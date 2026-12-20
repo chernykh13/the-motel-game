@@ -68,8 +68,7 @@ describe('corridor intruder', () => {
       activeEvent: 'corridor-intruder',
       flags: ['corridor-intruder-locked-2', 'corridor-intruder-locked-3']
     };
-    const event = (awaitable => awaitable)(state);
-    const result = advanceNightTime({ ...event, activeEvent: null, nightMinute: 25 * 60 + 10 }, 20);
+    const result = advanceNightTime({ ...state, activeEvent: null, nightMinute: 25 * 60 + 10 }, 20);
     expect(result.event?.title).toBe('Оно проверяет твои замки');
     expect(result.event?.description).toContain('замок гостевого крыла');
   });
