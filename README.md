@@ -52,14 +52,14 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **205 passing tests**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **206 passing tests**.
 
 Latest verified preview build:
-- Commit: `9a9d602f1ca499f79c4b2ac38ae36a63df61f4fd`
-- Vitest: 205 passed across 8 test files
+- Commit: `3eea4a391ca29049687c036caa81a489e93704d4`
+- Vitest: 206 passed across 9 test files
 - TypeScript: passed
 - Vite: passed
-- Render deployment: `dep-dcjqjjgn74is739agurg` — live
+- Render deployment: `dep-dcjs2bo473hc73dap4a0` — live
 
 GitHub Actions currently fails before allocating a runner; the job reports no runner and executes no workflow steps. Render's production build is therefore currently the verified test/build gate. The GitHub Actions runner issue remains open.
 
@@ -180,6 +180,12 @@ Next major work:
 - No economy prices were changed: the simulation did not provide evidence that the current core prices need arbitrary adjustment.
 - Render production build for commit `97605a92abff8cac2c10b7f50f295445d7fd5ed2` passed all 122 tests, TypeScript and Vite.
 
+
+## Long-run economy balance · 3.9
+- Added a deterministic ten-shift simulation using the live guest acceptance, end-of-night settlement, laundry and room-cleaning functions.
+- Compared cautious play (refusing suspicious guests) with risk-taking play (accepting them whenever a prepared room is available).
+- Both strategies remain solvent across ten complete shifts, continue accepting guests, and can return every occupied room to service; risk-taking remains the higher-income path.
+- No prices or difficulty values were changed: the longer simulation supports keeping the current economy rather than making arbitrary balance adjustments.
 
 ## Environmental depth and character presence · 4.2
 - Added slow, restrained camera drift to the reception, corridor, guest-room and room 08 illustrations to create a sense of physical depth without moving hotspots or changing scene geometry.
