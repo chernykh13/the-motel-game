@@ -47,6 +47,31 @@ describe('personal night behavior for returning guests', () => {
     expect(distrusted?.description).toContain('замок медленно поворачивается');
   });
 
+  it('changes a returning guest after an anomaly from a previous night', () => {
+    const currentNight = residentState('regular-margaret', '01', 'resident-movement');
+    const sameNight = getActiveNightEvent({
+      ...currentNight,
+      day: 2,
+      flags: [...currentNight.flags, 'guest-night-exposure-regular-margaret-2']
+    });
+    expect(sameNight?.description).not.toContain('мелодия продолжается из её сумки');
+
+    const nextNight = getActiveNightEvent({
+      ...currentNight,
+      day: 3,
+      flags: [...currentNight.flags, 'guest-night-exposure-regular-margaret-2']
+    });
+    expect(nextNight?.description).toContain('мелодия продолжается из её сумки');
+
+    const changedAgain = getActiveNightEvent({
+      ...currentNight,
+      day: 4,
+      flags: [...currentNight.flags, 'guest-night-exposure-regular-margaret-2', 'guest-night-exposure-regular-margaret-3']
+    });
+    expect(changedAgain?.title).toContain('Что-то изменилось');
+    expect(changedAgain?.description).toContain('глаза медленно следуют за тобой');
+  });
+
   it('keeps the existing generic encounter for story guests', () => {
     const event = getActiveNightEvent(residentState('evelyn', '04', 'resident-movement'));
     expect(event?.title).toContain('Шаги за дверью');
