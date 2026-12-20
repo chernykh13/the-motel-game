@@ -75,6 +75,24 @@ describe('guest mimic', () => {
     expect(getActiveNightEvent(wary)?.description).toContain('Ты не пустил меня тогда');
   });
 
+  it('lets the corridor intruder leave a trace in the following mimic encounter', () => {
+    const investigated = {
+      ...mimicState(),
+      day: 4,
+      activeEvent: 'guest-mimic',
+      flags: ['corridor-intruder-investigated-3']
+    };
+    const event = getActiveNightEvent(investigated);
+    expect(event?.title).toBe('Оно пришло за ним');
+    expect(event?.description).toContain('повторяет его движения с задержкой в один кадр');
+
+    const locked = {
+      ...investigated,
+      flags: ['corridor-intruder-locked-3']
+    };
+    expect(getActiveNightEvent(locked)?.description).toContain('Дверь гостевого крыла');
+  });
+
   it('escalates to a double-presence sighting on the fifth night', () => {
     const state = { ...mimicState(), day: 5, activeEvent: 'guest-mimic' };
     const result = getActiveNightEvent(state);
