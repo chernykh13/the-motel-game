@@ -671,7 +671,7 @@ describe('THE MOTEL game loop', () => {
         night: true,
         rooms: { ...initial.rooms, [guest.room]: 'occupied' as const },
         roomResidents: { [guest.room]: guest.id },
-        flags: ['resident-movement-room-' + guest.room, 'camera-viewed-hall']
+        flags: ['resident-movement-room-' + guest.room, 'camera-viewed-hall', 'camera-viewed-1-hall']
       };
       const recorded = recordResidentMovement(state, guest.room);
       expect(recorded.evidence[0].detail).toContain(guest.clue);
@@ -686,7 +686,7 @@ describe('THE MOTEL game loop', () => {
       night: true,
       rooms: { ...initial.rooms, '01': 'occupied' as const },
       roomResidents: { '01': 'regular-margaret' },
-      flags: ['resident-movement-room-01', 'camera-viewed-hall'],
+      flags: ['resident-movement-room-01', 'camera-viewed-hall', 'camera-viewed-1-hall'],
       guestMemory: {
         'regular-margaret': { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 2, wasInspected: true, documentsChecked: true }
       }
@@ -1462,7 +1462,7 @@ describe('THE MOTEL game loop', () => {
     let state = inspectCamera(createInitialState(), 'hall');
     state = { ...state, flags: [...state.flags, 'parking-figure'] };
     expect(recordCameraFigure(state).evidence).toHaveLength(0);
-    const night = { ...advanceShift(createInitialState()), flags: ['parking-figure', 'camera-viewed-hall'] };
+    const night = { ...advanceShift(createInitialState()), flags: ['parking-figure', 'camera-viewed-hall', 'camera-viewed-1-hall'] };
     expect(recordCameraFigure(night).evidence).toHaveLength(0);
   });
 
@@ -1999,4 +1999,53 @@ describe('opening shift conversation', () => {
     expect(resolveGuestRequest(alreadySeen, 'fulfill').state.journal[0].text).not.toContain('две чашки');
   });
 
+});
+
+
+describe('nightly camera verification', () => {
+  it('does not let a previous night camera inspection authorize a parking recording', () => {
+    const stale = {
+      ...createInitialState(),
+      day: 2,
+      night: true,
+      flags: ['parking-figure', 'camera-viewed-parking', 'camera-viewed-1-parking']
+    };
+    expect(recordCameraFigure(stale)).toBe(stale);
+
+    const viewedTonight = inspectCamera(stale, 'parking');
+    const recorded = recordCameraFigure(viewedTonight);
+    expect(recorded.flags).toContain('camera-recorded-figure');
+  });
+
+  it('requires a current-night hallway check for resident movement recordings', () => {
+    const initial = createInitialState();
+    const stale = {
+      ...initial,
+      day: 2,
+      night: true,
+      rooms: { ...initial.rooms, '01': 'occupied' as const },
+      roomResidents: { '01': 'regular-margaret' },
+      flags: ['resident-movement-room-01', 'camera-viewed-hall', 'camera-viewed-1-hall']
+    };
+    expect(recordResidentMovement(stale, '01')).toBe(stale);
+
+    const recorded = recordResidentMovement(inspectCamera(stale, 'hall'), '01');
+    expect(recorded.flags).toContain('camera-recorded-resident-movement');
+  });
+
+  it('requires a current-night hallway check for corridor encounter recordings', () => {
+    const initial = createInitialState();
+    const stale = {
+      ...initial,
+      day: 2,
+      night: true,
+      rooms: { ...initial.rooms, '01': 'occupied' as const },
+      roomResidents: { '01': 'regular-margaret' },
+      flags: ['resident-corridor-room-01', 'camera-viewed-hall', 'camera-viewed-1-hall']
+    };
+    expect(recordResidentCorridorMovement(stale, '01')).toBe(stale);
+
+    const recorded = recordResidentCorridorMovement(inspectCamera(stale, 'hall'), '01');
+    expect(recorded.flags).toContain('camera-recorded-resident-corridor');
+  });
 });
