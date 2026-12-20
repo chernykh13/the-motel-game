@@ -101,6 +101,7 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 - Added a system-specific illustrated workbench treatment with mobile-responsive layout; no new save fields or migration required.
 - Repair controls now name the exact current action (for example, isolate the line, replace the valve, or test the seal) instead of using a generic action label.
 - The maintenance log now displays system-specific symptoms that escalate with condition: boiler knocks and unstable pressure, plumbing leaks and falling water pressure, or flickering lights and unstable electrical contacts.
+- Critical failures below 25% now have stronger gameplay consequences: electrical outages disable cameras for a longer night window, a severe plumbing rupture can spoil two laundry loads without a prior patrol, and ignoring a severe heating failure costs the resident more trust.
 
 ## Current limitations
 
