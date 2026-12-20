@@ -6,12 +6,12 @@ type Props = {
   onNavigate: (screen: string) => void;
 };
 
-const patrolStops: Array<{ id: NightPatrolLocation; screen: string; label: string; detail: string }> = [
-  { id: 'reception', screen: 'desk', label: 'Ресепшен', detail: 'Телефон и вход' },
-  { id: 'corridor', screen: 'rooms', label: 'Коридор', detail: 'Двери и номера' },
-  { id: 'parking', screen: 'parking', label: 'Парковка', detail: 'Въезд и фонари' },
-  { id: 'laundry', screen: 'laundry', label: 'Прачечная', detail: 'Служебное крыло' },
-  { id: 'owner-room', screen: 'owner-room', label: 'Комната владельца', detail: 'Старые помещения' }
+const patrolStops: Array<{ id: NightPatrolLocation; screen: string; label: string; detail: string; doneDetail: string }> = [
+  { id: 'reception', screen: 'desk', label: 'Ресепшен', detail: 'Телефон и вход', doneDetail: 'Записка у телефона замечена' },
+  { id: 'corridor', screen: 'rooms', label: 'Коридор', detail: 'Двери и номера', doneDetail: 'Путь и двери проверены' },
+  { id: 'parking', screen: 'parking', label: 'Парковка', detail: 'Въезд и фонари', doneDetail: 'Площадка сверена с камерами' },
+  { id: 'laundry', screen: 'laundry', label: 'Прачечная', detail: 'Шланги и бельё', doneDetail: 'Чистое бельё убрано от протечки' },
+  { id: 'owner-room', screen: 'owner-room', label: 'Комната владельца', detail: 'Старые помещения', doneDetail: 'Старая проводка изучена' }
 ];
 
 const cameraIds = ['parking', 'hall', 'laundry', 'stairs'];
@@ -47,7 +47,7 @@ export default function NightWatchPanel({ game, screen, onNavigate }: Props) {
       {patrolStops.map(stop => {
         const done = game.flags.includes('night-patrol-' + game.day + '-' + stop.id);
         return <button key={stop.id} className={(screen === stop.screen ? 'current ' : '') + (done ? 'done' : '')} onClick={() => onNavigate(stop.screen)}>
-          <b>{stop.label}</b><small>{done ? 'Проверено' : stop.detail}</small>
+          <b>{stop.label}</b><small>{done ? stop.doneDetail : stop.detail}</small>
         </button>;
       })}
     </div>
