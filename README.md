@@ -52,14 +52,14 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **206 passing tests**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **208 passing tests**.
 
 Latest verified preview build:
-- Commit: `3eea4a391ca29049687c036caa81a489e93704d4`
-- Vitest: 206 passed across 9 test files
+- Commit: `9badedd3965e1d4ac8afa8d3950fc835710aeb42`
+- Vitest: 208 passed across 10 test files
 - TypeScript: passed
 - Vite: passed
-- Render deployment: `dep-dcjs2bo473hc73dap4a0` — live
+- Render deployment: `dep-dcjs3h5flo6c73b1ncmg` — live
 
 GitHub Actions currently fails before allocating a runner; the job reports no runner and executes no workflow steps. Render's production build is therefore currently the verified test/build gate. The GitHub Actions runner issue remains open.
 
@@ -214,3 +214,11 @@ Next major work:
 - The memory field is optional and safely migrated, so older local saves remain compatible.
 - Added regression coverage for both outcomes, return dialogue, and legacy/invalid save data.
 - Render production build for commit `d5a52858a8430a67717e7dd01f2dcb24dbc8e150` reached `live`; all 125 tests passed, TypeScript and Vite succeeded.
+
+
+## Same-minute night event handling · 4.3
+- Fixed the night scheduler so an event scheduled for the exact minute already reached is still eligible after the previous event at that minute has been resolved.
+- This prevents the overlapping 02:40 events (Peter's mimic and the Room 08 camera anomaly) from silently dropping whichever event was second in the schedule.
+- Resolved-event flags continue to prevent repeats; the second event is surfaced on the next time-advance action without moving the in-game clock forward.
+- Added regression coverage for both events being eligible together, the second event firing at the same timestamp, and the resolved pair not replaying.
+- Render production build for commit `9badedd3965e1d4ac8afa8d3950fc835710aeb42` reached `live`; all 208 tests passed, TypeScript and Vite succeeded.
