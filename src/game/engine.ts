@@ -205,7 +205,7 @@ export function recordNightPatrol(state: GameState, location: NightPatrolLocatio
 }
 
 export function recordCameraFigure(state: GameState): GameState {
-  if (!state.night || !state.flags.includes('parking-figure') || !state.flags.includes('camera-viewed-parking') || state.flags.includes('camera-recorded-figure')) return state;
+  if (!state.night || !state.flags.includes('parking-figure') || !state.flags.includes('camera-viewed-' + state.day + '-parking') || state.flags.includes('camera-recorded-figure')) return state;
   const evidence: Evidence = {
     id: 'camera-parking-figure',
     title: 'Фигура на записи камеры',
@@ -223,7 +223,7 @@ export function recordCameraFigure(state: GameState): GameState {
 
 export function recordResidentCorridorMovement(state: GameState, roomId: string): GameState {
   const presenceFlag = 'resident-corridor-room-' + roomId;
-  if (!state.night || !state.flags.includes(presenceFlag) || !state.flags.includes('camera-viewed-hall') || state.flags.includes('camera-recorded-resident-corridor')) return state;
+  if (!state.night || !state.flags.includes(presenceFlag) || !state.flags.includes('camera-viewed-' + state.day + '-hall') || state.flags.includes('camera-recorded-resident-corridor')) return state;
   const evidence: Evidence = {
     id: 'camera-resident-corridor-' + roomId,
     title: 'Силуэт в коридоре · номер ' + roomId,
@@ -324,7 +324,7 @@ export function resolveResidentCorridorEncounter(state: GameState, roomId: strin
 
 export function recordResidentMovement(state: GameState, roomId: string): GameState {
   const flag = 'resident-movement-room-' + roomId;
-  if (!state.night || !state.flags.includes(flag) || !state.flags.includes('camera-viewed-hall') || state.flags.includes('camera-recorded-resident-movement')) return state;
+  if (!state.night || !state.flags.includes(flag) || !state.flags.includes('camera-viewed-' + state.day + '-hall') || state.flags.includes('camera-recorded-resident-movement')) return state;
   const guest = getResidentForRoom(state, roomId);
   const cameraDetails: Record<string, string> = {
     'regular-margaret': 'На записи дверь номера остаётся закрытой. Полоска света под ней пульсирует, будто кто-то ходит с фонарём, но тень от человека всё время остаётся на месте. На последнем кадре бумажный пакет за дверью оказывается мокрым с внутренней стороны.',
