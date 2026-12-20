@@ -1485,6 +1485,14 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
     if (state.day >= 5) {
       return { ...baseEvent, title: 'Два Питера', description: 'На мониторе холла Питер стоит за стойкой и смотрит прямо в объектив. Камера коридора показывает его у двери номера ' + roomId + '. Оба изображения синхронно поднимают голову. Из динамика звучит один и тот же голос: «Ты ведь уже выбрал, кому верить». В книге регистрации обе подписи теперь выглядят одинаково.' };
     }
+    const intruderInvestigatedYesterday = state.flags.includes('corridor-intruder-investigated-' + previousDay);
+    const intruderLockedYesterday = state.flags.includes('corridor-intruder-locked-' + previousDay);
+    if (intruderInvestigatedYesterday || intruderLockedYesterday) {
+      const intruderTrace = intruderInvestigatedYesterday
+        ? 'За спиной Питера на записи коридора стоит высокая фигура. Она повторяет его движения с задержкой в один кадр. Когда Питер поворачивает голову, фигура остаётся неподвижной.'
+        : 'Дверь гостевого крыла на записи открывается внутрь, хотя замок на панели показывает, что она заперта. Питер стоит по другую сторону стекла и смотрит на пустой коридор.';
+      return { ...baseEvent, title: 'Оно пришло за ним', description: 'Камера холла показывает Питера у стойки. На соседнем канале происходит нечто, чего вчера там не было. ' + intruderTrace + ' Из динамика доносится шёпот: «Теперь он знает, где ты его видел».' };
+    }
     if (comparedCamerasYesterday) {
       return { ...baseEvent, title: 'Он видел сохранённую запись', description: 'Монитор сам переключается на архив вчерашней ночи. На сохранённом кадре Питер у стойки медленно поворачивает голову к объективу. В соседнем окне запись коридора остаётся неподвижной — но теперь на стекле монитора виден отпечаток ладони с той стороны. Из номера ' + roomId + ' доносится шёпот: «Зачем ты оставил нас обоих?»' };
     }
