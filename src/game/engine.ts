@@ -1344,7 +1344,10 @@ export function advanceShift(state: GameState): GameState {
     eventSeen: false,
     serviceIssues,
     guestMemory,
-    flags: chapterOneComplete ? [...state.flags, 'chapter-1-complete'] : state.flags,
+    flags: [
+      ...state.flags.filter(flag => !flag.startsWith('resident-movement-room-') && !flag.startsWith('resident-corridor-room-')),
+      ...(chapterOneComplete ? ['chapter-1-complete'] : [])
+    ],
     journal: [balanceEntry, ...missedEntries, ...(chapterOneEntry ? [chapterOneEntry] : []), ...state.journal].slice(0, 40)
   };
 }
