@@ -1391,6 +1391,7 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 26 * 60 + 40, event: { id: 'guest-mimic', title: 'Постоялец не в своём номере', description: 'Из номера доносится голос Питера. Он просит не открывать дверь и говорит, что кто-то стоит у стойки. Но ты только что видел Питера в комнате на камере.', time: '02:40', kind: 'warning' }, requires: state => state.day >= 3 && Object.values(state.roomResidents).includes('regular-peter') && !state.flags.includes('guest-mimic-resolved-' + state.day) },
   { minute: 23 * 60 + 50, event: { id: 'confession-echo', title: 'Отголосок признания', description: 'После разговора с постояльцем мотель будто повторяет его слова. Что-то изменилось за стенами.', time: '23:50', kind: 'warning' }, requires: state => pendingConfessionEcho(state) !== null },
 
+  { minute: 24 * 60 + 35, event: { id: 'empty-room-visitor', title: 'Кто-то в пустом номере', description: 'На камере номера 04 видно высокую фигуру. Номер пуст, дверь закрыта, но фигура стоит лицом к стене и медленно поворачивает голову к объективу.', time: '00:35', kind: 'warning' }, requires: state => state.day >= 2 && state.rooms['04'] !== 'occupied' && !state.flags.includes('empty-room-visitor-resolved-' + state.day) },
   { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => guests.some(guest => guest.id === id)) },
   { minute: 24 * 60 + 50, event: { id: 'electrical-failure', title: 'Свет за стойкой', description: 'Лампы дважды гаснут. Из щитка за стеной доносится сухой треск, а мониторы камер покрываются рябью.', time: '00:50', kind: 'warning' }, requires: state => state.maintenance.electrical < 50 },
   { minute: 26 * 60 + 5, event: { id: 'plumbing-leak', title: 'Вода под дверью', description: 'Из прачечной доносится непрерывный шум воды. Тонкая тёмная полоска уже ползёт по полу в коридор.', time: '02:05', kind: 'warning' }, requires: state => state.maintenance.plumbing < 50 },
@@ -1528,6 +1529,13 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
           : 'Фигура стоит у того же номера, что и прошлой ночью.';
       return { ...baseEvent, title: lockedBefore >= 2 ? 'Оно проверяет твои замки' : approachedBefore >= 2 ? 'Оно ждёт твоего выхода' : 'Оно запомнило дорогу', description: 'Камера коридора включается сама. ' + learned + ' На каждом третьем кадре фигура оказывается ближе. В этот раз она не смотрит на дверь — она следит за камерой.' };
     }
+    return baseEvent;
+  }
+  if (baseEvent.id === 'empty-room-visitor') {
+    const checkedYesterday = state.flags.includes('empty-room-visitor-checked-' + (state.day - 1));
+    const ignoredYesterday = state.flags.includes('empty-room-visitor-ignored-' + (state.day - 1));
+    if (checkedYesterday) return { ...baseEvent, title: 'Оно помнит объектив', description: 'На камере номера 04 снова стоит высокая фигура. Вчера ты сохранил запись, но сегодня она уже не смотрит в стену: лицо прижато к объективу с обратной стороны. На двери номера снаружи нет ни одной царапины.' };
+    if (ignoredYesterday) return { ...baseEvent, title: 'Свет в пустом номере', description: 'Ты вчера не стал проверять номер 04. Сегодня под дверью видна полоска света, хотя электрическая линия этой комнаты отключена. На камере фигура стоит неподвижно, но её тень движется.' };
     return baseEvent;
   }
   if (baseEvent.id === 'electrical-failure') {
@@ -2103,6 +2111,31 @@ export function resolveGuestMimic(state: GameState, decision: 'check-register' |
     ? 'Ты снова открыл книгу. Под подписью Питера появилась твоя подпись — завтрашним числом. За дверью номера кто-то произнёс твоё имя голосом, который звучал точь-в-точь как твой собственный.'
     : 'Ты проверил книгу регистрации, не открывая дверь. Вторая подпись медленно проступила поверх первой. За дверью номера кто-то трижды постучал — и голос Питера у стойки повторил те же удары.';
   return { ...state, activeEvent: null, flags: [...state.flags, 'guest-mimic-resolved-' + day, 'guest-mimic-register-checked-' + day, ...(checkedYesterday ? ['guest-mimic-register-copied-' + day] : [])], evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence], journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
+}
+
+export function resolveEmptyRoomVisitor(state: GameState, decision: 'check' | 'ignore'): GameState {
+  if (state.activeEvent !== 'empty-room-visitor' || state.gameOver) return state;
+  const day = state.day;
+  const checked = decision === 'check';
+  const flag = 'empty-room-visitor-' + (checked ? 'checked-' : 'ignored-') + day;
+  const clue: Evidence = {
+    id: 'empty-room-visitor-' + day,
+    title: checked ? 'Фигура в пустом номере' : 'Запись без проверки',
+    detail: checked
+      ? 'Ты увеличил изображение камеры 04. Фигура стоит внутри пустого номера, лицом к стене. На последнем кадре она уже смотрит прямо в объектив, хотя дверь не открывалась. При повторном просмотре комната снова пуста.'
+      : 'Ты не стал приближать изображение. Когда камера автоматически обновилась, номер 04 оказался пуст. На стекле монитора на секунду проступил след длинных пальцев.',
+    location: 'Комната наблюдения · камера 04'
+  };
+  const detail = checked
+    ? 'Ты сохранил запись камеры 04. Фигура исчезла до следующего кадра, а дверь номера осталась запертой.'
+    : 'Ты оставил камеру 04 без проверки. Экран погас сам, хотя остальные камеры продолжали работать.';
+  return {
+    ...state,
+    activeEvent: null,
+    flags: [...state.flags, 'empty-room-visitor-resolved-' + day, flag],
+    evidence: checked && !state.evidence.some(item => item.id === clue.id) ? [clue, ...state.evidence] : state.evidence,
+    journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40)
+  };
 }
 
 export function resolveNightEvent(state: GameState): GameState {
