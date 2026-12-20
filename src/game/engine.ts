@@ -1127,8 +1127,10 @@ export function isCameraSignalLost(state: GameState, cameraId: string): boolean 
   if (!state.night) return false;
   const minute = state.nightMinute;
   const scheduledBackDoorOutage = cameraId === 'stairs' && minute >= 24 * 60 + 40 && minute < 25 * 60;
-  const electricalFailure = state.maintenance.electrical < 50 && minute >= 25 * 60 + 30 && minute < 25 * 60 + 50;
-  return scheduledBackDoorOutage || electricalFailure;
+  const electricalCondition = state.maintenance.electrical;
+  const criticalElectricalFailure = electricalCondition < 25 && minute >= 25 * 60 + 10 && minute < 26 * 60 + 20;
+  const electricalFailure = electricalCondition < 50 && minute >= 25 * 60 + 30 && minute < 25 * 60 + 50;
+  return scheduledBackDoorOutage || criticalElectricalFailure || electricalFailure;
 }
 
 export function repairMaintenance(state: GameState, system: MaintenanceSystem, mode: 'temporary' | 'full' = 'full'): { state: GameState; error?: string } {
@@ -1785,7 +1787,10 @@ export function resolveMaintenanceNightEvent(state: GameState, decision: 'inspec
       detail = 'Ты открыл щиток. Один из старых контактов почернел, а на внутренней стороне дверцы обнаружилась свежая царапина, похожая на цифру 8.';
       const clue: Evidence = { id: 'electrical-relay-' + state.day, title: 'Обгоревший контакт', detail, location: 'Ресепшен · электрический щиток' };
       next = { ...next, evidence: next.evidence.some(item => item.id === clue.id) ? next.evidence : [clue, ...next.evidence] };
-      next = applyIncidentWear(next, 'electrical', 3, 'Осмотр щитка выявил оплавленный контакт.');
+      const critical = state.maintenance.electrical < 25;
+      next = applyIncidentWear(next, 'electrical', critical ? 8 : 3, critical
+        ? 'Критически изношенная проводка рассыпалась при осмотре щитка. Камеры и свет могут отключаться до конца смены.'
+        : 'Осмотр щитка выявил оплавленный контакт.');
     } else {
       detail = 'Ты не стал открывать щиток. Свет вернулся сам, но камеры ещё несколько минут показывали пустой коридор.';
       kind = 'normal';
@@ -1795,10 +1800,14 @@ export function resolveMaintenanceNightEvent(state: GameState, decision: 'inspec
       detail = 'Под стиральной машиной лопнул старый шланг. На мокром полу видны следы босых ног, ведущие к стене, а не к выходу.';
       const clue: Evidence = { id: 'plumbing-footprints-' + state.day, title: 'Следы у прачечной', detail, location: 'Прачечная · мокрый пол' };
       const checkedLaundry = state.flags.includes('night-patrol-' + state.day + '-laundry');
-      next = { ...next, dirtyLaundry: next.dirtyLaundry + (checkedLaundry ? 0 : 1), evidence: next.evidence.some(item => item.id === clue.id) ? next.evidence : [clue, ...next.evidence] };
-      next = applyIncidentWear(next, 'plumbing', checkedLaundry ? 1 : 4, checkedLaundry
+      const critical = state.maintenance.plumbing < 25;
+      const laundryDamage = checkedLaundry ? 0 : critical ? 2 : 1;
+      next = { ...next, dirtyLaundry: next.dirtyLaundry + laundryDamage, evidence: next.evidence.some(item => item.id === clue.id) ? next.evidence : [clue, ...next.evidence] };
+      next = applyIncidentWear(next, 'plumbing', checkedLaundry ? 1 : critical ? 8 : 4, checkedLaundry
         ? 'Во время обхода ты заранее убрал чистое бельё от протекающей машины. Осмотр всё равно занял время, но вода не испортила новую загрузку.'
-        : 'Осмотр протечки занял время, и вода успела испортить ещё один комплект белья.');
+        : critical
+          ? 'Изношенный шланг разорвало окончательно. Вода испортила два комплекта белья, а пол под прачечной ушёл под воду.'
+          : 'Осмотр протечки занял время, и вода успела испортить ещё один комплект белья.');
     } else {
       detail = 'Ты перекрыл вентиль. Шум воды стих, но из-за стены ещё долго доносились три медленных удара.';
       kind = 'good';
@@ -1814,7 +1823,11 @@ export function resolveMaintenanceNightEvent(state: GameState, decision: 'inspec
       if (guestId && memory) next = { ...next, guestMemory: { ...next.guestMemory, [guestId]: { ...memory, trust: Math.min(3, memory.trust + 1), lastServiceOutcome: 'resolved' } } };
     } else {
       detail = 'Ты остался за стойкой. Стук повторился ещё дважды, после чего из-под двери исчезла полоска света.';
-      if (guestId && memory) next = { ...next, guestMemory: { ...next.guestMemory, [guestId]: { ...memory, trust: Math.max(-3, memory.trust - 1), lastServiceOutcome: 'missed' } } };
+      if (guestId && memory) {
+        const critical = state.maintenance.heating < 25;
+        next = { ...next, guestMemory: { ...next.guestMemory, [guestId]: { ...memory, trust: Math.max(-3, memory.trust - (critical ? 2 : 1)), lastServiceOutcome: 'missed' } } };
+        if (critical) detail += ' К утру постоялец съехал, не оставив ключ на стойке.';
+      }
     }
   }
   next = {
