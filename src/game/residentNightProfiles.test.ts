@@ -4,9 +4,9 @@ import { createInitialState, getActiveNightEvent, type GameState } from './engin
 const profiles = [
   { id: 'regular-margaret', room: '01', movement: 'Тихая песня', corridor: 'Пакет у двери', clue: 'задом наперёд' },
   { id: 'regular-daniel', room: '02', movement: 'Звук в наушниках', corridor: 'Чужой плейлист', clue: 'второй голос' },
-  { id: 'regular-robert', room: '03', movement: 'Шаги рабочей смены', corridor: 'Дорожная форма', clue: 'белой краски' },
-  { id: 'regular-susan', room: '08', movement: 'Зеркальный стук', corridor: 'Улыбка Сьюзен', clue: 'отражение' },
-  { id: 'regular-linda', room: '05', movement: 'Звон посуды', corridor: 'Разбитая коробка', clue: 'под кроватью' }
+  { id: 'regular-robert', room: '03', movement: 'Шаги рабочей смены', corridor: 'Дорожная форма', clue: 'три шага' },
+  { id: 'regular-susan', room: '08', movement: 'Зеркальный стук', corridor: 'Улыбка Сьюзен', clue: 'зеркалу' },
+  { id: 'regular-linda', room: '05', movement: 'Звон посуды', corridor: 'Разбитая коробка', clue: 'дважды' }
 ] as const;
 
 function residentState(id: string, room: string, event: 'resident-movement' | 'resident-corridor', trust = 0): GameState {
