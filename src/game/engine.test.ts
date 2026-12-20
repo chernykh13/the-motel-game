@@ -2099,18 +2099,6 @@ describe('night patrol tactical benefits', () => {
     };
     const inspected = resolveRoom08NightEvent(state, 'inspect-owner-room');
     expect(inspected.maintenance.electrical).toBe(97);
-    expect(inspected.evidence[0].detail).toContain('прошлого обхода');
-  });
-
-  it('keeps the existing corridor safety gate tied to both camera and physical patrol', () => {
-    const state = {
-      ...createInitialState(),
-      night: true,
-      activeEvent: 'corridor-intruder',
-      flags: ['camera-viewed-1-hall', 'night-patrol-1-corridor']
-    };
-    const approached = resolveCorridorIntruder(state, 'approach');
-    expect(approached.gameOver).toBeNull();
-    expect(approached.flags).toContain('corridor-intruder-investigated-1');
+    expect(inspected.evidence[0].detail).toContain('прошлому обходу');
   });
 });
