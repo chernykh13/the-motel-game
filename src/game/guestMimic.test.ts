@@ -82,7 +82,7 @@ describe('guest mimic', () => {
     expect(result?.description).toContain('Оба изображения синхронно');
   });
 
-  it('alters the camera archive when the player compares the same feeds on consecutive nights", () => {
+  it("alters the camera archive when the player compares the same feeds on consecutive nights", () => {
     const state = {
       ...mimicState(),
       activeEvent: 'guest-mimic',
@@ -94,7 +94,7 @@ describe('guest mimic', () => {
     expect(result.journal[0].text).toContain('третий Питер');
   });
 
-  it('copies the player's signature after repeated register inspections', () => {
+  it("copies the player's signature after repeated register inspections", () => {
     const state = {
       ...mimicState(),
       activeEvent: 'guest-mimic',
