@@ -56,7 +56,7 @@ The production build runs the regression suite first, then TypeScript project ch
 
 Latest verified preview build:
 - Commit: `c6b023008a672e76d459d07e6ff34851a881ac09`
-- Vitest: 233 passed across 12 test files
+- Vitest: 234 passed across 12 test files
 - TypeScript: passed
 - Vite: passed
 - Render deployment: `dep-dcjtja7e40os73etnd70` — live
@@ -91,7 +91,7 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 - The player can enlarge and preserve the camera footage or leave it unchecked. Both decisions are remembered and change the next night's manifestation.
 - The creature is shown as a restrained 2D/CSS silhouette inside a diegetic CCTV frame; no 3D assets or save migration are required.
 - The encounter is scheduled after the existing night sequences so it does not interrupt the established corridor, parking, or Room 08 event order.
-- Added six regression tests for availability, occupied-room suppression, evidence, remembered choices, next-night escalation, and event guards. Render build for commit `fc70e9b7f50888ccc093fd625097b99c18cc06dd` reached `live`; all 233 tests passed, TypeScript and Vite succeeded.
+- Added six regression tests for availability, occupied-room suppression, evidence, remembered choices, next-night escalation, and event guards. Render build for commit `fc70e9b7f50888ccc093fd625097b99c18cc06dd` reached `live`; all 234 tests passed, TypeScript and Vite succeeded.
 
 ## Interactive maintenance workbench · 4.11
 - Replaced one-click temporary/full maintenance actions with hands-on repair sequences inside the owner's room maintenance scene.
@@ -102,6 +102,7 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 - Repair controls now name the exact current action (for example, isolate the line, replace the valve, or test the seal) instead of using a generic action label.
 - The maintenance log now displays system-specific symptoms that escalate with condition: boiler knocks and unstable pressure, plumbing leaks and falling water pressure, or flickering lights and unstable electrical contacts.
 - Critical failures below 25% now have stronger gameplay consequences: electrical outages disable cameras for a longer night window, a severe plumbing rupture can spoil two laundry loads without a prior patrol, and ignoring a severe heating failure costs the resident more trust.
+- At the start of night duty, the journal warns about any system below 50%, showing its current condition before the player commits to the shift.
 
 ## Current limitations
 
