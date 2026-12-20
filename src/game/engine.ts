@@ -1711,7 +1711,7 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
   if (!state.night || state.activeEvent || minutes <= 0) return { state, event: null };
   const nextMinute = Math.min(29 * 60 + 59, state.nightMinute + minutes);
   const due = nightSchedule
-    .filter(item => item.minute > state.nightMinute && item.minute <= nextMinute && (['corridor-intruder', 'guest-mimic'].includes(item.event.id) ? !state.flags.includes(item.event.id + '-resolved-' + state.day) : !state.resolvedEvents.includes(item.event.id)) && (!item.requires || item.requires(state)))
+    .filter(item => item.minute >= state.nightMinute && item.minute <= nextMinute && (['corridor-intruder', 'guest-mimic'].includes(item.event.id) ? !state.flags.includes(item.event.id + '-resolved-' + state.day) : !state.resolvedEvents.includes(item.event.id)) && (!item.requires || item.requires(state)))
     .sort((left, right) => left.minute - right.minute)[0];
   if (!due) return { state: { ...state, nightMinute: nextMinute }, event: null };
   const movementRoom = due.event.id === 'resident-movement' ? Object.entries(state.roomResidents).find(([, guestId]) => guests.some(guest => guest.id === guestId))?.[0] : undefined;
