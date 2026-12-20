@@ -52,16 +52,24 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **216 passing tests**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **219 passing tests**.
 
 Latest verified preview build:
-- Commit: `7c63c5f98263a01b6475616c1b90e70deb219adf`
-- Vitest: 216 passed across 11 test files
+- Commit: `128219edcdf369a9b4e59b96e6e2d739e923324c`
+- Vitest: 219 passed across 11 test files
 - TypeScript: passed
 - Vite: passed
-- Render deployment: `dep-dcjtcci35qos73cj06u0` — live
+- Render deployment: `dep-dcjtdkuo40vs73829ibg` — live
 
 GitHub Actions currently fails before allocating a runner; the job reports no runner and executes no workflow steps. Render's production build is therefore currently the verified test/build gate. The GitHub Actions runner issue remains open.
+
+
+## Adaptive corridor threat · 4.7
+- The corridor intruder now records the player's previous-night responses using existing persistent flags, so older saves remain compatible.
+- Repeatedly locking the wing changes the creature's next appearance: it moves from watching the corridor to testing the guest-wing lock. Repeated prepared approaches make it anticipate the player's route and leave evidence on the opposite side of the door.
+- The immediate response remains survivable; adaptation changes the scene, clues and perceived reliability of repeated tactics rather than imposing an arbitrary instant-death penalty.
+- Added regression coverage for repeated locks, remembered approaches and the next-night adaptive scene.
+- Render production build for commit `128219edcdf369a9b4e59b96e6e2d739e923324c` reached `live`; all 219 tests passed, TypeScript and Vite succeeded.
 
 ## Current limitations
 
