@@ -692,7 +692,7 @@ describe('THE MOTEL game loop', () => {
       }
     };
     const recorded = recordResidentMovement(state, '01');
-    expect(getResidentDialogue(recorded, '01')).toContain('Я не пела');
+    expect(getResidentDialogue(recorded, '01')).toContain('песню я не пела');
     const questioned = resolveResidentConversation(recorded, '01', 'ask');
     expect(questioned.state.journal[0].text).toContain('Маргарет призналась');
     expect(questioned.state.flags).toContain('resident-movement-admitted-guest-regular-margaret');
