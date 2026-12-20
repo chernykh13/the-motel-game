@@ -82,7 +82,7 @@ describe('guest mimic', () => {
     expect(result?.description).toContain('Оба изображения синхронно');
   });
 
-  it('alters the camera archive when the player compares the same feeds on consecutive nights', () => {
+  it('alters the camera archive when the player compares the same feeds on consecutive nights", () => {
     const state = {
       ...mimicState(),
       activeEvent: 'guest-mimic',
