@@ -52,14 +52,14 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **211 passing tests**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **212 passing tests**.
 
 Latest verified preview build:
-- Commit: `f2f531ebc247acb2c0b8173513526d7a9385bc30`
-- Vitest: 211 passed across 10 test files
+- Commit: `aab46cad49cebd644709b4b97d5844af07566e7a`
+- Vitest: 212 passed across 11 test files
 - TypeScript: passed
 - Vite: passed
-- Render deployment: `dep-dcjs45q35qos73ci4tpg` — live
+- Render deployment: `dep-dcjs517e40os73esnrcg` — live
 
 GitHub Actions currently fails before allocating a runner; the job reports no runner and executes no workflow steps. Render's production build is therefore currently the verified test/build gate. The GitHub Actions runner issue remains open.
 
@@ -230,3 +230,11 @@ Next major work:
 - Legacy camera flags remain readable for backwards compatibility, but no longer count as proof that the player checked a feed tonight.
 - Added regression coverage for stale prior-night checks and successful recording after a fresh inspection.
 - Render production build for commit `f2f531ebc247acb2c0b8173513526d7a9385bc30` reached `live`; all 211 tests passed, TypeScript and Vite succeeded.
+
+
+## Resident encounter room tracking · 4.5
+- Cleared temporary resident-movement and resident-corridor room markers during morning settlement, after the previous night's encounters are complete.
+- Prevents an old room marker from being selected ahead of the current night's resident, which could send the camera description or corridor interaction to an empty room on later days.
+- Persistent guest exposure markers and collected evidence are retained, so multi-night monster escalation and the case file are unaffected.
+- Added a multi-day regression test that advances through dawn, assigns a new resident, and verifies both night events target the new room.
+- Render production build for commit `aab46cad49cebd644709b4b97d5844af07566e7a` reached `live`; all 212 tests passed, TypeScript and Vite succeeded.
