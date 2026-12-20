@@ -1270,7 +1270,17 @@ export function cleanRoom(state: GameState, roomId: string): GameState {
 }
 
 export function advanceShift(state: GameState): GameState {
-  if (!state.night) return { ...state, night: true, eventSeen: false, nightMinute: 22 * 60, activeEvent: null };
+  if (!state.night) {
+    const warnings = getMaintenanceWarnings(state.maintenance);
+    const labels: Record<MaintenanceSystem, string> = { heating: 'отопление', plumbing: 'водопровод', electrical: 'электрика' };
+    const warningText = warnings.length
+      ? 'Перед ночным дежурством стоит проверить ' + warnings.map(system => labels[system] + ' (' + state.maintenance[system] + '%)').join(', ') + '. Изношенные системы могут вызвать отдельные аварии этой ночью.'
+      : null;
+    return {
+      ...state, night: true, eventSeen: false, nightMinute: 22 * 60, activeEvent: null,
+      ...(warningText ? { journal: [{ time: '22:00', text: warningText, kind: 'warning' as const }, ...state.journal].slice(0, 40) } : {})
+    };
+  }
   const occupied = Object.values(state.rooms).filter(status => status === 'occupied').length;
   const maintenance: MaintenanceState = {
     heating: Math.max(0, state.maintenance.heating - 8),
