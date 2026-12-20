@@ -52,14 +52,14 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **212 passing tests**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **216 passing tests**.
 
 Latest verified preview build:
-- Commit: `aab46cad49cebd644709b4b97d5844af07566e7a`
-- Vitest: 212 passed across 11 test files
+- Commit: `7c63c5f98263a01b6475616c1b90e70deb219adf`
+- Vitest: 216 passed across 11 test files
 - TypeScript: passed
 - Vite: passed
-- Render deployment: `dep-dcjs517e40os73esnrcg` — live
+- Render deployment: `dep-dcjtcci35qos73cj06u0` — live
 
 GitHub Actions currently fails before allocating a runner; the job reports no runner and executes no workflow steps. Render's production build is therefore currently the verified test/build gate. The GitHub Actions runner issue remains open.
 
@@ -238,3 +238,14 @@ Next major work:
 - Persistent guest exposure markers and collected evidence are retained, so multi-night monster escalation and the case file are unaffected.
 - Added a multi-day regression test that advances through dawn, assigns a new resident, and verifies both night events target the new room.
 - Render production build for commit `aab46cad49cebd644709b4b97d5844af07566e7a` reached `live`; all 212 tests passed, TypeScript and Vite succeeded.
+
+
+## Tactical night patrol · 4.6
+- Each of the five physical patrol stops now has a distinct gameplay purpose instead of only increasing a completion counter.
+- Reception: checking the desk before the whispering phone event lets the player use a warning note found beside the phone, even without the separate inventory card.
+- Corridor: preserves the existing survival gate — approaching the intruder is safe only after checking the hallway camera and physically patrolling the corridor.
+- Parking: a prior physical check makes the later camera recording more conclusive by contrasting the empty lot with the figure that appears without leaving tracks.
+- Laundry: checking the room before a plumbing incident means clean linen has already been moved; investigating the leak no longer ruins another load and causes less plumbing wear.
+- Former owner's room: learning the old room layout before the later investigation reduces electrical damage from that investigation.
+- Updated the night-watch panel to show the practical result of each completed stop, not just a generic "checked" label.
+- Added four regression tests for the new tactical benefits. Render production build for commit `7c63c5f98263a01b6475616c1b90e70deb219adf` reached `live`; all 216 tests passed, TypeScript and Vite succeeded.
