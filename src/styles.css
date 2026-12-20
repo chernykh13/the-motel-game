@@ -1095,6 +1095,7 @@ button:focus-visible,.corridor-door:focus-visible,.scene-portal:focus-visible{
 .maintenance-row>div{min-width:0;display:grid;gap:4px}
 .maintenance-row>div>b{font:600 11px Georgia,serif;color:#e3d4b8}
 .maintenance-row>div>span{font:8px 'DM Mono';color:#aa9a7d}
+.maintenance-row .maintenance-symptom{font:7px/1.35 'DM Mono';color:#c1a982;opacity:.82;max-width:250px}
 .maintenance-row>div>i{height:4px;background:#514b3d;overflow:hidden}
 .maintenance-row>div>i>em{display:block;height:100%;background:#a98c5c}
 .maintenance-actions{display:grid;gap:4px;min-width:94px}
