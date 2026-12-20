@@ -1440,6 +1440,38 @@ const residentNightProfiles: Record<string, {
   }
 };
 
+function getGuestNightStage(state: GameState, guestId: string): number {
+  const prefix = 'guest-night-exposure-' + guestId + '-';
+  const previousNights = new Set(state.flags
+    .filter(flag => flag.startsWith(prefix))
+    .map(flag => Number(flag.slice(prefix.length)))
+    .filter(day => Number.isInteger(day) && day < state.day));
+  return Math.min(3, previousNights.size);
+}
+
+const residentNightEscalations: Record<string, [string, string]> = {
+  'regular-margaret': [
+    'На этот раз голос из номера заканчивает песню раньше, чем она начинается. Маргарет стоит у двери с закрытым ртом, но мелодия продолжается из её сумки.',
+    'Когда она поворачивается, её улыбка остаётся неподвижной, а глаза медленно следуют за тобой. Под кожей шеи проступают тонкие складки, похожие на строчки нот.'
+  ],
+  'regular-daniel': [
+    'Второй голос теперь звучит без наушников. Губы Дэниела шевелятся с задержкой, словно кто-то повторяет его слова изнутри.',
+    'Он снимает наушники, но музыка становится громче. На секунду кажется, что под кожей за ушами двигаются крошечные динамики.'
+  ],
+  'regular-robert': [
+    'Шаги продолжаются, даже когда Роберт стоит неподвижно. На записи его тень делает ещё один шаг после того, как сам он уже остановился.',
+    'Его ботинки стоят носками в разные стороны, но фигура движется прямо. Суставы ног сгибаются не в ту сторону, когда он исчезает за углом.'
+  ],
+  'regular-susan': [
+    'Отражение больше не ждёт движения Сьюзен. Оно поворачивается к тебе, пока сама женщина продолжает смотреть в пол.',
+    'В зеркале Сьюзен стоит ближе к стеклу, чем в коридоре. Её отражение медленно прижимает ладонь к поверхности с другой стороны.'
+  ],
+  'regular-linda': [
+    'Звон посуды повторяется из пустого номера. Линда говорит, что коробки уже в машине, но на записи они всё ещё стоят у её двери.',
+    'Полотенца в коробке шевелятся, будто под ними кто-то дышит. Линда смотрит на них и шепчет: «Там осталось ещё одно».'
+  ]
+};
+
 function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?: string, corridorRoom?: string): NightEvent {
   if (baseEvent.id === 'guest-mimic') {
     const roomId = Object.entries(state.roomResidents).find(([, guestId]) => guestId === 'regular-peter')?.[0] ?? '07';
@@ -1495,14 +1527,17 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
     const trust = guest ? state.guestMemory[guest.id]?.trust ?? 0 : 0;
     const profile = guest ? residentNightProfiles[guest.id] : undefined;
     if (profile) {
+      const stage = getGuestNightStage(state, guest!.id);
+      const escalation = residentNightEscalations[guest!.id];
+      const altered = stage > 0 && escalation ? ' ' + escalation[Math.min(1, stage - 1)] : '';
       return {
         ...baseEvent,
-        title: profile.corridorTitle + ' номер ' + corridorRoom,
-        description: trust >= 2
+        title: (stage >= 2 ? 'Он уже не скрывается · ' : '') + profile.corridorTitle + ' номер ' + corridorRoom,
+        description: (trust >= 2
           ? profile.corridorDescription + ' Увидев тебя, постоялец шепчет: «Не подходи к тому, кто сейчас выйдет из моего номера».'
           : trust < 0
             ? profile.corridorDescription + ' Фигура замечает тебя и резко отступает за угол. На полу остаются следы, ведущие к запертой двери.'
-            : profile.corridorDescription
+            : profile.corridorDescription) + altered
       };
     }
     return {
@@ -1520,14 +1555,17 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
     const trust = guest ? state.guestMemory[guest.id]?.trust ?? 0 : 0;
     const profile = guest ? residentNightProfiles[guest.id] : undefined;
     if (profile) {
+      const stage = getGuestNightStage(state, guest!.id);
+      const escalation = residentNightEscalations[guest!.id];
+      const altered = stage > 0 && escalation ? ' ' + escalation[Math.min(1, stage - 1)] : '';
       return {
         ...baseEvent,
-        title: profile.movementTitle + ' номер ' + movementRoom,
-        description: trust >= 2
+        title: (stage >= 2 ? 'Что-то изменилось · ' : '') + profile.movementTitle + ' номер ' + movementRoom,
+        description: (trust >= 2
           ? profile.movementDescription + ' Затем изнутри тихо произносят твоё имя, хотя ты никому его не называл.'
           : trust < 0
             ? profile.movementDescription + ' Когда ты подходишь к двери, звук обрывается, а замок медленно поворачивается изнутри.'
-            : profile.movementDescription
+            : profile.movementDescription) + altered
       };
     }
     return {
@@ -1687,9 +1725,9 @@ export function advanceNightTime(state: GameState, minutes = 20): { state: GameS
     flags: event.id === 'parking-figure' && !state.flags.includes('parking-figure')
       ? [...state.flags, 'parking-figure']
       : event.id === 'resident-movement' && movementRoom
-        ? [...state.flags, 'resident-movement-room-' + movementRoom]
+        ? [...state.flags, 'resident-movement-room-' + movementRoom, ...(getResidentForRoom(state, movementRoom) ? ['guest-night-exposure-' + getResidentForRoom(state, movementRoom)!.id + '-' + state.day] : [])]
         : event.id === 'resident-corridor' && corridorRoom
-          ? [...state.flags, 'resident-corridor-room-' + corridorRoom]
+          ? [...state.flags, 'resident-corridor-room-' + corridorRoom, ...(getResidentForRoom(state, corridorRoom) ? ['guest-night-exposure-' + getResidentForRoom(state, corridorRoom)!.id + '-' + state.day] : [])]
           : state.flags,
     journal: [{ time: event.time, text: event.description, kind: event.kind }, ...state.journal].slice(0, 40)
   };
