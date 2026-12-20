@@ -656,6 +656,29 @@ describe('THE MOTEL game loop', () => {
     expect(recordResidentMovement(recorded, '04')).toEqual(recorded);
   });
 
+  it('saves guest-specific details when the hallway camera records a returning resident', () => {
+    const cases = [
+      { id: 'regular-margaret', room: '01', clue: 'бумажный пакет оказывается мокрым' },
+      { id: 'regular-daniel', room: '02', clue: 'провод наушников' },
+      { id: 'regular-robert', room: '03', clue: 'три тяжёлых шага' },
+      { id: 'regular-susan', room: '08', clue: 'отражение в стекле' },
+      { id: 'regular-linda', room: '05', clue: 'коробка с посудой' }
+    ];
+    for (const guest of cases) {
+      const initial = createInitialState();
+      const state = {
+        ...initial,
+        night: true,
+        rooms: { ...initial.rooms, [guest.room]: 'occupied' as const },
+        roomResidents: { [guest.room]: guest.id },
+        flags: ['resident-movement-room-' + guest.room, 'camera-viewed-hall']
+      };
+      const recorded = recordResidentMovement(state, guest.room);
+      expect(recorded.evidence[0].detail).toContain(guest.clue);
+      expect(recorded.flags).toContain('camera-recorded-resident-movement');
+    }
+  });
+
   it('changes the resident conversation after the player finds the night movement trace', () => {
     const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
     const incident = advanceNightTime({ ...admitted, night: true, nightMinute: 24 * 60 }, 20).state;
