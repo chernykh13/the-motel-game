@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ScenePortals from './ScenePortals';
+import './LobbyScene.css';
 
 function LobbyScene({ time, night, hasGuest, guestId, suspicious, guestMood, onNotice, onGuest, onPhone, onBook, onNavigate }: { time: string; night: boolean; hasGuest: boolean; guestId: string | null; suspicious: boolean; guestMood: 'neutral' | 'wary' | 'guarded'; onNotice: (message: string) => void; onGuest: () => void; onPhone: () => void; onBook: () => void; onNavigate: (target: string) => void }) {
   const [activeObject, setActiveObject] = useState<string | null>(null);
