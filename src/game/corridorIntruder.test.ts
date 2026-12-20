@@ -61,6 +61,42 @@ describe('corridor intruder', () => {
     expect(result.event?.description).toContain('следит за камерой');
   });
 
+  it('changes its next-night position after the player repeatedly locks the wing', () => {
+    const state = {
+      ...intruderState(),
+      day: 4,
+      activeEvent: 'corridor-intruder',
+      flags: ['corridor-intruder-locked-2', 'corridor-intruder-locked-3']
+    };
+    const event = (awaitable => awaitable)(state);
+    const result = advanceNightTime({ ...event, activeEvent: null, nightMinute: 25 * 60 + 10 }, 20);
+    expect(result.event?.title).toBe('Оно проверяет твои замки');
+    expect(result.event?.description).toContain('замок гостевого крыла');
+  });
+
+  it('makes a repeated lock response visibly less reliable without forcing instant death', () => {
+    const state = {
+      ...intruderState(),
+      activeEvent: 'corridor-intruder',
+      flags: ['corridor-intruder-locked-1']
+    };
+    const result = resolveCorridorIntruder(state, 'lock');
+    expect(result.gameOver).toBeNull();
+    expect(result.journal[0].text).toContain('трижды проверил замок');
+    expect(result.flags).toContain('corridor-intruder-locked-2');
+  });
+
+  it('remembers a previous prepared approach and changes the evidence', () => {
+    const state = {
+      ...intruderState(),
+      activeEvent: 'corridor-intruder',
+      flags: ['camera-viewed-2-hall', 'night-patrol-2-corridor', 'corridor-intruder-investigated-1']
+    };
+    const result = resolveCorridorIntruder(state, 'approach');
+    expect(result.gameOver).toBeNull();
+    expect(result.evidence[0].detail).toContain('противоположной стороне двери');
+  });
+
   it('loads older saves without a game-over field', () => {
     const old = { ...createInitialState() } as Record<string, unknown>;
     delete old.gameOver;
