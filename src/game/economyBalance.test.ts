@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import {
+  advanceDayTime,
+  advanceShift,
+  cleanRoom,
+  createInitialState,
+  getLastShiftReport,
+  resolveGuest,
+  ROOM_CLEANING_COST,
+  verifyGuestDocuments,
+  washLaundry
+} from './engine';
+
+type PolicyResult = {
+  balance: number;
+  lowestBalance: number;
+  accepted: number;
+  suspiciousAccepted: number;
+  day: number;
+  dirtyRooms: number;
+  reports: ReturnType<typeof getLastShiftReport>[];
+};
+
+function simulatePolicy(acceptSuspicious: boolean, shifts: number): PolicyResult {
+  let state = createInitialState();
+  let lowestBalance = state.money;
+  let accepted = 0;
+  let suspiciousAccepted = 0;
+  const reports: PolicyResult['reports'] = [];
+
+  for (let shift = 0; shift < shifts; shift += 1) {
+    for (let guestIndex = 0; guestIndex < 6; guestIndex += 1) {
+      if (!state.guest) break;
+      const guest = state.guest;
+      const canAccept = (!guest.suspicious || acceptSuspicious) &&
+        Object.values(state.rooms).some(status => status === 'free') &&
+        state.rooms[guest.room] === 'free';
+      const result = resolveGuest(verifyGuestDocuments(state), canAccept ? 'accept' : 'refuse');
+      expect(result.error).toBeUndefined();
+      state = result.state;
+      if (state.nextGuestMinute !== null) {
+        state = advanceDayTime(state, state.nextGuestMinute - state.shiftMinute);
+      }
+      if (canAccept) {
+        accepted += 1;
+        if (guest.suspicious) suspiciousAccepted += 1;
+      }
+      lowestBalance = Math.min(lowestBalance, state.money);
+    }
+
+    state = advanceShift(state);
+    const report = getLastShiftReport({ ...state, day: state.day + 1 });
+    state = advanceShift(state);
+    if (report) reports.push(report);
+    lowestBalance = Math.min(lowestBalance, state.money);
+
+    for (const [roomId, status] of Object.entries(state.rooms)) {
+      if (status !== 'dirty') continue;
+      while (state.cleanLaundry < 1 && state.dirtyLaundry > 0 && state.money >= 3) {
+        const washed = washLaundry(state);
+        if (washed.error) break;
+        state = washed.state;
+      }
+      if (state.cleanLaundry < 1 || state.money < ROOM_CLEANING_COST) break;
+      state = cleanRoom(state, roomId);
+      lowestBalance = Math.min(lowestBalance, state.money);
+    }
+  }
+
+  return {
+    balance: state.money,
+    lowestBalance,
+    accepted,
+    suspiciousAccepted,
+    day: state.day,
+    dirtyRooms: Object.values(state.rooms).filter(status => status === 'dirty').length,
+    reports
+  };
+}
+
+describe('long-run economy balance', () => {
+  it('keeps cautious and risk-taking strategies playable for ten complete shifts', () => {
+    const cautious = simulatePolicy(false, 10);
+    const riskTaking = simulatePolicy(true, 10);
+
+    expect(cautious.day).toBe(11);
+    expect(riskTaking.day).toBe(11);
+    expect(cautious.accepted).toBeGreaterThan(0);
+    expect(riskTaking.accepted).toBeGreaterThan(cautious.accepted);
+    expect(riskTaking.suspiciousAccepted).toBeGreaterThan(0);
+    expect(cautious.lowestBalance).toBeGreaterThan(0);
+    expect(riskTaking.lowestBalance).toBeGreaterThan(0);
+    expect(cautious.dirtyRooms).toBe(0);
+    expect(riskTaking.dirtyRooms).toBe(0);
+  });
+});
