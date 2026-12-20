@@ -99,6 +99,8 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 - Temporary repairs use a shorter two-action sequence with a system-specific field fix; full repairs use four steps.
 - Players can interrupt a repair before completion without paying or changing condition. Existing repair costs, condition gains, finance records, and in-game work duration are preserved and applied only after the final action.
 - Added a system-specific illustrated workbench treatment with mobile-responsive layout; no new save fields or migration required.
+- Repair controls now name the exact current action (for example, isolate the line, replace the valve, or test the seal) instead of using a generic action label.
+- The maintenance log now displays system-specific symptoms that escalate with condition: boiler knocks and unstable pressure, plumbing leaks and falling water pressure, or flickering lights and unstable electrical contacts.
 
 ## Current limitations
 
