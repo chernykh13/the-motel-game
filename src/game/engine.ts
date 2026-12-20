@@ -1764,8 +1764,11 @@ export function resolveMaintenanceNightEvent(state: GameState, decision: 'inspec
     if (decision === 'inspect') {
       detail = 'Под стиральной машиной лопнул старый шланг. На мокром полу видны следы босых ног, ведущие к стене, а не к выходу.';
       const clue: Evidence = { id: 'plumbing-footprints-' + state.day, title: 'Следы у прачечной', detail, location: 'Прачечная · мокрый пол' };
-      next = { ...next, dirtyLaundry: next.dirtyLaundry + 1, evidence: next.evidence.some(item => item.id === clue.id) ? next.evidence : [clue, ...next.evidence] };
-      next = applyIncidentWear(next, 'plumbing', 4, 'Осмотр протечки занял время, и вода успела испортить ещё один комплект белья.');
+      const checkedLaundry = state.flags.includes('night-patrol-' + state.day + '-laundry');
+      next = { ...next, dirtyLaundry: next.dirtyLaundry + (checkedLaundry ? 0 : 1), evidence: next.evidence.some(item => item.id === clue.id) ? next.evidence : [clue, ...next.evidence] };
+      next = applyIncidentWear(next, 'plumbing', checkedLaundry ? 1 : 4, checkedLaundry
+        ? 'Во время обхода ты заранее убрал чистое бельё от протекающей машины. Осмотр всё равно занял время, но вода не испортила новую загрузку.'
+        : 'Осмотр протечки занял время, и вода успела испортить ещё один комплект белья.');
     } else {
       detail = 'Ты перекрыл вентиль. Шум воды стих, но из-за стены ещё долго доносились три медленных удара.';
       kind = 'good';
@@ -1934,9 +1937,12 @@ export function resolveRoom08NightEvent(state: GameState, decision: 'record' | '
     const flag = answered
       ? investigated ? 'room-08-owner-room-inspected' : 'room-08-owner-room-avoided'
       : investigated ? 'room-08-phone-line-inspected' : 'room-08-phone-line-avoided';
+    const ownerRoomChecked = state.flags.includes('night-patrol-' + state.day + '-owner-room');
     const detail = answered
       ? investigated
-        ? 'Ты вошёл в комнату прежнего владельца. Фотография лежала лицом вниз. На обратной стороне свежими чернилами было выведено: «Ты ответил вместо меня».'
+        ? ownerRoomChecked
+          ? 'Ты вошёл в комнату прежнего владельца. Благодаря прошлому обходу ты помнил, что фотография лежала лицом вниз под папкой. Теперь на её обратной стороне свежими чернилами выведено: «Ты ответил вместо меня».'
+          : 'Ты вошёл в комнату прежнего владельца. Фотография лежала лицом вниз. На обратной стороне свежими чернилами было выведено: «Ты ответил вместо меня». '
         : 'Ты не стал входить в комнату прежнего владельца. Удары повторились ещё раз, а затем кто-то тихо повернул ручку с другой стороны.'
       : investigated
         ? 'Ты проверил кабель. Он действительно обрезан, но внутри изоляции обнаружилась узкая полоска фотобумаги с частью старого номера 08.'
@@ -1954,7 +1960,9 @@ export function resolveRoom08NightEvent(state: GameState, decision: 'record' | '
       journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: investigated ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
     };
     const resolved = resolveNightEvent(next);
-    if (decision === 'inspect-owner-room') return applyIncidentWear(resolved, 'electrical', 8, 'После осмотра комнаты прежнего владельца свет в старом крыле стал нестабильным.');
+    if (decision === 'inspect-owner-room') return applyIncidentWear(resolved, 'electrical', ownerRoomChecked ? 3 : 8, ownerRoomChecked
+      ? 'Ты заранее проверил старое крыло и знаешь, где не задевать оголённую проводку. Осмотр комнаты всё равно нарушил работу света, но не так сильно.'
+      : 'После осмотра комнаты прежнего владельца свет в старом крыле стал нестабильным.');
     if (decision === 'check-line') return applyIncidentWear(resolved, 'plumbing', 6, 'Под телефонным кабелем проступила вода, хотя труба в этой стене давно отключена.');
     return resolved;
   }
@@ -2055,11 +2063,15 @@ export function resolveNightEvent(state: GameState): GameState {
 
 export function resolvePhoneWhisper(state: GameState, decision: 'answer' | 'ignore' | 'follow-note'): GameState {
   if (state.activeEvent !== 'phone-whisper') return state;
-  if (decision === 'follow-note' && !state.inventory.some(item => item.id === 'warning-card')) return state;
+  const hasCard = state.inventory.some(item => item.id === 'warning-card' && !item.usedAt);
+  const foundAtReception = state.flags.includes('night-patrol-' + state.day + '-reception');
+  if (decision === 'follow-note' && !hasCard && !foundAtReception) return state;
   const messages = {
     answer: 'Вы подняли трубку. Женский голос предупредил не открывать дверь, если на парковке появится женщина.',
     ignore: 'Телефон продолжал звонить. Вы не ответили. Через несколько секунд звонок прекратился.',
-    'follow-note': 'Вы вспомнили предупреждение на карточке и не прикоснулись к трубке. Звонок оборвался сам собой.'
+    'follow-note': hasCard
+      ? 'Вы вспомнили предупреждение на карточке и не прикоснулись к трубке. Звонок оборвался сам собой.'
+      : 'Ты вспомнил короткую записку, которую заметил у телефона во время обхода ресепшена. Не трогая трубку, ты дождался, пока звонок оборвётся сам.'
   };
   const flag = decision === 'answer' ? 'answered-phone' : decision === 'ignore' ? 'ignored-phone' : 'followed-warning';
   const next = { ...state, flags: state.flags.includes(flag) ? state.flags : [...state.flags, flag] };
