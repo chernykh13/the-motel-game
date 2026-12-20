@@ -52,14 +52,14 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **221 passing tests**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **223 passing tests**.
 
 Latest verified preview build:
-- Commit: `b2e2dd7e0f80a0238dcb4f7c51743cf9db356646`
-- Vitest: 221 passed across 11 test files
+- Commit: `c6b023008a672e76d459d07e6ff34851a881ac09`
+- Vitest: 223 passed across 11 test files
 - TypeScript: passed
 - Vite: passed
-- Render deployment: `dep-dcjtengm7kps73a2k6mg` — live
+- Render deployment: `dep-dcjtja7e40os73etnd70` — live
 
 GitHub Actions currently fails before allocating a runner; the job reports no runner and executes no workflow steps. Render's production build is therefore currently the verified test/build gate. The GitHub Actions runner issue remains open.
 
@@ -78,6 +78,13 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 - Repeatedly checking the registration book causes the mimic to copy the player's signature with a future date.
 - Both outcomes add distinct evidence and persistent flags. The existing save structure is reused; no migration is required.
 - Added regression tests for both repeated-investigation branches. Render production build for commit `b2e2dd7e0f80a0238dcb4f7c51743cf9db356646` reached `live`; all 221 tests passed, TypeScript and Vite succeeded.
+
+
+## Interconnected night threats · 4.9
+- The corridor intruder and guest mimic now leave traces in one another's encounters. If the player investigated the intruder or locked the guest wing on the previous night, the next mimic event shows a distinct shared anomaly on the camera feeds.
+- The player can preserve this crossover as evidence: after an investigation, the high corridor figure appears behind Peter and their movements become offset; after locking the wing, the footage shows the locked door opening from inside.
+- The crossover uses existing day-scoped flags, so no save migration or new mandatory state fields are required.
+- Added regression coverage for both crossover variants and the resulting CCTV evidence. Render build for commit `c6b023008a672e76d459d07e6ff34851a881ac09` reached `live`; 223 tests passed, TypeScript and Vite succeeded.
 
 ## Current limitations
 
