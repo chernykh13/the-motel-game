@@ -2057,23 +2057,33 @@ export function resolveGuestMimic(state: GameState, decision: 'check-register' |
     return { ...state, activeEvent: null, gameOver: { day, cause }, flags: [...state.flags, 'guest-mimic-resolved-' + day, 'guest-mimic-opened-' + day], journal: [{ time: formatNightTime(state.nightMinute), text: cause, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
   }
   if (decision === 'check-cameras') {
+    const comparedYesterday = state.flags.includes('guest-mimic-cameras-checked-' + (day - 1));
     const evidence: Evidence = {
       id: 'guest-mimic-cctv-' + day,
-      title: 'Несовпадение на записи',
-      detail: 'Ты сохранил оба канала наблюдения. На записи холла Питер не двигается, пока его двойник в коридоре поворачивает голову. При покадровом сравнении выясняется: фигуры моргают не одновременно. У одной из них глаза вообще не закрываются.',
+      title: comparedYesterday ? 'Запись, которая изменилась' : 'Несовпадение на записи',
+      detail: comparedYesterday
+        ? 'Ты сохранил оба канала повторно. В архиве вчерашняя фигура у стойки теперь стоит иначе, хотя файл не открывали. На новом кадре обе фигуры смотрят в объектив, а в тёмном стекле монитора отражается третья — за твоим креслом.'
+        : 'Ты сохранил оба канала наблюдения. На записи холла Питер не двигается, пока его двойник в коридоре поворачивает голову. При покадровом сравнении выясняется: фигуры моргают не одновременно. У одной из них глаза вообще не закрываются.',
       location: 'Комната наблюдения · камеры 01 и 02'
     };
-    const detail = 'Ты переключил камеры и сохранил обе записи. На одном канале Питер стоит у стойки, на другом — у двери номера. Их движения не совпадают. Когда ты вернулся к первому каналу, фигура у стойки уже смотрела прямо в объектив.';
-    return { ...state, activeEvent: null, flags: [...state.flags, 'guest-mimic-resolved-' + day, 'guest-mimic-cameras-checked-' + day], evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence], journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
+    const detail = comparedYesterday
+      ? 'Ты снова сравнил камеры. Архив вчерашней ночи изменился сам: фигура у стойки теперь смотрит в ту же сторону, что и фигура у двери. В отражении выключенного монитора за твоим креслом стоит третий Питер.'
+      : 'Ты переключил камеры и сохранил обе записи. На одном канале Питер стоит у стойки, на другом — у двери номера. Их движения не совпадают. Когда ты вернулся к первому каналу, фигура у стойки уже смотрела прямо в объектив.';
+    return { ...state, activeEvent: null, flags: [...state.flags, 'guest-mimic-resolved-' + day, 'guest-mimic-cameras-checked-' + day, ...(comparedYesterday ? ['guest-mimic-archive-altered-' + day] : [])], evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence], journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
   }
+  const checkedYesterday = state.flags.includes('guest-mimic-register-checked-' + (day - 1));
   const evidence: Evidence = {
     id: 'guest-mimic-register-' + day,
-    title: 'Вторая подпись Питера',
-    detail: 'В регистрационной книге появилась вторая подпись Питера. Чернила ещё влажные, но запись сделана поверх страницы, которую ты уже заполнил. Время въезда указано завтрашнее.',
+    title: checkedYesterday ? 'Подпись, которой ещё нет' : 'Вторая подпись Питера',
+    detail: checkedYesterday
+      ? 'На странице появилась третья подпись Питера. Ниже неё — твоя собственная подпись, написанная тем же почерком, но с завтрашней датой. Чернила ещё влажные.'
+      : 'В регистрационной книге появилась вторая подпись Питера. Чернила ещё влажные, но запись сделана поверх страницы, которую ты уже заполнил. Время въезда указано завтрашнее.',
     location: 'Ресепшен · книга регистрации'
   };
-  const detail = 'Ты проверил книгу регистрации, не открывая дверь. Вторая подпись медленно проступила поверх первой. За дверью номера кто-то трижды постучал — и голос Питера у стойки повторил те же удары.';
-  return { ...state, activeEvent: null, flags: [...state.flags, 'guest-mimic-resolved-' + day, 'guest-mimic-register-checked-' + day], evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence], journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
+  const detail = checkedYesterday
+    ? 'Ты снова открыл книгу. Под подписью Питера появилась твоя подпись — завтрашним числом. За дверью номера кто-то произнёс твоё имя голосом, который звучал точь-в-точь как твой собственный.'
+    : 'Ты проверил книгу регистрации, не открывая дверь. Вторая подпись медленно проступила поверх первой. За дверью номера кто-то трижды постучал — и голос Питера у стойки повторил те же удары.';
+  return { ...state, activeEvent: null, flags: [...state.flags, 'guest-mimic-resolved-' + day, 'guest-mimic-register-checked-' + day, ...(checkedYesterday ? ['guest-mimic-register-copied-' + day] : [])], evidence: state.evidence.some(item => item.id === evidence.id) ? state.evidence : [evidence, ...state.evidence], journal: [{ time: formatNightTime(state.nightMinute), text: detail, kind: 'warning' as const }, ...state.journal].slice(0, 40) };
 }
 
 export function resolveNightEvent(state: GameState): GameState {
