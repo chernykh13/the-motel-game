@@ -52,11 +52,11 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **223 passing tests**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **229 passing tests**.
 
 Latest verified preview build:
 - Commit: `c6b023008a672e76d459d07e6ff34851a881ac09`
-- Vitest: 223 passed across 11 test files
+- Vitest: 229 passed across 12 test files
 - TypeScript: passed
 - Vite: passed
 - Render deployment: `dep-dcjtja7e40os73etnd70` — live
@@ -85,6 +85,13 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 - The player can preserve this crossover as evidence: after an investigation, the high corridor figure appears behind Peter and their movements become offset; after locking the wing, the footage shows the locked door opening from inside.
 - The crossover uses existing day-scoped flags, so no save migration or new mandatory state fields are required.
 - Added regression coverage for both crossover variants and the resulting CCTV evidence. Render build for commit `c6b023008a672e76d459d07e6ff34851a881ac09` reached `live`; 223 tests passed, TypeScript and Vite succeeded.
+
+## Empty-room apparition · 4.10
+- Added a recurring night encounter that can appear in vacant room 04 even when no guest is staying there. The event is independent of resident-specific incidents.
+- The player can enlarge and preserve the camera footage or leave it unchecked. Both decisions are remembered and change the next night's manifestation.
+- The creature is shown as a restrained 2D/CSS silhouette inside a diegetic CCTV frame; no 3D assets or save migration are required.
+- The encounter is scheduled after the existing night sequences so it does not interrupt the established corridor, parking, or Room 08 event order.
+- Added six regression tests for availability, occupied-room suppression, evidence, remembered choices, next-night escalation, and event guards. Render build for commit `fc70e9b7f50888ccc093fd625097b99c18cc06dd` reached `live`; all 229 tests passed, TypeScript and Vite succeeded.
 
 ## Current limitations
 
