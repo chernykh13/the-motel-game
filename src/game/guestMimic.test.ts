@@ -103,7 +103,7 @@ describe('guest mimic', () => {
     const result = resolveGuestMimic(state, 'check-register');
     expect(result.flags).toContain('guest-mimic-register-copied-3');
     expect(result.evidence[0].title).toBe('Подпись, которой ещё нет');
-    expect(result.evidence[0].detail).toContain('твою собственную подпись');
+    expect(result.evidence[0].detail).toContain('твоя собственная подпись');
   });
 
   it('does not trigger when Peter is not staying at the motel', () => {
