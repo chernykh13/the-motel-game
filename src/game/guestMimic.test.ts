@@ -57,6 +57,18 @@ describe('guest mimic', () => {
     expect(result?.description).toContain('отпечаток ладони');
   });
 
+  it('turns the corridor intruder into physical CCTV evidence during the mimic encounter', () => {
+    const state = {
+      ...mimicState(),
+      activeEvent: 'guest-mimic',
+      flags: ['corridor-intruder-investigated-2']
+    };
+    const result = resolveGuestMimic(state, 'check-cameras');
+    expect(result.evidence[0].title).toBe('Два силуэта · одна запись');
+    expect(result.evidence[0].detail).toContain('высокая фигура из гостевого коридора');
+    expect(result.journal[0].text).toContain('меняются местами');
+  });
+
   it('lets Peter trust change the mimic encounter the following night', () => {
     const trusted = {
       ...mimicState(),
