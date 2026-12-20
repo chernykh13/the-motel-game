@@ -52,11 +52,11 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current suite contains **129 test scenarios**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **199 passing tests**.
 
-Latest verified production build:
-- Commit: `d5a52858a8430a67717e7dd01f2dcb24dbc8e150`
-- Vitest: 125 passed
+Latest verified preview build:
+- Commit: `440f2877a19110cc4ab6be9897e7bf9c25276a07`
+- Vitest: 199 passed
 - TypeScript: passed
 - Vite: passed
 - Render deployment: live
@@ -76,12 +76,12 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 The active development branch is `feat/gameplay-loop`. Pull request #1 is open against `main` and intentionally unmerged. Do not merge it without explicit approval.
 
 Next major work:
-1. Extend economy simulations to include night incidents, optional guest service, and long-term repair priorities.
-3. Expand returning guest arcs with distinct story branches and consequences across several shifts.
-4. Add more environment-specific night events that react to maintenance condition and previous decisions.
-5. Upgrade final art, character animation and authored sound.
-6. Implement account-backed cross-device saves and complete Telegram identity integration.
-7. Run structured iPhone and desktop QA before release.
+1. Add portable save export/import or account-backed cross-device saves.
+2. Complete Telegram identity integration only after the backend and privacy model are defined.
+3. Run structured iPhone-in-Telegram, Safari and desktop QA using `docs/RELEASE_CHECKLIST.md`.
+4. Finish content pacing, balance and long-session playtesting.
+5. Replace remaining prototype art/audio where it materially affects the final experience.
+6. Resolve independent CI verification before release.
 
 
 ## Morning settlement report · 2.7
