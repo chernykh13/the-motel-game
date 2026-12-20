@@ -325,10 +325,20 @@ export function resolveResidentCorridorEncounter(state: GameState, roomId: strin
 export function recordResidentMovement(state: GameState, roomId: string): GameState {
   const flag = 'resident-movement-room-' + roomId;
   if (!state.night || !state.flags.includes(flag) || !state.flags.includes('camera-viewed-hall') || state.flags.includes('camera-recorded-resident-movement')) return state;
+  const guest = getResidentForRoom(state, roomId);
+  const cameraDetails: Record<string, string> = {
+    'regular-margaret': 'На записи дверь номера остаётся закрытой. Полоска света под ней пульсирует, будто кто-то ходит с фонарём, но тень от человека всё время остаётся на месте. На последнем кадре бумажный пакет за дверью оказывается мокрым с внутренней стороны.',
+    'regular-daniel': 'На записи под дверью виден провод наушников. Он медленно втягивается в комнату, хотя дверь не открывается. В течение нескольких кадров провод движется в такт музыке, которую микрофон камеры не записал.',
+    'regular-robert': 'На записи тень от двери делает три тяжёлых шага к окну и три обратно. В конце записи тень остаётся стоять, а свет под дверью продолжает двигаться, словно смена внутри ещё не закончилась.',
+    'regular-susan': 'На записи отражение в стекле пожарного шкафа поворачивает голову раньше, чем фигура за дверью. На последнем кадре отражение смотрит прямо в объектив, хотя коридор перед камерой пуст.',
+    'regular-linda': 'На записи дверь не открывается, но коробка с посудой за стеклом коридорной ниши медленно раскрывается. Каждый предмет внутри смещается дважды, будто кто-то повторяет движение из-под пола.'
+  };
   const evidence: Evidence = {
     id: 'camera-resident-movement-' + roomId,
     title: 'Ночная запись · номер ' + roomId,
-    detail: 'На записи коридора дверь номера ' + roomId + ' остаётся закрытой, но тень под ней движется так, будто кто-то ходит по комнате. На исходной записи звука нет.',
+    detail: guest && cameraDetails[guest.id]
+      ? cameraDetails[guest.id]
+      : 'На записи коридора дверь номера ' + roomId + ' остаётся закрытой, но тень под ней движется так, будто кто-то ходит по комнате. На исходной записи звука нет.',
     location: 'Комната наблюдения · камера 02'
   };
   return {
