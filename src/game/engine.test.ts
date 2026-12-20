@@ -611,7 +611,7 @@ describe('THE MOTEL game loop', () => {
     const corridor = advanceNightTime(afterMovement, 50);
     expect(corridor.event?.id).toBe('resident-corridor');
     expect(corridor.event?.title).toContain(regular.room);
-    expect(corridor.event?.description).toContain('мокрые следы');
+    expect(corridor.event?.description).toContain('следы, ведущие к запертой двери');
     expect(getResidentCorridorRoom(corridor.state)).toBe(regular.room);
   });
 
