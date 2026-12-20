@@ -82,6 +82,30 @@ describe('guest mimic', () => {
     expect(result?.description).toContain('Оба изображения синхронно');
   });
 
+  it('alters the camera archive when the player compares the same feeds on consecutive nights', () => {
+    const state = {
+      ...mimicState(),
+      activeEvent: 'guest-mimic',
+      flags: ['guest-mimic-cameras-checked-2']
+    };
+    const result = resolveGuestMimic(state, 'check-cameras');
+    expect(result.flags).toContain('guest-mimic-archive-altered-3');
+    expect(result.evidence[0].title).toBe('Запись, которая изменилась');
+    expect(result.journal[0].text).toContain('третий Питер');
+  });
+
+  it('copies the player's signature after repeated register inspections', () => {
+    const state = {
+      ...mimicState(),
+      activeEvent: 'guest-mimic',
+      flags: ['guest-mimic-register-checked-2']
+    };
+    const result = resolveGuestMimic(state, 'check-register');
+    expect(result.flags).toContain('guest-mimic-register-copied-3');
+    expect(result.evidence[0].title).toBe('Подпись, которой ещё нет');
+    expect(result.evidence[0].detail).toContain('твою собственную подпись');
+  });
+
   it('does not trigger when Peter is not staying at the motel', () => {
     const state = { ...mimicState(), roomResidents: {} };
     const result = advanceNightTime(state, 30);
