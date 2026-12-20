@@ -658,7 +658,7 @@ describe('THE MOTEL game loop', () => {
 
   it('saves guest-specific details when the hallway camera records a returning resident', () => {
     const cases = [
-      { id: 'regular-margaret', room: '01', clue: 'бумажный пакет оказывается мокрым' },
+      { id: 'regular-margaret', room: '01', clue: 'бумажный пакет' },
       { id: 'regular-daniel', room: '02', clue: 'провод наушников' },
       { id: 'regular-robert', room: '03', clue: 'три тяжёлых шага' },
       { id: 'regular-susan', room: '08', clue: 'отражение в стекле' },
