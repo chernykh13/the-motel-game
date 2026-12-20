@@ -593,6 +593,26 @@ describe('THE MOTEL game loop', () => {
     expect(corridor.state.nightMinute).toBe(25 * 60 + 10);
   });
 
+  it('lets an ordinary returning guest trigger the linked room-movement and corridor incidents', () => {
+    const regular = guests.find(guest => guest.id === 'regular-margaret')!;
+    const admitted = resolveGuest(verifyGuestDocuments({ ...createInitialState(), guest: regular }), 'accept').state;
+    const wary = {
+      ...admitted,
+      guestMemory: { ...admitted.guestMemory, [regular.id]: { ...admitted.guestMemory[regular.id], trust: -2 } }
+    };
+    const movement = advanceNightTime({ ...wary, night: true, nightMinute: 24 * 60 }, 20);
+    expect(movement.event?.id).toBe('resident-movement');
+    expect(movement.event?.title).toContain(regular.room);
+    expect(movement.event?.description).toContain('три быстрых удара');
+
+    const afterMovement = resolveNightEvent(movement.state);
+    const corridor = advanceNightTime(afterMovement, 50);
+    expect(corridor.event?.id).toBe('resident-corridor');
+    expect(corridor.event?.title).toContain(regular.room);
+    expect(corridor.event?.description).toContain('мокрые следы');
+    expect(getResidentCorridorRoom(corridor.state)).toBe(regular.room);
+  });
+
   it('does not create a corridor presence without an occupied resident and the earlier incident', () => {
     const empty = { ...createInitialState(), night: true, nightMinute: 25 * 60 };
     expect(advanceNightTime(empty, 20).event).toBeNull();
