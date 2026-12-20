@@ -23,7 +23,7 @@ The central dilemma is financial: ordinary guests provide predictable income, wh
 - Motel finances: guest income, operating costs, housekeeping, laundry, maintenance repairs, cash ledger, evening cash-flow forecast and an in-world morning settlement report.
 - Guest-room housekeeping consumes 20 in-game minutes. Temporary repairs consume 15 minutes; full repairs consume 45 minutes. Laundry cycles consume 30 minutes. A dawn report summarises income, expenses, operating costs, closing balance, room cleaning and linen needs.
 - Heating, plumbing and electrical condition affect operating costs, room service and the visual atmosphere. If a system drops below 50%, it can trigger its own deterministic night incident: electrical failures disrupt the desk and cameras, plumbing leaks threaten laundry, and heating failures create guest-service decisions. Each response can change evidence, maintenance, linen, money and guest trust.
-- Automatic browser saves and three manual save slots. Existing save data has backwards-compatible migrations. Portable JSON save export/import is available from the save manager; imported files are validated before replacing the current autosave.
+- Automatic browser saves and three manual save slots. Existing save data has backwards-compatible migrations. Portable JSON save export/import is available from the save manager; imports and manual-slot overwrites require confirmation. The previous valid autosave is backed up and can be restored if the primary save is damaged.
 - Procedural rain, low ambience, phone ring and camera interference through Web Audio. Audio starts only after the player enables it.
 - Reduced-motion support and Telegram Mini App viewport, color and haptic integration.
 
@@ -55,11 +55,11 @@ npm run build
 The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **205 passing tests**.
 
 Latest verified preview build:
-- Commit: `d4bf6624dc8b27bbacf257173438420272ad51a8`
+- Commit: `9a9d602f1ca499f79c4b2ac38ae36a63df61f4fd`
 - Vitest: 205 passed across 8 test files
 - TypeScript: passed
 - Vite: passed
-- Render deployment: `dep-dcjqj0a35qos73ch4il0` — live
+- Render deployment: `dep-dcjqjjgn74is739agurg` — live
 
 GitHub Actions currently fails before allocating a runner; the job reports no runner and executes no workflow steps. Render's production build is therefore currently the verified test/build gate. The GitHub Actions runner issue remains open.
 
