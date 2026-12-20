@@ -1,0 +1,61 @@
+# THE MOTEL — release readiness checklist
+
+This checklist is for the final release candidate. A green build is necessary but does not replace hands-on playtesting.
+
+## Release blockers
+
+- [ ] Decide on save portability: implement export/import or authenticated cross-device saves. Current saves are browser/device-local.
+- [ ] Define Telegram identity and backend architecture before promising account sync.
+- [ ] Complete an end-to-end playthrough on a real iPhone inside Telegram.
+- [ ] Complete a separate Safari playthrough and verify that browser storage behaves as expected.
+- [ ] Verify the game can recover from a malformed or older save without crashing or silently corrupting progress.
+- [ ] Resolve independent CI verification; Render build is currently the known passing build gate.
+- [ ] Confirm the final privacy notice and explain what data stays on-device versus what is transmitted.
+
+## iPhone / Telegram QA
+
+- [ ] First launch, intro, tutorial dismissal and tutorial replay.
+- [ ] Continue an existing save; start a new game only after the overwrite confirmation.
+- [ ] Verify safe areas, viewport resizing, keyboard behavior and portrait layout.
+- [ ] Tap every hotspot, scene portal, room door, camera feed and modal action.
+- [ ] Verify no important controls sit beneath Telegram's bottom bar or iOS home indicator.
+- [ ] Test audio opt-in, mute behavior, haptics and reduced-motion behavior.
+- [ ] Background Telegram, return to the game and confirm progress is intact.
+
+## Gameplay and balance
+
+- [ ] Play at least three complete day/night cycles without using developer shortcuts.
+- [ ] Check that the arrival timetable leaves enough time for housekeeping and maintenance.
+- [ ] Check cash flow for a player who accepts mostly ordinary guests.
+- [ ] Check cash flow for a player who accepts high-paying suspicious guests.
+- [ ] Verify that a player can recover from a poor financial decision and that failure feels fair.
+- [ ] Confirm night patrol and camera checks are understandable without a walkthrough.
+- [ ] Confirm a missed clue does not make the game unwinnable or block all forward progress.
+- [ ] Verify death, restart, manual save and load behavior at different points in a shift.
+- [ ] Verify the dawn report matches the finance ledger and room/laundry state.
+
+## Technical and accessibility QA
+
+- [ ] Run `npm ci`, `npm test` and `npm run build` from a clean checkout.
+- [ ] Confirm no console errors during a full playthrough.
+- [ ] Test narrow 320px width and common iPhone viewport sizes.
+- [ ] Test keyboard navigation and visible focus on desktop.
+- [ ] Verify reduced-motion mode removes nonessential movement.
+- [ ] Verify audio does not start before player interaction.
+- [ ] Check image loading, font fallback and offline/poor-network behavior.
+- [ ] Verify all external links and Telegram launch behavior.
+
+## Release process
+
+- [ ] Freeze new features while fixing only release-blocking defects.
+- [ ] Record the exact release commit and successful build.
+- [ ] Test the release candidate on the preview deployment.
+- [ ] Review the open PR diff and confirm no secrets or debug artifacts are included.
+- [ ] Obtain explicit approval before merging the gameplay branch into `main`.
+- [ ] Verify the production deployment after merge and keep a rollback commit ready.
+
+## Current known limitations
+
+- Saves are local to the current browser/device; there is no account-backed synchronization.
+- Telegram launch integration exists, but Telegram identity authentication and a backend are not connected.
+- The current game is a playable gameplay prototype, not yet a complete long-form campaign with all chapters and endings.
