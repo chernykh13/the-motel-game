@@ -6,14 +6,14 @@ describe('empty room visitor', () => {
     ...createInitialState(),
     day: 2,
     night: true,
-    nightMinute: 25 * 60 + 10,
+    nightMinute: 25 * 60 + 45,
     rooms: { ...createInitialState().rooms, '04': 'free' }
   });
 
   it('appears in a vacant room without requiring a resident', () => {
     const result = advanceNightTime(emptyRoomState(), 10);
     expect(result.event?.id).toBe('empty-room-visitor');
-    expect(result.event?.time).toBe('01:18');
+    expect(result.event?.time).toBe('01:50');
     expect(result.event?.description).toContain('высокую фигуру');
   });
 
@@ -38,7 +38,7 @@ describe('empty room visitor', () => {
     const nextNight = {
       ...ignored,
       day: 3,
-      nightMinute: 25 * 60 + 10,
+      nightMinute: 25 * 60 + 45,
       activeEvent: null,
       resolvedEvents: []
     };
@@ -50,7 +50,7 @@ describe('empty room visitor', () => {
   it('changes the next encounter after the player checked the footage', () => {
     const state = { ...emptyRoomState(), activeEvent: 'empty-room-visitor' };
     const checked = resolveEmptyRoomVisitor(state, 'check');
-    const nextNight = { ...checked, day: 3, nightMinute: 25 * 60 + 10, activeEvent: null, resolvedEvents: [] };
+    const nextNight = { ...checked, day: 3, nightMinute: 25 * 60 + 45, activeEvent: null, resolvedEvents: [] };
     const event = advanceNightTime(nextNight, 20).event;
     expect(event?.title).toBe('Оно помнит объектив');
     expect(event?.description).toContain('лицо прижато к объективу');
