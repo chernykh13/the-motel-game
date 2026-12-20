@@ -93,6 +93,13 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 - The encounter is scheduled after the existing night sequences so it does not interrupt the established corridor, parking, or Room 08 event order.
 - Added six regression tests for availability, occupied-room suppression, evidence, remembered choices, next-night escalation, and event guards. Render build for commit `fc70e9b7f50888ccc093fd625097b99c18cc06dd` reached `live`; all 229 tests passed, TypeScript and Vite succeeded.
 
+## Interactive maintenance workbench · 4.11
+- Replaced one-click temporary/full maintenance actions with hands-on repair sequences inside the owner's room maintenance scene.
+- Electrical repair: isolate the line, remove the failed fuse, install a replacement, and restore/test power. Plumbing: close the valve, drain the section, replace the seal, and test for leaks. Heating: shut down the boiler, release pressure, replace the valve, and verify stable operation.
+- Temporary repairs use a shorter two-action sequence with a system-specific field fix; full repairs use four steps.
+- Players can interrupt a repair before completion without paying or changing condition. Existing repair costs, condition gains, finance records, and in-game work duration are preserved and applied only after the final action.
+- Added a system-specific illustrated workbench treatment with mobile-responsive layout; no new save fields or migration required.
+
 ## Current limitations
 
 - Saves are local to the current browser/device. The game now keeps a validated previous autosave and can recover from a damaged primary save; JSON export/import supports manual transfer between devices. There is no account system or automatic cross-device synchronisation yet.
