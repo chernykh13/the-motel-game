@@ -7,7 +7,7 @@ describe('empty room visitor', () => {
     day: 2,
     night: true,
     nightMinute: 28 * 60,
-    rooms: { ...createInitialState().rooms, '04': 'free' }
+    rooms: { ...createInitialState().rooms, '04': 'free' as const }
   });
 
   it('appears in a vacant room without requiring a resident', () => {
@@ -18,7 +18,7 @@ describe('empty room visitor', () => {
   });
 
   it('does not appear while room 04 is occupied', () => {
-    const state = { ...emptyRoomState(), rooms: { ...emptyRoomState().rooms, '04': 'occupied' } };
+    const state = { ...emptyRoomState(), rooms: { ...emptyRoomState().rooms, '04': 'occupied' as const } };
     expect(advanceNightTime(state, 20).event?.id).not.toBe('empty-room-visitor');
   });
 
