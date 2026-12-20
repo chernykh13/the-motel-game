@@ -52,14 +52,14 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **219 passing tests**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **221 passing tests**.
 
 Latest verified preview build:
-- Commit: `128219edcdf369a9b4e59b96e6e2d739e923324c`
-- Vitest: 219 passed across 11 test files
+- Commit: `b2e2dd7e0f80a0238dcb4f7c51743cf9db356646`
+- Vitest: 221 passed across 11 test files
 - TypeScript: passed
 - Vite: passed
-- Render deployment: `dep-dcjtdkuo40vs73829ibg` — live
+- Render deployment: `dep-dcjtengm7kps73a2k6mg` — live
 
 GitHub Actions currently fails before allocating a runner; the job reports no runner and executes no workflow steps. Render's production build is therefore currently the verified test/build gate. The GitHub Actions runner issue remains open.
 
@@ -70,6 +70,14 @@ GitHub Actions currently fails before allocating a runner; the job reports no ru
 - The immediate response remains survivable; adaptation changes the scene, clues and perceived reliability of repeated tactics rather than imposing an arbitrary instant-death penalty.
 - Added regression coverage for repeated locks, remembered approaches and the next-night adaptive scene.
 - Render production build for commit `128219edcdf369a9b4e59b96e6e2d739e923324c` reached `live`; all 219 tests passed, TypeScript and Vite succeeded.
+
+
+## Adaptive guest mimic · 4.8
+- The guest mimic now reacts to repeated attempts to investigate it, not just to the fact that the player inspected something the previous night.
+- Comparing the same camera feeds on consecutive nights causes the archived footage to change and reveals a third figure in the monitor reflection.
+- Repeatedly checking the registration book causes the mimic to copy the player's signature with a future date.
+- Both outcomes add distinct evidence and persistent flags. The existing save structure is reused; no migration is required.
+- Added regression tests for both repeated-investigation branches. Render production build for commit `b2e2dd7e0f80a0238dcb4f7c51743cf9db356646` reached `live`; all 221 tests passed, TypeScript and Vite succeeded.
 
 ## Current limitations
 
