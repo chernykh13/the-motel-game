@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceNightTime, advanceDayTime, advanceShift, appendJournal, cleanRoom, createInitialState, getDailyOperatingCost, getShiftForecast, getLastShiftReport, getActiveNightEvent, resolveRoom08NightEvent, getMaintenanceSurcharge, getMaintenanceWarnings, isCameraSignalLost, repairMaintenance, MAINTENANCE_REPAIR_COST, MAINTENANCE_PATCH_COST, ROOM_CLEANING_COST, ROOM_CLEANING_MINUTES, MAINTENANCE_PATCH_MINUTES, MAINTENANCE_REPAIR_MINUTES, washLaundry, discoverEvidence, inspectCamera, inspectGuest, recordCameraFigure, recordResidentMovement, recordResidentCorridorMovement, getResidentCorridorRoom, resolveResidentCorridorEncounter, isRoomLightOn, toggleRoomLight, checkResidentRoomDoor, guestGreeting, confrontGuestLie, getGuestRequest, resolveGuestRequest, getRoomServiceIssue, resolveRoomServiceIssue, getResidentForRoom, getResidentDialogue, resolveResidentConversation, loadGame, takeInventoryItem, useInventoryItem, canUseInventoryItem,
-  inspectRoom08, resolveGuest, guestArrivalMinute, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, resolveParkingFigure, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, askRegularGuestQuestion, inspectLaundryShelf, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
+  inspectRoom08, resolveGuest, guestArrivalMinute, resolveNightEvent, resolveGuestNightIncident, resolveMaintenanceNightEvent, resolvePhoneWhisper, resolveParkingFigure, recordNightPatrol, triggerParkingEvent, verifyGuestDocuments, guestDocumentAssessment, questionGuestAboutObservation, askOpeningQuestion, askRegularGuestQuestion, inspectLaundryShelf, guestForShift, guests, pressGuestContradiction, resolveConfessionEcho, getConfessionEchoEvent, isRegularGuest
 } from './engine';
 
 function simulateEconomyPolicy(acceptSuspicious: boolean, shifts = 5) {
@@ -2047,5 +2047,70 @@ describe('nightly camera verification', () => {
 
     const recorded = recordResidentCorridorMovement(inspectCamera(stale, 'hall'), '01');
     expect(recorded.flags).toContain('camera-recorded-resident-corridor');
+  });
+});
+
+
+describe('night patrol tactical benefits', () => {
+  it('lets a reception patrol uncover a warning beside the phone', () => {
+    const state = {
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'phone-whisper',
+      flags: ['night-patrol-1-reception']
+    };
+    const followed = resolvePhoneWhisper(state, 'follow-note');
+    expect(followed.flags).toContain('followed-warning');
+    expect(followed.journal[0].text).toContain('записку');
+  });
+
+  it('makes a parking recording more conclusive after a physical patrol', () => {
+    const state = {
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'parking-figure',
+      flags: ['night-patrol-1-parking']
+    };
+    const recorded = resolveParkingFigure(state, 'record');
+    expect(recorded.evidence[0].detail).toContain('парковка была совершенно пуста');
+    expect(recorded.evidence[0].detail).toContain('ни одного следа');
+  });
+
+  it('protects clean laundry when the laundry room was checked before a leak', () => {
+    const state = {
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'plumbing-leak',
+      maintenance: { heating: 100, plumbing: 45, electrical: 100 },
+      flags: ['night-patrol-1-laundry']
+    };
+    const inspected = resolveMaintenanceNightEvent(state, 'inspect');
+    expect(inspected.dirtyLaundry).toBe(0);
+    expect(inspected.maintenance.plumbing).toBe(44);
+  });
+
+  it('reduces electrical damage when the owner room was checked before investigating it', () => {
+    const state = {
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'room-08-aftercall',
+      flags: ['room-08-call-answered', 'night-patrol-1-owner-room'],
+      maintenance: { heating: 100, plumbing: 100, electrical: 100 }
+    };
+    const inspected = resolveRoom08NightEvent(state, 'inspect-owner-room');
+    expect(inspected.maintenance.electrical).toBe(97);
+    expect(inspected.evidence[0].detail).toContain('прошлого обхода');
+  });
+
+  it('keeps the existing corridor safety gate tied to both camera and physical patrol', () => {
+    const state = {
+      ...createInitialState(),
+      night: true,
+      activeEvent: 'corridor-intruder',
+      flags: ['camera-viewed-1-hall', 'night-patrol-1-corridor']
+    };
+    const approached = resolveCorridorIntruder(state, 'approach');
+    expect(approached.gameOver).toBeNull();
+    expect(approached.flags).toContain('corridor-intruder-investigated-1');
   });
 });
