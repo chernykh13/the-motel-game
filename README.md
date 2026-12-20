@@ -52,14 +52,14 @@ npm test
 npm run build
 ```
 
-The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **208 passing tests**.
+The production build runs the regression suite first, then TypeScript project checks and the Vite production build. The current regression suite contains **211 passing tests**.
 
 Latest verified preview build:
-- Commit: `9badedd3965e1d4ac8afa8d3950fc835710aeb42`
-- Vitest: 208 passed across 10 test files
+- Commit: `f2f531ebc247acb2c0b8173513526d7a9385bc30`
+- Vitest: 211 passed across 10 test files
 - TypeScript: passed
 - Vite: passed
-- Render deployment: `dep-dcjs3h5flo6c73b1ncmg` — live
+- Render deployment: `dep-dcjs45q35qos73ci4tpg` — live
 
 GitHub Actions currently fails before allocating a runner; the job reports no runner and executes no workflow steps. Render's production build is therefore currently the verified test/build gate. The GitHub Actions runner issue remains open.
 
@@ -222,3 +222,11 @@ Next major work:
 - Resolved-event flags continue to prevent repeats; the second event is surfaced on the next time-advance action without moving the in-game clock forward.
 - Added regression coverage for both events being eligible together, the second event firing at the same timestamp, and the resolved pair not replaying.
 - Render production build for commit `9badedd3965e1d4ac8afa8d3950fc835710aeb42` reached `live`; all 208 tests passed, TypeScript and Vite succeeded.
+
+
+## Nightly camera verification · 4.4
+- Camera evidence now requires a camera inspection from the current in-game night, not merely a legacy inspection flag left by an earlier night.
+- Applied the day-scoped check to parking-figure, resident-movement and resident-corridor recordings.
+- Legacy camera flags remain readable for backwards compatibility, but no longer count as proof that the player checked a feed tonight.
+- Added regression coverage for stale prior-night checks and successful recording after a fresh inspection.
+- Render production build for commit `f2f531ebc247acb2c0b8173513526d7a9385bc30` reached `live`; all 211 tests passed, TypeScript and Vite succeeded.
