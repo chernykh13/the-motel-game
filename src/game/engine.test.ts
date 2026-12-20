@@ -679,6 +679,25 @@ describe('THE MOTEL game loop', () => {
     }
   });
 
+  it('lets a returning guest react to their own CCTV anomaly', () => {
+    const initial = createInitialState();
+    const state = {
+      ...initial,
+      night: true,
+      rooms: { ...initial.rooms, '01': 'occupied' as const },
+      roomResidents: { '01': 'regular-margaret' },
+      flags: ['resident-movement-room-01', 'camera-viewed-hall'],
+      guestMemory: {
+        'regular-margaret': { visits: 1, lastOutcome: 'accepted' as const, lastDay: 1, trust: 2, wasInspected: true, documentsChecked: true }
+      }
+    };
+    const recorded = recordResidentMovement(state, '01');
+    expect(getResidentDialogue(recorded, '01')).toContain('Я не пела');
+    const questioned = resolveResidentConversation(recorded, '01', 'ask');
+    expect(questioned.state.journal[0].text).toContain('Маргарет призналась');
+    expect(questioned.state.flags).toContain('resident-movement-admitted-guest-regular-margaret');
+  });
+
   it('changes the resident conversation after the player finds the night movement trace', () => {
     const admitted = resolveGuest(verifyGuestDocuments(createInitialState()), 'accept').state;
     const incident = advanceNightTime({ ...admitted, night: true, nightMinute: 24 * 60 }, 20).state;
