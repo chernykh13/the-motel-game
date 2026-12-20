@@ -1367,6 +1367,42 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 27 * 60 + 50, event: { id: 'room-08-call', title: 'Голос по линии 08', description: 'Телефон на стойке звонит, хотя ты находишься в закрытом крыле. На дисплее высвечивается ROOM 08. Из динамика доносится твоё имя, произнесённое голосом прежнего владельца. В письме было сказано не отвечать.', time: '03:50', kind: 'warning' }, requires: state => state.flags.includes('room-08-all-clues') && state.flags.includes('room-08-unlocked') && !state.flags.includes('room-08-call-resolved') },
 ];
 
+const residentNightProfiles: Record<string, {
+  movementTitle: string; movementDescription: string;
+  corridorTitle: string; corridorDescription: string;
+}> = {
+  'regular-margaret': {
+    movementTitle: 'Тихая песня ·',
+    movementDescription: 'Из номера доносится тихая мелодия. Маргарет напевает ту же песню, о которой рассказывала у стойки, но слова звучат задом наперёд. Под дверью медленно появляется полоска тёплого света, хотя лампа в номере выключена.',
+    corridorTitle: 'Пакет у двери ·',
+    corridorDescription: 'В коридоре стоит Маргарет. В руках у неё бумажный пакет с едой, но из него капает вода. Она просит отнести пакет в номер, а её собственная дверь за спиной медленно открывается.'
+  },
+  'regular-daniel': {
+    movementTitle: 'Звук в наушниках ·',
+    movementDescription: 'Из номера доносится музыка через наушники — слишком громко для закрытой двери. Между песнями слышен второй голос, повторяющий последние слова самого Дэниела с небольшой задержкой.',
+    corridorTitle: 'Чужой плейлист ·',
+    corridorDescription: 'Дэниел стоит у автомата с напитками. Наушники надеты, но провод тянется не к телефону, а исчезает под кожей за ухом. Из его кармана продолжает играть музыка, хотя экран телефона погас.'
+  },
+  'regular-robert': {
+    movementTitle: 'Шаги рабочей смены ·',
+    movementDescription: 'В номере слышны тяжёлые рабочие ботинки: три шага к окну, три обратно. Роберт должен был снять обувь после смены, но ритм не меняется даже тогда, когда за дверью кто-то тихо зовёт его по имени.',
+    corridorTitle: 'Дорожная форма ·',
+    corridorDescription: 'В коридоре стоит Роберт в форме дорожной службы. На его груди нашивка пришита зеркально, а ботинки оставляют следы белой краски. Он молча указывает на стену, за которой нет дороги.'
+  },
+  'regular-susan': {
+    movementTitle: 'Зеркальный стук ·',
+    movementDescription: 'Из номера доносится негромкий стук, будто кто-то постукивает ногтем по зеркалу. После каждого удара звук повторяется изнутри стены. Затем женский голос спрашивает: «Кто из нас уже лёг спать?»',
+    corridorTitle: 'Улыбка Сьюзен ·',
+    corridorDescription: 'Сьюзен стоит у зеркала в конце коридора. Она улыбается тебе, но отражение остаётся неподвижным. Когда ты моргаешь, отражение поднимает руку и прижимает палец к губам.'
+  },
+  'regular-linda': {
+    movementTitle: 'Звон посуды ·',
+    movementDescription: 'Из номера доносится осторожный звон тарелок. Линда просила не трогать коробки с посудой, но теперь кто-то медленно раскладывает её вещи по полу. Каждый предмет звенит дважды: второй звук приходит из-под кровати.',
+    corridorTitle: 'Разбитая коробка ·',
+    corridorDescription: 'Линда стоит посреди коридора рядом с раскрытой коробкой. Внутри лежат аккуратно завёрнутые полотенцами осколки, а сама Линда держит целую тарелку с чужим именем на обратной стороне.'
+  }
+};
+
 function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?: string, corridorRoom?: string): NightEvent {
   if (baseEvent.id === 'guest-mimic') {
     const roomId = Object.entries(state.roomResidents).find(([, guestId]) => guestId === 'regular-peter')?.[0] ?? '07';
@@ -1420,6 +1456,18 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
   if (baseEvent.id === 'resident-corridor' && corridorRoom) {
     const guest = getResidentForRoom(state, corridorRoom);
     const trust = guest ? state.guestMemory[guest.id]?.trust ?? 0 : 0;
+    const profile = guest ? residentNightProfiles[guest.id] : undefined;
+    if (profile) {
+      return {
+        ...baseEvent,
+        title: profile.corridorTitle + ' номер ' + corridorRoom,
+        description: trust >= 2
+          ? profile.corridorDescription + ' Увидев тебя, постоялец шепчет: «Не подходи к тому, кто сейчас выйдет из моего номера».'
+          : trust < 0
+            ? profile.corridorDescription + ' Фигура замечает тебя и резко отступает за угол. На полу остаются следы, ведущие к запертой двери.'
+            : profile.corridorDescription
+      };
+    }
     return {
       ...baseEvent,
       title: 'Силуэт в коридоре · номер ' + corridorRoom,
@@ -1433,6 +1481,18 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
   if (baseEvent.id === 'resident-movement' && movementRoom) {
     const guest = getResidentForRoom(state, movementRoom);
     const trust = guest ? state.guestMemory[guest.id]?.trust ?? 0 : 0;
+    const profile = guest ? residentNightProfiles[guest.id] : undefined;
+    if (profile) {
+      return {
+        ...baseEvent,
+        title: profile.movementTitle + ' номер ' + movementRoom,
+        description: trust >= 2
+          ? profile.movementDescription + ' Затем изнутри тихо произносят твоё имя, хотя ты никому его не называл.'
+          : trust < 0
+            ? profile.movementDescription + ' Когда ты подходишь к двери, звук обрывается, а замок медленно поворачивается изнутри.'
+            : profile.movementDescription
+      };
+    }
     return {
       ...baseEvent,
       title: 'Шаги за дверью · номер ' + movementRoom,
