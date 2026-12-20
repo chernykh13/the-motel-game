@@ -814,8 +814,33 @@ export function getResidentDialogue(state: GameState, roomId: string): string {
   const issue = getRoomServiceIssue(state, roomId);
   const trust = state.guestMemory[guest.id]?.trust ?? 0;
   const movementFlag = 'resident-movement-room-' + roomId;
-  const movementEvidence = state.evidence.some(item => item.id === movementFlag);
+  const movementEvidence = state.evidence.some(item => item.id === movementFlag || item.id === 'camera-resident-movement-' + roomId);
   if (state.flags.includes(movementFlag) && movementEvidence) {
+    if (guest.id === 'regular-margaret') return trust >= 2
+      ? 'Вы видели пакет? Я оставила его у двери сухим. И песню я не пела. Не этой ночью.'
+      : trust < 0
+        ? 'Вы опять следите за мной? Пакет мокрый, потому что протекает крыша. А песню вы сами придумали.'
+        : 'Я не пела этой ночью. И пакет не выносила в коридор. Вы уверены, что запись не перепутала номера?';
+    if (guest.id === 'regular-daniel') return trust >= 2
+      ? 'Второй голос? Я тоже слышал его в наушниках. Он произносил слова раньше, чем я успевал их подумать.'
+      : trust < 0
+        ? 'Это обычный провод. Не надо придумывать историю про музыку. Просто оставьте меня в покое.'
+        : 'Я снял наушники ещё до полуночи. Если камера записала провод, значит, кто-то был у моей двери.';
+    if (guest.id === 'regular-robert') return trust >= 2
+      ? 'Три шага туда и обратно. Я знаю этот ритм. Так ходит человек, который проверяет, не заперли ли его снаружи.'
+      : trust < 0
+        ? 'Я не ходил по комнате. И не надо показывать мне тени вместо доказательств.'
+        : 'Я снял ботинки. На записи не может быть моих шагов — разве что кто-то надел их после меня.';
+    if (guest.id === 'regular-susan') return trust >= 2
+      ? 'Отражение смотрело в камеру? Тогда оно уже знает, что вы его заметили. Не смотрите в стекло, когда будете уходить.'
+      : trust < 0
+        ? 'Зеркало старое. Оно искажает всё. Вы пришли обвинить меня или проверить номер?'
+        : 'Я не подходила к пожарному шкафу. И моё отражение не могло повернуться отдельно от меня.';
+    if (guest.id === 'regular-linda') return trust >= 2
+      ? 'Коробка была закрыта. Я сама заворачивала каждую тарелку. Кто-то достаёт их снизу, но я не знаю откуда.'
+      : trust < 0
+        ? 'Не трогайте мои вещи. Если что-то разбилось, это не значит, что я выходила из номера.'
+        : 'Я не открывала коробку. Все тарелки были целы, когда я легла. Пожалуйста, не выбрасывайте осколки.';
     if (trust >= 2) return 'Вы нашли следы. Я тоже слышал шаги, но они шли не от кровати. Они были под ней. Пожалуйста, не оставляйте меня здесь одного.';
     if (trust < 0) return 'Это ничего не доказывает. Не надо делать вид, будто вы знаете, что здесь происходит. Просто закройте дверь.';
     return 'Это не мои следы. Я не вставал с кровати. Я слышал, как кто-то ходил по комнате, но дверь всё время была заперта.';
@@ -842,7 +867,7 @@ export function resolveResidentConversation(state: GameState, roomId: string, de
   if (state.flags.includes(key)) return { state, error: 'Сегодня вы уже навещали этого постояльца.' };
   const memory = state.guestMemory[guest.id];
   const movementFlag = 'resident-movement-room-' + roomId;
-  const hasMovementEvidence = state.evidence.some(item => item.id === movementFlag);
+  const hasMovementEvidence = state.evidence.some(item => item.id === movementFlag || item.id === 'camera-resident-movement-' + roomId);
   const discussedFlag = 'resident-movement-discussed-' + state.day + '-' + roomId;
   const isConfrontation = decision === 'ask' && state.flags.includes(movementFlag) && hasMovementEvidence;
   const trust = memory?.trust ?? 0;
@@ -850,7 +875,9 @@ export function resolveResidentConversation(state: GameState, roomId: string, de
   const entry: Entry = {
     time: state.night ? formatNightTime(state.nightMinute) : formatNightTime(state.shiftMinute),
     text: isConfrontation
-      ? 'Ты показал ' + guest.name + ' следы из номера ' + roomId + '. ' + (trust >= 2 ? 'Постоялец признался, что слышал шаги под кроватью.' : 'Постоялец отверг объяснение и попросил больше не вмешиваться.')
+      ? 'Ты показал ' + guest.name + ' запись из номера ' + roomId + '. ' + (trust >= 2
+        ? guest.id === 'regular-margaret' ? 'Маргарет призналась, что песня звучала ещё до её приезда.' : guest.id === 'regular-daniel' ? 'Дэниел признался, что второй голос иногда отвечает ему в наушниках.' : guest.id === 'regular-robert' ? 'Роберт узнал ритм шагов и попросил не оставлять его одного.' : guest.id === 'regular-susan' ? 'Сьюзен прошептала, что отражение не всегда повторяет её движения.' : guest.id === 'regular-linda' ? 'Линда подтвердила, что коробка была закрыта изнутри.' : 'Постоялец признался, что слышал шаги под кроватью.'
+        : 'Постоялец отверг объяснение и попросил больше не вмешиваться.')
       : decision === 'ask'
         ? 'Ты навестил ' + guest.name + ' в номере ' + roomId + ' и поинтересовался, всё ли в порядке.'
         : 'Ты заглянул к ' + guest.name + ' в номер ' + roomId + ', но решил не беспокоить его.',
