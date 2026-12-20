@@ -1500,8 +1500,8 @@ function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?:
     return { ...baseEvent, title: 'Голос из номера ' + roomId, description: 'Из номера ' + roomId + ' доносится голос Питера: «Не открывай. Я всё ещё у стойки». На камере коридора дверь номера закрыта. В отражении стекла на секунду видно человека, стоящего за твоим плечом. В журнале регистрации напротив имени Питера появилась вторая подпись — сегодняшним числом, но почерк не твой.' };
   }
   if (baseEvent.id === 'corridor-intruder') {
-    const lockedBefore = state.flags.filter(flag => /^corridor-intruder-locked-\\d+$/.test(flag)).length;
-    const approachedBefore = state.flags.filter(flag => /^corridor-intruder-investigated-\\d+$/.test(flag)).length;
+    const lockedBefore = state.flags.filter(flag => /^corridor-intruder-locked-\d+$/.test(flag)).length;
+    const approachedBefore = state.flags.filter(flag => /^corridor-intruder-investigated-\d+$/.test(flag)).length;
     const lastLocked = state.flags.includes('corridor-intruder-locked-' + (state.day - 1));
     const lastApproached = state.flags.includes('corridor-intruder-investigated-' + (state.day - 1));
     if (state.day >= 5) {
@@ -2024,8 +2024,8 @@ export function resolveCorridorIntruder(state: GameState, decision: 'lock' | 'ap
       journal: [{ time: formatNightTime(state.nightMinute), text: cause, kind: 'warning' as const }, ...state.journal].slice(0, 40)
     };
   }
-  const previousLocks = state.flags.filter(flag => /^corridor-intruder-locked-\\d+$/.test(flag)).length;
-  const previousApproaches = state.flags.filter(flag => /^corridor-intruder-investigated-\\d+$/.test(flag)).length;
+  const previousLocks = state.flags.filter(flag => /^corridor-intruder-locked-\d+$/.test(flag)).length;
+  const previousApproaches = state.flags.filter(flag => /^corridor-intruder-investigated-\d+$/.test(flag)).length;
   const detail = decision === 'lock'
     ? previousLocks > 0
       ? 'Ты снова запер внутреннюю дверь. На этот раз фигура не остановилась у порога: ручка медленно опустилась снаружи, затем кто-то трижды проверил замок. Когда свет вернулся, на металле остались влажные отпечатки пальцев.'
