@@ -1,0 +1,4 @@
+.lobby-guest.suspicious > image { filter: drop-shadow(2px 0 0 rgba(190,177,145,.28)) drop-shadow(-2px 0 0 rgba(12,15,13,.65)); }
+.lobby-guest.suspicious .guest-anomaly { animation: guest-anomaly-flicker 4.8s steps(1,end) infinite; }
+@keyframes guest-anomaly-flicker { 0%,91%,94%,100% { opacity:.16; } 92%,93% { opacity:.92; } }
+@media (prefers-reduced-motion: reduce) { .lobby-guest.suspicious .guest-anomaly { animation:none; opacity:.62; } }
