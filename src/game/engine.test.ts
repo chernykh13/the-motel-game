@@ -605,7 +605,7 @@ describe('THE MOTEL game loop', () => {
     const movement = advanceNightTime({ ...wary, night: true, nightMinute: 24 * 60 }, 20);
     expect(movement.event?.id).toBe('resident-movement');
     expect(movement.event?.title).toContain(regular.room);
-    expect(movement.event?.description).toContain('три быстрых удара');
+    expect(movement.event?.description).toContain('задом наперёд');
 
     const afterMovement = resolveNightEvent(movement.state);
     const corridor = advanceNightTime(afterMovement, 50);
