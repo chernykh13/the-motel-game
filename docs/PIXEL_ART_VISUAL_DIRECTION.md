@@ -69,3 +69,7 @@ All existing explorable locations now point to the pixel-art scene direction: re
 A source-level asset audit confirmed that all 11 newly added SVG assets have balanced XML tags and crisp-edge metadata, and all 11 scene/style references resolve to the intended asset paths. This is a source audit, not a substitute for an actual browser/device visual review.
 
 The visual conversion pass is ready for review as a draft. It should not be described as final production art until the named visitor portraits are redrawn as a consistent sprite family and the scene compositions are reviewed on a real iPhone/Telegram viewport. GitHub Actions currently exits before reporting any job steps, so the production build remains unverified.
+
+
+### Named visitor sprite pass
+Added dedicated crisp-edge pixel portraits for the core named visitors: Mr. Bell (neutral/guarded), Thomas Miller (neutral/wary), Evelyn Harper (neutral/wary), June Holloway, Frank Dwyer, Nora Whitcomb and Silas Reed. The lobby, room-resident and guest-dialogue components now use these variants. Returning regular guests keep their existing art for compatibility and use the pixel rendering treatment.
