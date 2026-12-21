@@ -38,3 +38,21 @@ The game moves to a detailed 2D pixel-art presentation. This is a visual-product
 - No 3D world or free character movement.
 - No change to the story, economy, visitor schedule, repair mechanics, night-duty rules or save schema as part of the art pass.
 - No merge to main without explicit approval.
+
+
+## Current implementation status — 2026-12-21
+
+The first playable scene pass is now wired into the existing point-and-click scenes:
+- Reception and corridor use dedicated crisp-edge backgrounds.
+- Guest rooms 01–07 share a new pixel-art room background while keeping the existing object hotspots, resident interaction, cleaning and night logic.
+- The sealed anomaly room 08 has its own pixel-art background; all five investigation hotspots remain separate.
+- Parking, laundry, owner's room and security/CCTV room now use dedicated pixel-art backgrounds.
+- The visual pass does not alter game state, save data, guest logic, repair actions, evidence collection or navigation.
+
+These are hand-authored, crisp-edge SVG scene prototypes built from pixel-like clusters and hard-edged shapes. They establish the scene composition and palette, but are not yet a final raster/sprite-sheet art pack. Visitor portraits and entity silhouettes are retained and receive a pixel-edge presentation pass; a consistent set of purpose-built transparent pixel sprites and animation frames is still a separate production task.
+
+## Remaining before calling the visual pass complete
+1. Inspect every hotspot against the new backgrounds on iPhone-sized viewports and adjust coordinates where needed.
+2. Replace/upgrade visitor portraits and the visible intruder silhouettes with consistent dedicated pixel sprites.
+3. Add a small number of restrained animation frames for practical lights, rain, camera interference and creature idle movement.
+4. Run the production test/build pipeline and verify the Telegram viewport and reduced-motion behavior.
