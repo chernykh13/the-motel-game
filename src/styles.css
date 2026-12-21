@@ -2010,3 +2010,11 @@ button,input,textarea,select{font-family:'VT323','Courier New',monospace}
   .primary:active,.modal-actions button:active,.document button:active,
   .phone-event-actions button:active,.corridor-actions button:active{transform:none}
 }
+
+
+/* Pixel-art scene pass: preserve crisp authored edges across the motel world. */
+.room-art,.room08-art,.parking-artwork{image-rendering:pixelated;image-rendering:crisp-edges}
+.room-interior .room-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0}
+.room08-art,.parking-artwork{image-rendering:pixelated;image-rendering:crisp-edges}
+.laundry-scene{background:#171c19 url('/assets/backgrounds/laundry-pixel.svg') center/cover no-repeat}
+.laundry-scene:before{background:linear-gradient(90deg,#090b0a66,transparent 24%,transparent 78%,#0008),repeating-linear-gradient(0deg,transparent 0 48px,#ffffff08 49px 50px)}
