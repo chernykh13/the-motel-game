@@ -2018,3 +2018,9 @@ button,input,textarea,select{font-family:'VT323','Courier New',monospace}
 .room08-art,.parking-artwork{image-rendering:pixelated;image-rendering:crisp-edges}
 .laundry-scene{background:#171c19 url('/assets/backgrounds/laundry-pixel.svg') center/cover no-repeat}
 .laundry-scene:before{background:linear-gradient(90deg,#090b0a66,transparent 24%,transparent 78%,#0008),repeating-linear-gradient(0deg,transparent 0 48px,#ffffff08 49px 50px)}
+
+/* Pixel-art utility interiors: retain interactive hotspots, replace decorative vector mockups. */
+.owner-scene{background:#171814 url('/assets/backgrounds/owner-room-pixel.svg') center/cover no-repeat}
+.owner-wallpaper,.owner-window,.owner-lamp,.owner-bookshelf,.owner-desk,.owner-floor{display:none!important}
+.security-room-art{content:url('/assets/backgrounds/security-room-pixel.svg');image-rendering:pixelated;image-rendering:crisp-edges;filter:brightness(.9) saturate(.8)}
+.owner-object{image-rendering:pixelated}
