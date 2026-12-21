@@ -56,3 +56,7 @@ These are hand-authored, crisp-edge SVG scene prototypes built from pixel-like c
 2. Replace/upgrade visitor portraits and the visible intruder silhouettes with consistent dedicated pixel sprites.
 3. Add a small number of restrained animation frames for practical lights, rain, camera interference and creature idle movement.
 4. Run the production test/build pipeline and verify the Telegram viewport and reduced-motion behavior.
+
+
+### Follow-up sprite pass
+Three transparent pixel-style apparition sprites are now wired into the parking, hallway and CCTV intruder silhouettes. The existing named guest portraits remain compatible with their current dialogue and state variants; they receive crisp pixel rendering, but still need a unified bespoke pixel-sprite redesign.
