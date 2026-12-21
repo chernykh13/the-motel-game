@@ -1964,10 +1964,10 @@ export function resolveRoom08NightEvent(state: GameState, decision: 'record' | '
     };
     const next = {
       ...state,
-      flags: [...state.flags.filter(value => value !== 'room-08-night-chain-complete'), flag, 'room-08-night-chain-complete', ...(listened && !state.flags.includes('room-08-key-found') ? ['room-08-key-found'] : [])],
+      flags: [...state.flags.filter(value => value !== 'room-08-night-chain-complete'), flag, 'room-08-night-chain-complete', ...(!state.flags.includes('room-08-key-found') ? ['room-08-key-found'] : [])],
       evidence: listened && !state.evidence.some(item => item.id === evidence.id) ? [evidence, ...state.evidence] : state.evidence,
-      inventory: listened && !state.inventory.some(item => item.id === key.id) ? [key, ...state.inventory] : state.inventory,
-      journal: [{ time: formatNightTime(state.nightMinute), text: listened ? detail + ' Под монитором лежит латунный ключ без бирки.' : detail, kind: listened ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
+      inventory: !state.inventory.some(item => item.id === key.id) ? [key, ...state.inventory] : state.inventory,
+      journal: [{ time: formatNightTime(state.nightMinute), text: listened ? detail + ' Под монитором лежит латунный ключ без бирки.' : detail + ' Когда ты вернулся к монитору, под ним лежал латунный ключ без бирки.', kind: listened ? 'warning' as const : 'normal' as const }, ...state.journal].slice(0, 40)
     };
     return resolveNightEvent(next);
   }
