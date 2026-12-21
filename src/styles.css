@@ -2024,3 +2024,9 @@ button,input,textarea,select{font-family:'VT323','Courier New',monospace}
 .owner-wallpaper,.owner-window,.owner-lamp,.owner-bookshelf,.owner-desk,.owner-floor{display:none!important}
 .security-room-art{content:url('/assets/backgrounds/security-room-pixel.svg');image-rendering:pixelated;image-rendering:crisp-edges;filter:brightness(.9) saturate(.8)}
 .owner-object{image-rendering:pixelated}
+
+/* Pixel-cluster treatment for guest portraits and visible night entities. */
+.resident-presence img,.lobby-scene image{image-rendering:pixelated;image-rendering:crisp-edges}
+.parking-figure,.hall-figure,.intruder-figure{filter:none;shape-rendering:crispEdges}
+.parking-figure i,.parking-figure b,.hall-figure i,.hall-figure b{border-radius:0;image-rendering:pixelated}
+.intruder-figure i,.intruder-figure b{border-radius:0;image-rendering:pixelated}
