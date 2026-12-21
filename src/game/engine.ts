@@ -1405,6 +1405,7 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
 
   { minute: 28 * 60 + 10, event: { id: 'empty-room-visitor', title: 'Кто-то в пустом номере', description: 'На камере номера 04 видно высокую фигуру. Номер пуст, дверь закрыта, но фигура стоит лицом к стене и медленно поворачивает голову к объективу.', time: '04:10', kind: 'warning' }, requires: state => state.day >= 2 && state.rooms['04'] !== 'occupied' && !state.flags.includes('empty-room-visitor-resolved-' + state.day) },
   { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => guests.some(guest => guest.id === id)) },
+  { minute: 24 * 60 + 35, event: { id: 'bell-reflection', title: 'Отражение мистера Белла', description: 'Латунная табличка за стойкой отражает холл. В отражении мистер Белл стоит за твоим плечом, хотя его номер занят и коридор пуст. Его отражение медленно поднимает руку.', time: '00:35', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('bell') },
   { minute: 24 * 60 + 50, event: { id: 'electrical-failure', title: 'Свет за стойкой', description: 'Лампы дважды гаснут. Из щитка за стеной доносится сухой треск, а мониторы камер покрываются рябью.', time: '00:50', kind: 'warning' }, requires: state => state.maintenance.electrical < 50 },
   { minute: 26 * 60 + 5, event: { id: 'plumbing-leak', title: 'Вода под дверью', description: 'Из прачечной доносится непрерывный шум воды. Тонкая тёмная полоска уже ползёт по полу в коридор.', time: '02:05', kind: 'warning' }, requires: state => state.maintenance.plumbing < 50 },
   { minute: 27 * 60, event: { id: 'heating-failure', title: 'Холодный номер', description: 'Отопление щёлкает и замолкает. Из занятого номера доносится осторожный стук — постоялец просит одеяло.', time: '03:00', kind: 'warning' }, requires: state => state.maintenance.heating < 50 && Object.keys(state.roomResidents).length > 0 },
@@ -1416,6 +1417,7 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 26 * 60 + 50, event: { id: 'nora-knock', title: 'Просьба из шестого номера', description: 'Из коридора доносится голос Норы. Она просит переселить её немедленно. Но голос звучит не из того номера, где она заселена.', time: '02:50', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('nora') },
   { minute: 27 * 60 + 10, event: { id: 'room-knock', title: 'Стук из номера', description: 'Из занятого номера доносится три коротких удара. В журнале заселения никто не отмечал ночных посетителей.', time: '03:10', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => storyGuests.some(guest => guest.id === id)) },
   { minute: 27 * 60 + 20, event: { id: 'room-08-knock', title: 'Стук из закрытого крыла', description: 'Из закрытого крыла доносятся три удара. Камера показывает запертую дверь номера 08, но звук идёт изнутри.', time: '03:20', kind: 'warning' }, requires: state => (state.flags.includes('room-08-camera-recorded') || state.flags.includes('room-08-camera-ignored')) && !state.flags.includes('room-08-night-chain-complete') },
+  { minute: 27 * 60 + 30, event: { id: 'silas-ticket', title: 'Билет на обратный рейс', description: 'На парковочной камере Сайлас стоит у дороги с чемоданом. В книге регистрации его номер всё ещё занят. На билете указана дата завтрашнего дня и пункт отправления «МОТЕЛЬ».', time: '03:30', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('silas') },
   { minute: 27 * 60 + 40, event: { id: 'frank-engine', title: 'Двигатель на парковке', description: 'На парковке сам собой запускается двигатель. Фрэнк просил разбудить его до четырёх, но его номер по-прежнему занят.', time: '03:40', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('frank') },
   { minute: 27 * 60 + 50, event: { id: 'room-08-call', title: 'Голос по линии 08', description: 'Телефон на стойке звонит, хотя ты находишься в закрытом крыле. На дисплее высвечивается ROOM 08. Из динамика доносится твоё имя, произнесённое голосом прежнего владельца. В письме было сказано не отвечать.', time: '03:50', kind: 'warning' }, requires: state => state.flags.includes('room-08-all-clues') && state.flags.includes('room-08-unlocked') && !state.flags.includes('room-08-call-resolved') },
 ];
@@ -1852,20 +1854,24 @@ export function resolveMaintenanceNightEvent(state: GameState, decision: 'inspec
 
 export function resolveGuestNightIncident(state: GameState, decision: 'keep' | 'open' | 'wake' | 'ignore' | 'check' | 'leave'): GameState {
   const eventId = state.activeEvent;
-  if (!eventId || !['june-suitcase', 'frank-engine', 'nora-knock'].includes(eventId)) return state;
+  if (!eventId || !['june-suitcase', 'frank-engine', 'nora-knock', 'bell-reflection', 'silas-ticket'].includes(eventId)) return state;
   if (eventId === 'june-suitcase' && decision !== 'keep' && decision !== 'open') return state;
   if (eventId === 'frank-engine' && decision !== 'wake' && decision !== 'ignore') return state;
   if (eventId === 'nora-knock' && decision !== 'check' && decision !== 'leave') return state;
-  const guestId = eventId === 'june-suitcase' ? 'june' : eventId === 'frank-engine' ? 'frank' : 'nora';
+  if (eventId === 'bell-reflection' && decision !== 'keep' && decision !== 'open') return state;
+  if (eventId === 'silas-ticket' && decision !== 'check' && decision !== 'leave') return state;
+  const guestId = eventId === 'june-suitcase' ? 'june' : eventId === 'frank-engine' ? 'frank' : eventId === 'nora-knock' ? 'nora' : eventId === 'bell-reflection' ? 'bell' : 'silas';
   const memory = state.guestMemory[guestId];
   const trustDelta = eventId === 'june-suitcase'
     ? decision === 'keep' ? 1 : -2
     : eventId === 'frank-engine'
       ? decision === 'wake' ? 1 : -1
-      : decision === 'leave' ? 1 : -2;
+      : eventId === 'nora-knock' ? decision === 'leave' ? 1 : -2
+      : decision === 'keep' || decision === 'check' ? 1 : -2;
   const title = eventId === 'june-suitcase' ? 'Содержимое чемодана Джун'
     : eventId === 'frank-engine' ? 'Ночная проверка Фрэнка'
-    : 'Голос у номера ' + (memory?.lastRoom ?? '06');
+    : eventId === 'nora-knock' ? 'Голос у номера ' + (memory?.lastRoom ?? '06')
+    : eventId === 'bell-reflection' ? 'Латунная табличка у стойки' : 'Билет Сайласа';
   const detail = eventId === 'june-suitcase'
     ? decision === 'keep'
       ? 'Ты не стал открывать чемодан. Скрежет прекратился, но на ковре остались три маленьких влажных отпечатка, направленные к двери.'
@@ -1874,19 +1880,23 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
       ? decision === 'wake'
         ? 'Ты разбудил Фрэнка. Он вышел к машине и вернулся через несколько минут: двигатель был холодным, хотя из-под капота шёл тёплый воздух.'
         : 'Ты не стал будить Фрэнка. Утром его кровать оказалась нетронутой, а ключ от номера лежал на стойке.'
-      : decision === 'leave'
-        ? 'Ты не открыл дверь и не стал менять Нору местами. Голос повторил просьбу ещё раз, уже из-за твоей спины.'
-        : 'Ты открыл дверь. Нора спала внутри. Из пустого коридора за твоей спиной донёсся звук закрывающегося замка.';
+      : eventId === 'nora-knock'
+        ? decision === 'leave' ? 'Ты не открыл дверь и не стал менять Нору местами. Голос повторил просьбу ещё раз, уже из-за твоей спины.' : 'Ты открыл дверь. Нора спала внутри. Из пустого коридора за твоей спиной донёсся звук закрывающегося замка.'
+      : eventId === 'bell-reflection'
+        ? decision === 'keep' ? 'Ты накрыл табличку полотенцем, не глядя в отражение. Под тканью ещё несколько секунд слышался тихий скрежет. Утром металл оказался холоднее окружающего воздуха.' : 'Ты коснулся отражённой руки. Латунь была мягкой, как кожа, и на ней остался отпечаток твоих пальцев.'
+      : decision === 'check' ? 'Ты сверил билет с книгой и камерой. Сайлас всё ещё находился в номере, а на записи у дороги стояла фигура без чемодана. Дата на билете изменилась, когда ты отвёл взгляд.' : 'Ты не стал сверять билет. Утром он лежал на стойке, но теперь на нём было твоё имя.';
   const evidence: Evidence = {
     id: eventId + '-' + state.day,
     title,
     detail,
-    location: eventId === 'june-suitcase' ? 'Гостевой номер Джун' : eventId === 'frank-engine' ? 'Парковка мотеля' : 'Гостевой коридор'
+    location: eventId === 'june-suitcase' ? 'Гостевой номер Джун' : eventId === 'frank-engine' ? 'Парковка мотеля' : eventId === 'nora-knock' ? 'Гостевой коридор' : eventId === 'bell-reflection' ? 'Стойка регистрации' : 'Парковка и книга регистрации'
   };
   const flags = [...state.flags, eventId + '-' + decision + '-' + state.day];
   const lastingOutcome = eventId === 'june-suitcase' ? (decision === 'keep' ? 'june-suitcase-kept' : 'june-suitcase-opened')
     : eventId === 'frank-engine' ? (decision === 'wake' ? 'frank-woken' : 'frank-engine-ignored')
-    : decision === 'leave' ? 'nora-door-left' : 'nora-door-checked';
+    : eventId === 'nora-knock' ? decision === 'leave' ? 'nora-door-left' : 'nora-door-checked'
+    : eventId === 'bell-reflection' ? decision === 'keep' ? 'bell-plaque-covered' : 'bell-plaque-touched'
+    : decision === 'check' ? 'silas-ticket-checked' : 'silas-ticket-ignored';
   if (!flags.includes(lastingOutcome)) flags.push(lastingOutcome);
   if (eventId === 'june-suitcase' && decision === 'open' && state.flags.includes('guest-request-june-keep-luggage-closed-fulfilled')) flags.push('june-promise-broken');
   if (eventId === 'frank-engine' && decision === 'ignore' && state.flags.includes('guest-request-frank-wake-early-fulfilled')) flags.push('frank-promise-broken');
@@ -1904,6 +1914,8 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
   if (eventId === 'june-suitcase' && decision === 'open') return applyIncidentWear(next, 'plumbing', 12, 'Вода из чемодана Джун проступила под плинтусом номера.');
   if (eventId === 'frank-engine' && decision === 'ignore') return applyIncidentWear(next, 'electrical', 10, 'После ночного запуска двигателя парковочное освещение начало мигать.');
   if (eventId === 'nora-knock' && decision === 'check') return applyIncidentWear(next, 'heating', 8, 'После проверки двери в коридоре резко похолодало; отопление работает с перебоями.');
+  if (eventId === 'bell-reflection' && decision === 'open') return applyIncidentWear(next, 'electrical', 9, 'После прикосновения к отражению латунная табличка нагрела проводку стойки; освещение начало мерцать.');
+  if (eventId === 'silas-ticket' && decision === 'leave') return applyIncidentWear(next, 'electrical', 7, 'Непроверенная запись Сайласа совпала с ночным скачком напряжения; парковочная камера вышла из строя.');
   return next;
 }
 
