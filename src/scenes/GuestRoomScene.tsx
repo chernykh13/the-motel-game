@@ -41,7 +41,7 @@ function GuestRoomScene({ game, roomId, onClean, onNotice, onEvidence, onNavigat
   return <section className="guest-room">
     <div className="guest-room-top"><span>ВНУТРИ НОМЕРА · ROOM {roomId}</span><span>{game.night ? 'NIGHT' : 'EVENING'}</span></div>
     <div className={'room-interior '+status+(!roomLightOn && game.night ? ' room-dark' : '')+(anomaly?' room-anomaly':'')} role="group" aria-label="Интерьер гостевого номера мотеля">
-      <img className="room-art" src="/assets/backgrounds/room-07-portrait.svg" alt="" aria-hidden="true"/>
+      <img className="room-art" src="/assets/backgrounds/guest-room-pixel.svg" alt="" aria-hidden="true"/>
       {status==='dirty' && <div className="room-stain"/>}
       {status==='occupied' && <div className="room-suitcase"/>}
       {anomaly && <div className="room-reflection"/>}
