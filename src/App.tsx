@@ -187,9 +187,13 @@ export default function App() {
   const save = () => setModal('saves');
   const writeSaveToSlot = (slot: number) => {
     const record = { savedAt: new Date().toISOString(), state: game };
-    localStorage.setItem('the-motel-manual-save-' + slot, JSON.stringify(record));
-    setSaveSlots(current => current.map((entry, index) => index === slot - 1 ? record : entry));
-    setNotice('Сохранение записано в слот ' + String(slot).padStart(2, '0') + '.');
+    try {
+      localStorage.setItem('the-motel-manual-save-' + slot, JSON.stringify(record));
+      setSaveSlots(current => current.map((entry, index) => index === slot - 1 ? record : entry));
+      setNotice('Сохранение записано в слот ' + String(slot).padStart(2, '0') + '.');
+    } catch {
+      setNotice('Не удалось записать ручное сохранение: память браузера заполнена или недоступна. Экспортируй прохождение в файл через это меню.');
+    }
   };
   const saveToSlot = (slot: number) => {
     if (saveSlots[slot - 1]) {
