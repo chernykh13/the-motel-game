@@ -17,7 +17,7 @@ function CorridorScene({ game, onEnter, onNavigate, onEncounter, onInspectRoom08
   };
   return <section className="corridor-room">
     <div className="corridor-scene" aria-label="Коридор гостевых номеров старого мотеля">
-      <img className="corridor-art" src="/assets/backgrounds/corridor-portrait.svg" alt="" aria-hidden="true"/>
+      <img className="corridor-art" src="/assets/backgrounds/corridor-pixel.svg" alt="" aria-hidden="true"/>
       <div className="corridor-doors">
         {Object.entries(game.rooms).slice(0,4).map(([id,state])=><button key={id} className={'corridor-door '+state+(getRoomServiceIssue(game,id)?' service-needed':'')+(game.flags.includes('resident-movement-room-'+id)?' movement-needed':'')+(selected===id?' chosen':'')} onClick={()=>touchDoor(id)} aria-label={'Номер '+id+', '+state}><span>{id}</span><i/><small>{state==='occupied'?(getRoomServiceIssue(game,id)?'!':'●'):state==='dirty'?'!':'—'}</small></button>)}
       </div>

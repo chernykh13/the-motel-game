@@ -20,7 +20,7 @@ function ParkingScene({ game, onNotice, onEvidence, onNavigate, onTakeItem, inve
   return <section className="parking-scene-wrap">
     <div className="parking-heading"><div><small>OUTSIDE · ROUTE 9</small><h2>Парковка мотеля</h2></div><span>{isNight?'НОЧЬ · ДОЖДЬ':'ВЕЧЕР · ДОЖДЬ'}</span></div>
     <div className={'parking-art '+(isNight?'night':'day')+(figure?' figure-seen':'')}>
-      <img className="parking-artwork" src="/assets/backgrounds/parking-portrait.svg" alt="" aria-hidden="true"/>
+      <img className="parking-artwork" src="/assets/backgrounds/parking-pixel.svg" alt="" aria-hidden="true"/>
       <div className="parking-figure-shadow"/>
       <div className="parking-rain"/>
       <div className="parking-grain"/>
