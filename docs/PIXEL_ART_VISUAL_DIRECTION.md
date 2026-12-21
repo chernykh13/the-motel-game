@@ -60,3 +60,12 @@ These are hand-authored, crisp-edge SVG scene prototypes built from pixel-like c
 
 ### Follow-up sprite pass
 Three transparent pixel-style apparition sprites are now wired into the parking, hallway and CCTV intruder silhouettes. The existing named guest portraits remain compatible with their current dialogue and state variants; they receive crisp pixel rendering, but still need a unified bespoke pixel-sprite redesign.
+
+
+## Visual pass checkpoint
+
+All existing explorable locations now point to the pixel-art scene direction: reception, corridor, standard guest rooms, anomaly room 08, parking, laundry, owner's room and security/CCTV. Three transparent apparition sprites are connected to the existing night sightings. Visitor portraits remain behavior-compatible and are rendered with nearest-neighbour pixel treatment.
+
+A source-level asset audit confirmed that all 11 newly added SVG assets have balanced XML tags and crisp-edge metadata, and all 11 scene/style references resolve to the intended asset paths. This is a source audit, not a substitute for an actual browser/device visual review.
+
+The visual conversion pass is ready for review as a draft. It should not be described as final production art until the named visitor portraits are redrawn as a consistent sprite family and the scene compositions are reviewed on a real iPhone/Telegram viewport. GitHub Actions currently exits before reporting any job steps, so the production build remains unverified.
