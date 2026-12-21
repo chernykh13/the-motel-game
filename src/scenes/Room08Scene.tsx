@@ -29,7 +29,7 @@ function Room08Scene({ game, onNotice, onEvidence, onNavigate }: { game: GameSta
   return <section className="room08-scene-wrap">
     <div className="room08-heading"><div><small>ЗАКРЫТОЕ КРЫЛО · ROUTE 9</small><h2>Номер 08</h2></div><span>НЕТ В КНИГЕ ЗАСЕЛЕНИЯ</span></div>
     <div className="room08-interior" aria-label="Интерьер закрытого номера 08">
-      <img className="room08-art" src="/assets/backgrounds/room-08-portrait.svg" alt="" aria-hidden="true"/>
+      <img className="room08-art" src="/assets/backgrounds/room-08-pixel.svg" alt="" aria-hidden="true"/>
       {spots.map(spot => <button key={spot.id} className={'room08-hotspot'+(game.evidence.some(item => item.id === spot.evidence.id) ? ' checked' : '')+(activeSpot === spot.id ? ' selected' : '')} style={{left:spot.left,top:spot.top,width:spot.width,height:spot.height}} aria-label={'Осмотреть: '+spot.label} onClick={()=>setActiveSpot(activeSpot === spot.id ? null : spot.id)}><span>{game.evidence.some(item => item.id === spot.evidence.id) ? '✓' : '+'}</span></button>)}
       <ScenePortals exits={[{id:'rooms',label:'ВЕРНУТЬСЯ В КОРИДОР',side:'left'}]} onNavigate={onNavigate}/>
       {selected && <div className="world-object-card room08-object-card"><button className="world-object-close" onClick={()=>setActiveSpot(null)} aria-label="Закрыть">×</button><small>ОБЪЕКТ · ROOM 08</small><b>{selected.label}</b><p>{selected.detail}</p><button className="world-object-action" onClick={()=>inspect(selected)}>{game.evidence.some(item => item.id === selected.evidence.id) ? 'Осмотреть ещё раз' : 'Зафиксировать улику'} <span>→</span></button></div>}
