@@ -2037,3 +2037,7 @@ button,input,textarea,select{font-family:'VT323','Courier New',monospace}
 .hall-figure{width:24px;height:72px;background-image:url('/assets/characters/hallway-presence-pixel.svg')}
 .intruder-figure{background-image:url('/assets/characters/intruder-pixel.svg');background-size:100% 100%}
 .parking-figure i,.parking-figure b,.hall-figure i,.hall-figure b,.intruder-figure i,.intruder-figure b,.intruder-figure em{display:none!important}
+
+/* Keep authored scene coordinates aligned with touch hotspots at every viewport size. */
+.laundry-scene{background-size:100% 100%}
+.owner-scene{background-size:100% 100%}
