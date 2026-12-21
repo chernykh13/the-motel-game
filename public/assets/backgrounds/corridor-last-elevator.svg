@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="ceil" x2="0" y2="1"><stop stop-color="#343a35"/><stop offset="1" stop-color="#171c19"/></linearGradient>
+ <linearGradient id="walls" x2="0" y2="1"><stop stop-color="#3c4038"/><stop offset=".7" stop-color="#252a25"/><stop offset="1" stop-color="#171a18"/></linearGradient>
+ <linearGradient id="hallfloor" x2="0" y2="1"><stop stop-color="#555044"/><stop offset=".2" stop-color="#39362e"/><stop offset="1" stop-color="#111211"/></linearGradient>
+ <radialGradient id="farLight"><stop stop-color="#c5a775" stop-opacity=".62"/><stop offset=".42" stop-color="#8e8060" stop-opacity=".2"/><stop offset="1" stop-color="#a78b5e" stop-opacity="0"/></radialGradient>
+ <radialGradient id="vignette"><stop offset=".42" stop-color="#020403" stop-opacity="0"/><stop offset="1" stop-color="#020303" stop-opacity=".82"/></radialGradient>
+ <pattern id="wallmarks" width="59" height="53" patternUnits="userSpaceOnUse"><path d="M7 11h18m23 29h7M34 4l-3 8" stroke="#d0c5a8" stroke-opacity=".08"/><circle cx="41" cy="18" r="1.5" fill="#b8b39a" opacity=".14"/></pattern>
+ <pattern id="tiles" width="70" height="44" patternUnits="userSpaceOnUse"><path d="M0 0H70M0 0V44" stroke="#b6a58a" stroke-opacity=".12" stroke-width="2"/></pattern>
+</defs>
+<rect width="1280" height="720" fill="#0c100e"/>
+<!-- vanishing-point architecture -->
+<path d="M0 0H1280L690 260H590Z" fill="url(#ceil)"/>
+<path d="M0 0L590 260V518L0 720Z" fill="url(#walls)"/>
+<path d="M1280 0L690 260V518L1280 720Z" fill="url(#walls)"/>
+<path d="M0 0L590 260V518L0 720Z" fill="url(#wallmarks)"/>
+<path d="M1280 0L690 260V518L1280 720Z" fill="url(#wallmarks)"/>
+<path d="M0 720L590 518H690L1280 720Z" fill="url(#hallfloor)"/>
+<path d="M0 720L590 518H690L1280 720Z" fill="url(#tiles)"/>
+<!-- baseboards -->
+<path d="M0 625L590 490H690L1280 625V655L690 520H590L0 655Z" fill="#171a17" stroke="#77694d" stroke-opacity=".45" stroke-width="4"/>
+<!-- doors left perspective -->
+<g stroke="#171916" stroke-width="9">
+ <path d="M74 158L255 210V546L74 609Z" fill="#292c26"/><path d="M290 219L424 257V494L290 541Z" fill="#34372f"/><path d="M454 265L552 292V458L454 492Z" fill="#292d28"/>
+ <path d="M1206 158L1025 210V546L1206 609Z" fill="#292c26"/><path d="M990 219L856 257V494L990 541Z" fill="#34372f"/><path d="M826 265L728 292V458L826 492Z" fill="#292d28"/>
+</g>
+<!-- door panels -->
+<g fill="none" stroke="#6b624b" stroke-opacity=".62" stroke-width="5">
+ <path d="M94 181L236 222V520L94 570Z M311 239l94 27v207l-94 34z M471 281l65 18v143l-65 25z"/>
+ <path d="M1186 181l-142 41v298l142 50z M969 239l-94 27v207l94 34z M809 281l-65 18v143l65 25z"/>
+</g>
+<!-- room number plates -->
+<g fill="#c0a779" font-family="monospace" font-size="22" text-anchor="middle">
+ <text x="160" y="252">04</text><text x="354" y="295" font-size="16">06</text><text x="502" y="321" font-size="12">08</text>
+ <text x="1120" y="252">03</text><text x="926" y="295" font-size="16">05</text><text x="778" y="321" font-size="12">07</text>
+</g>
+<!-- handles -->
+<g fill="#a88a5b"><circle cx="218" cy="384" r="7"/><circle cx="390" cy="365" r="5"/><circle cx="525" cy="355" r="4"/><circle cx="1062" cy="384" r="7"/><circle cx="890" cy="365" r="5"/><circle cx="755" cy="355" r="4"/></g>
+<!-- ceiling lamps and pools -->
+<path d="M510 80h260l-25 26H535Z" fill="#171b18" stroke="#756c54" stroke-width="4"/>
+<path d="M552 94h176l-12 9H564Z" fill="#d1b987" opacity=".8"/>
+<ellipse cx="640" cy="335" rx="300" ry="270" fill="url(#farLight)"/>
+<path d="M575 15h130l-12 16H587Z" fill="#171b18" stroke="#6f6851" stroke-width="3"/>
+<path d="M600 29h80l-7 8h-66Z" fill="#c7a975" opacity=".7"/>
+<path d="M0 0L590 260M1280 0L690 260" stroke="#a49b7c" stroke-opacity=".16" stroke-width="5"/>
+<!-- distant human silhouette, deliberately ambiguous -->
+<g opacity=".96">
+ <ellipse cx="642" cy="510" rx="35" ry="8" fill="#020303" opacity=".7"/>
+ <path d="M622 365Q620 340 642 336Q665 340 662 367L674 457L669 510H615L610 458Z" fill="#080b09"/>
+ <ellipse cx="642" cy="330" rx="22" ry="28" fill="#080a09"/>
+ <path d="M622 373L599 440L612 447L634 405M660 373L681 438L668 444L649 405" fill="#090c0a"/>
+ <path d="M625 326q17-13 34 0" stroke="#6c6d5b" stroke-width="2" opacity=".3"/>
+ <path d="M638 345l8 0" stroke="#a99b78" stroke-width="1" opacity=".25"/>
+</g>
+<!-- wet floor streaks -->
+<path d="M100 682L570 535M1110 690L710 535M360 710L610 540M880 710L670 540" stroke="#c2b99f" stroke-opacity=".12" stroke-width="5"/>
+<path d="M0 690L480 548M1280 690L800 548" stroke="#b0a58b" stroke-opacity=".08" stroke-width="12"/>
+<!-- wall stains -->
+<g fill="#080b09" opacity=".27"><path d="M24 430q32-45 60-7l-18 100H0z"/><path d="M1180 450q25-30 52 3l48 125-90-40z"/><path d="M330 465q22-23 42 0l-7 45-50 13z"/></g>
+<g stroke="#d0c3a2" stroke-opacity=".15"><path d="M34 112l65-19m-39 31 25-8m1060 12 41-13M1050 480l65-19M250 608l44-14"/></g>
+<rect width="1280" height="720" fill="url(#vignette)"/>
+<rect width="1280" height="720" fill="#9aa18b" opacity=".035"/>
+</svg>

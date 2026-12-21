@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#343936"/><stop offset=".62" stop-color="#252a28"/><stop offset="1" stop-color="#171b1a"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#38322b"/><stop offset="1" stop-color="#100f0e"/></linearGradient>
+ <linearGradient id="window" x2="0" y2="1"><stop stop-color="#182326"/><stop offset=".55" stop-color="#202b2b"/><stop offset="1" stop-color="#090e10"/></linearGradient>
+ <linearGradient id="counter" x2="0" y2="1"><stop stop-color="#6b5540"/><stop offset=".12" stop-color="#443529"/><stop offset="1" stop-color="#171513"/></linearGradient>
+ <radialGradient id="lamp"><stop stop-color="#e7b66c" stop-opacity=".46"/><stop offset="1" stop-color="#d89c4d" stop-opacity="0"/></radialGradient>
+ <radialGradient id="dark"><stop offset=".45" stop-color="#050606" stop-opacity="0"/><stop offset="1" stop-color="#030404" stop-opacity=".8"/></radialGradient>
+ <pattern id="wallgrain" width="47" height="39" patternUnits="userSpaceOnUse"><path d="M4 8h13m19 17h8M23 3v4M8 32l5-1" stroke="#a3a18a" stroke-opacity=".08"/><circle cx="31" cy="12" r="1" fill="#d2c8a9" opacity=".12"/></pattern>
+ <pattern id="carpet" width="38" height="26" patternUnits="userSpaceOnUse"><path d="M0 4h38M0 18h38" stroke="#b1a08a" stroke-opacity=".08"/><path d="M6 0v26m20-26v26" stroke="#080909" stroke-opacity=".28"/></pattern>
+ <filter id="blur"><feGaussianBlur stdDeviation="26"/></filter>
+</defs>
+<rect width="1280" height="720" fill="#101514"/>
+<path d="M0 0H1280V510L0 575Z" fill="url(#wall)"/>
+<path d="M0 0H1280V510L0 575Z" fill="url(#wallgrain)"/>
+<path d="M0 0L175 82V497L0 575Z" fill="#1c2221"/><path d="M175 82L1280 0V510L175 497Z" fill="#2b302d"/>
+<path d="M0 575L175 497H1280L1280 720H0Z" fill="url(#floor)"/><path d="M0 575L175 497H1280L1280 720H0Z" fill="url(#carpet)"/>
+<!-- rain window and street -->
+<path d="M315 78L784 56V374L315 393Z" fill="#5a5142" stroke="#171817" stroke-width="15"/>
+<path d="M332 91L767 72V358L332 378Z" fill="url(#window)"/>
+<path d="M350 275L748 264V357L350 374Z" fill="#101719"/>
+<path d="M366 285L735 277" stroke="#77827a" stroke-opacity=".25" stroke-width="3"/>
+<path d="M390 92V368M540 85V362M690 79V355M332 229L767 211" stroke="#6e6a58" stroke-width="9" opacity=".8"/>
+<path d="M352 111l-17 68m58-45-21 94m103-96-16 82m86-94-17 96m93-102-18 83m101-91-17 91m38 42-11 60" stroke="#c3d0c9" stroke-opacity=".28" stroke-width="3"/>
+<g opacity=".3" fill="#c6d0c7"><circle cx="410" cy="244" r="3"/><circle cx="610" cy="158" r="2"/><circle cx="703" cy="308" r="3"/><circle cx="476" cy="335" r="2"/></g>
+<!-- wall notices -->
+<rect x="835" y="106" width="270" height="158" fill="#171b19" stroke="#6b5c45" stroke-width="8"/>
+<rect x="850" y="121" width="240" height="128" fill="#252720"/>
+<path d="M875 147h180M875 166h141M875 190h164M875 215h92" stroke="#9e8a65" stroke-width="5" opacity=".45"/>
+<text x="972" y="145" text-anchor="middle" fill="#c6ae7d" font-family="monospace" font-size="17" letter-spacing="5">MOTEL</text>
+<rect x="1120" y="76" width="92" height="136" fill="#191c19" stroke="#756247" stroke-width="5"/>
+<path d="M1134 96h64v91h-64z" fill="#292a23"/><path d="M1142 111h48m-48 14h35m-35 14h42m-42 14h26" stroke="#aa9874" opacity=".55" stroke-width="3"/>
+<!-- hallway doorway -->
+<path d="M55 175L255 150V520L55 566Z" fill="#171b19" stroke="#4b4639" stroke-width="13"/>
+<path d="M76 190L235 171V503L76 542Z" fill="#080d0e"/>
+<path d="M90 208L220 194V488L90 520Z" fill="#242a27"/>
+<path d="M90 208L220 194V225L90 241Z" fill="#4a493c"/>
+<path d="M196 354l8-1" stroke="#c2a16b" stroke-width="7"/>
+<!-- side lamp -->
+<ellipse cx="985" cy="414" rx="310" ry="240" fill="url(#lamp)"/>
+<path d="M1015 244l-40 0-28 68h96z" fill="#c4a06a"/><path d="M1000 312v65" stroke="#3b3427" stroke-width="8"/>
+<ellipse cx="993" cy="382" rx="135" ry="105" fill="url(#lamp)"/>
+<!-- counter -->
+<path d="M220 472L1075 430L1280 501V720H150L220 472Z" fill="url(#counter)" stroke="#171411" stroke-width="10"/>
+<path d="M220 472L1075 430L1280 501L1280 530L220 508Z" fill="#8a6c4a"/>
+<path d="M220 509L1280 530V720H150Z" fill="url(#counter)"/>
+<path d="M250 540L1230 558M230 675L1280 682" stroke="#a48761" stroke-opacity=".2" stroke-width="4"/>
+<rect x="425" y="433" width="180" height="26" fill="#151615" stroke="#8a704c" stroke-width="3" transform="rotate(-2 425 433)"/>
+<path d="M452 442h116m-116 8h80" stroke="#c2a878" stroke-opacity=".65" stroke-width="3"/>
+<!-- desk objects -->
+<path d="M825 410h100v54H825z" fill="#191b19" stroke="#8b7654" stroke-width="4"/><path d="M840 420h70v30h-70z" fill="#343a36"/>
+<path d="M956 421l50-9 16 28-55 10z" fill="#171a19" stroke="#8a7554" stroke-width="3"/>
+<circle cx="981" cy="432" r="7" fill="#b79c68"/>
+<path d="M1080 449q32-32 64 0v13h-64z" fill="#222522" stroke="#8b7654" stroke-width="3"/>
+<!-- keys -->
+<g fill="none" stroke="#c4a36e" stroke-width="4"><path d="M1150 483v31m-12-20h24m-12-11v-13"/><circle cx="1150" cy="463" r="8"/><path d="M1190 485v26m-9-17h18"/><circle cx="1190" cy="473" r="7"/></g>
+<!-- floor reflections -->
+<path d="M0 600L210 540L370 720H0Z" fill="#c08e52" opacity=".07"/><path d="M810 540l240-12 230 190H950Z" fill="#d2b17c" opacity=".06"/>
+<!-- grime, scratches -->
+<g stroke="#c2b49a" stroke-opacity=".13" fill="none"><path d="M20 88l54-12m-32 19 29-8M820 294l54-7m-31 16 21-4M1080 338l85-15M270 640l110-8m-60 15 33-4"/><path d="M15 404l18-6m70 28 31-9m1000-250 20-3"/></g>
+<rect width="1280" height="720" fill="url(#dark)"/>
+<rect width="1280" height="720" fill="#7e8b7b" opacity=".035"/>
+</svg>

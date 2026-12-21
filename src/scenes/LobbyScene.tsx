@@ -23,11 +23,11 @@ function LobbyScene({ time, night, hasGuest, guestId, suspicious, guestMood, onN
   };
   const selectedObject = activeObject ? objectInfo[activeObject] : null;
   return <div className={`lobby-scene${night ? ' night' : ' evening'}`}>
-    <svg viewBox="0 0 360 640" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid slice">
-      <image href="/assets/backgrounds/reception-portrait.svg" x="0" y="0" width="360" height="640" preserveAspectRatio="none"/>
+    <svg viewBox="0 0 1280 720" role="img" aria-label="Интерьер старого семейного мотеля: стойка регистрации, дождливое окно и тёплая лампа" preserveAspectRatio="xMidYMid slice">
+      <image href="/assets/backgrounds/reception-last-elevator.svg" x="0" y="0" width="1280" height="720" preserveAspectRatio="xMidYMid slice"/>
       <g className={`lobby-guest${hasGuest ? " waiting" : ""}${hasGuest ? " mood-" + guestMood : ""}${suspicious && hasGuest ? " suspicious" : ""}`}>
-        <ellipse cx="180" cy="420" rx="47" ry="7" fill="#080807" opacity=".65"/>
-        <image href={guestId === 'bell' ? (guestMood !== 'neutral' ? '/assets/characters/mr-bell-guarded.svg' : '/assets/characters/mr-bell-neutral.svg') : guestId === 'miller' ? (guestMood === 'wary' ? '/assets/characters/thomas-miller-wary.svg' : '/assets/characters/thomas-miller-neutral.svg') : guestId === 'june' ? '/assets/characters/june-holloway.svg' : guestId === 'frank' ? '/assets/characters/frank-dwyer.svg' : guestId === 'nora' ? '/assets/characters/nora-whitcomb.svg' : guestId === 'silas' ? '/assets/characters/silas-reed.svg' : (guestMood === 'wary' ? '/assets/characters/evelyn-harper-wary.svg' : '/assets/characters/evelyn-harper-neutral.svg')} x="130" y="205" width="100" height="220" preserveAspectRatio="xMidYMax meet" role="img" aria-label={guestId === 'june' ? 'Джун Холлоуэй у стойки регистрации' : guestId === 'frank' ? 'Фрэнк Двайер у стойки регистрации' : guestId === 'nora' ? 'Нора Уиткомб у стойки регистрации' : guestId === 'bell' ? 'Мистер Белл у стойки регистрации' : guestId === 'miller' ? 'Томас Миллер у стойки регистрации' : 'Эвелин Харпер у стойки регистрации'}/>
+        <ellipse cx="640" cy="526" rx="52" ry="9" fill="#080807" opacity=".65"/>
+        <image href={guestId === 'bell' ? (guestMood !== 'neutral' ? '/assets/characters/mr-bell-guarded.svg' : '/assets/characters/mr-bell-neutral.svg') : guestId === 'miller' ? (guestMood === 'wary' ? '/assets/characters/thomas-miller-wary.svg' : '/assets/characters/thomas-miller-neutral.svg') : guestId === 'june' ? '/assets/characters/june-holloway.svg' : guestId === 'frank' ? '/assets/characters/frank-dwyer.svg' : guestId === 'nora' ? '/assets/characters/nora-whitcomb.svg' : guestId === 'silas' ? '/assets/characters/silas-reed.svg' : (guestMood === 'wary' ? '/assets/characters/evelyn-harper-wary.svg' : '/assets/characters/evelyn-harper-neutral.svg')} x="584" y="255" width="112" height="270" preserveAspectRatio="xMidYMax meet" role="img" aria-label={guestId === 'june' ? 'Джун Холлоуэй у стойки регистрации' : guestId === 'frank' ? 'Фрэнк Двайер у стойки регистрации' : guestId === 'nora' ? 'Нора Уиткомб у стойки регистрации' : guestId === 'bell' ? 'Мистер Белл у стойки регистрации' : guestId === 'miller' ? 'Томас Миллер у стойки регистрации' : 'Эвелин Харпер у стойки регистрации'}/>
         {suspicious && hasGuest && <g className={`guest-anomaly guest-anomaly-${guestId ?? 'unknown'}`} aria-hidden="true">
           {guestId === 'bell' && <g>
             <path d="M169 288Q174 283 179 288M191 288Q196 283 201 288" fill="none" stroke="#e0d7c1" strokeWidth="1.2" opacity=".8"/>
@@ -53,14 +53,14 @@ function LobbyScene({ time, night, hasGuest, guestId, suspicious, guestMood, onN
           </g>}
         </g>}
       </g>
-      <g transform="translate(264 22)">
+      <g transform="translate(1100 24)">
         <rect width="72" height="30" rx="2" fill="#171714" stroke="#806a49"/>
         <text x="36" y="20" textAnchor="middle" fill="#c4a878" fontSize="13" fontFamily="monospace">{time}</text>
       </g>
       <g className="rain-streaks" opacity=".38" stroke="#c3d0ca" strokeWidth="1.5">
         <path d="M42 148L32 205M76 155L65 222M112 149L102 208M151 158L140 221M192 153L180 218M226 156L215 219M267 154L255 220M301 160L290 222"/>
       </g>
-      <ellipse className="lamp-aura" cx="73" cy="403" rx="72" ry="66" fill="#e9b55b" opacity=".1"/>
+      <ellipse className="lamp-aura" cx="990" cy="390" rx="210" ry="170" fill="#e9b55b" opacity=".1"/>
       
     </svg>
     {(['window','book','keys','guest','phone','office'] as const).map(id => <button key={id} className={`scene-hotspot hotspot-${id}${activeObject === id ? ' selected' : ''}`} aria-label={objectInfo[id].title} aria-expanded={activeObject === id} onClick={() => { if (id === 'guest' || id === 'book' || id === 'phone' || id === 'office') interact(id); else setActiveObject(activeObject === id ? null : id); }}><span className="hotspot-pip"/>{activeObject === id && <span className="hotspot-tag">{objectInfo[id].title}</span>}</button>)}
