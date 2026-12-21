@@ -66,6 +66,51 @@ function OwnerRoomScene({ game, onEvidence, onNavigate, onNotice, onRepair }: { 
   const currentRepairAction = repairSession
     ? repairActionLabels[repairSession.system][repairSession.mode][repairSession.step]
     : '';
+  const repairChoices: Record<MaintenanceSystem, { full: string[][]; temporary: string[][] }> = {
+    heating: {
+      full: [
+        ['Отключить котёл', 'Сразу открыть клапан', 'Поднять давление'],
+        ['Сбросить давление', 'Запустить насос', 'Снять радиатор'],
+        ['Заменить клапан', 'Затянуть старый клапан', 'Отключить электричество'],
+        ['Проверить запуск', 'Снова сбросить давление', 'Оставить котёл выключенным']
+      ],
+      temporary: [
+        ['Отключить котёл', 'Открыть клапан', 'Поднять давление'],
+        ['Закрепить соединение', 'Заменить весь котёл', 'Запустить котёл без проверки']
+      ]
+    },
+    plumbing: {
+      full: [
+        ['Перекрыть вентиль', 'Открыть все краны', 'Увеличить напор'],
+        ['Слить воду', 'Снять счётчик', 'Открыть главный вентиль'],
+        ['Заменить прокладку', 'Замотать трубу тканью', 'Сильнее затянуть старую гайку'],
+        ['Проверить герметичность', 'Оставить вентиль закрытым', 'Снова ослабить соединение']
+      ],
+      temporary: [
+        ['Перекрыть вентиль', 'Открыть кран', 'Увеличить напор'],
+        ['Обмотать стык', 'Снять трубу', 'Открыть вентиль до упора']
+      ]
+    },
+    electrical: {
+      full: [
+        ['Изолировать линию', 'Коснуться контакта', 'Подать питание'],
+        ['Извлечь предохранитель', 'Замкнуть контакты', 'Включить все автоматы'],
+        ['Установить новый', 'Вернуть старый предохранитель', 'Оставить гнездо пустым'],
+        ['Проверить питание', 'Снова отключить линию', 'Оставить щиток открытым']
+      ],
+      temporary: [
+        ['Изолировать линию', 'Подать питание', 'Коснуться контакта'],
+        ['Закрепить контакт', 'Замкнуть оголённые провода', 'Включить линию без проверки']
+      ]
+    }
+  };
+  const chooseRepairAction = (choice: string) => {
+    if (choice !== currentRepairAction) {
+      onNotice('Это не подходит для текущего этапа. Осмотри неисправность и выбери безопасное действие.');
+      return;
+    }
+    performRepairStep();
+  };
   const details = selected === 'ledger'
     ? { title:'Личный журнал', text:'Пожелтевшие страницы, записи о ремонте и расходах. Несколько строк вырваны с корнем.', action:'Осмотреть записи', done:hasLedger }
     : selected === 'photo'
@@ -85,7 +130,7 @@ function OwnerRoomScene({ game, onEvidence, onNavigate, onNotice, onRepair }: { 
       <button className={'owner-object owner-drawer'+(selected==='drawer'?' selected':'')} onClick={()=>inspect('drawer')} aria-label="Осмотреть нижний ящик стола"><i/><span>{drawerOpen?'UNLOCKED':'LOCKED'}</span></button>
       <button className={'owner-object owner-maintenance'+(selected==='maintenance'?' selected':'')} onClick={()=>setSelected(selected==='maintenance'?null:'maintenance')} aria-label="Открыть журнал технического обслуживания"><span>MAINTENANCE</span><i/></button>
       <div className="owner-floor"/>
-      {selected === 'maintenance' ? <div className="owner-object-card maintenance-card"><button className="owner-card-close" onClick={()=>{setRepairSession(null);setSelected(null);}} aria-label="Закрыть">×</button><small>МОТЕЛЬ · ТЕХНИЧЕСКОЕ ОБСЛУЖИВАНИЕ</small>{repairSession ? <><b>{repairLabels[repairSession.system]} · {repairSession.mode === 'temporary' ? 'временная починка' : 'полный ремонт'}</b><div className={'repair-workbench repair-'+repairSession.system}><div className="repair-machine"><i/><b/><em/><span>{repairSession.system === 'heating' ? 'BOILER' : repairSession.system === 'plumbing' ? 'WATER LINE' : 'POWER'}</span></div><div className="repair-progress"><span>ЭТАП {repairSession.step + 1} / {repairSession.mode === 'temporary' ? 2 : 4}</span><i><em style={{width:((repairSession.step + 1) / (repairSession.mode === 'temporary' ? 2 : 4) * 100)+'%'}}/></i></div><p>{currentRepairStep}</p><button className="primary repair-action" onClick={performRepairStep}>{repairSession.step + 1 === (repairSession.mode === 'temporary' ? 2 : 4) ? 'Завершить ремонт' : currentRepairAction}</button><button className="repair-cancel" onClick={()=>setRepairSession(null)}>Прервать работу</button></div></> : <><b>Состояние систем</b><p>Выбери оборудование. Ремонт выполняется прямо здесь: отключи систему, устрани неисправность и проверь результат.</p>{([{id:'heating',label:'Отопление',cost:MAINTENANCE_REPAIR_COST.heating},{id:'plumbing',label:'Водопровод',cost:MAINTENANCE_REPAIR_COST.plumbing},{id:'electrical',label:'Электрика',cost:MAINTENANCE_REPAIR_COST.electrical}] as const).map(system=>{const condition=game.maintenance[system.id];return <div className="maintenance-row" key={system.id}><div><b>{system.label}</b><span>{condition}% · {condition<50?'требует ремонта':condition<80?'изношено':'исправно'}</span><small className="maintenance-symptom">{getMaintenanceSymptom(system.id, condition)}</small><i><em style={{width:condition+'%'}}/></i></div><div className="maintenance-actions"><button disabled={condition>=100||game.money<MAINTENANCE_PATCH_COST[system.id]} onClick={()=>startRepair(system.id,'temporary')}>ВРЕМЕННО · ${MAINTENANCE_PATCH_COST[system.id]} <small>+15% · {MAINTENANCE_PATCH_MINUTES} МИН</small></button><button disabled={condition>=100||game.money<system.cost} onClick={()=>startRepair(system.id,'full')}>ПОЛНЫЙ · ${system.cost} <small>+45% · {MAINTENANCE_REPAIR_MINUTES} МИН</small></button></div></div>;})}</>}</div> : details && <div className="owner-object-card">
+      {selected === 'maintenance' ? <div className="owner-object-card maintenance-card"><button className="owner-card-close" onClick={()=>{setRepairSession(null);setSelected(null);}} aria-label="Закрыть">×</button><small>МОТЕЛЬ · ТЕХНИЧЕСКОЕ ОБСЛУЖИВАНИЕ</small>{repairSession ? <><b>{repairLabels[repairSession.system]} · {repairSession.mode === 'temporary' ? 'временная починка' : 'полный ремонт'}</b><div className={'repair-workbench repair-'+repairSession.system}><div className="repair-machine"><i/><b/><em/><span>{repairSession.system === 'heating' ? 'BOILER' : repairSession.system === 'plumbing' ? 'WATER LINE' : 'POWER'}</span></div><div className="repair-progress"><span>ЭТАП {repairSession.step + 1} / {repairSession.mode === 'temporary' ? 2 : 4}</span><i><em style={{width:((repairSession.step + 1) / (repairSession.mode === 'temporary' ? 2 : 4) * 100)+'%'}}/></i></div><p>{currentRepairStep}</p><div className="repair-choice-list" role="group" aria-label="Выбери действие для ремонта">{repairChoices[repairSession.system][repairSession.mode][repairSession.step].map(choice => <button key={choice} className={choice === currentRepairAction ? 'repair-action repair-choice-correct' : 'repair-action'} onClick={() => chooseRepairAction(choice)}>{choice}</button>)}</div><button className="repair-cancel" onClick={()=>setRepairSession(null)}>Прервать работу</button></div></> : <><b>Состояние систем</b><p>Выбери оборудование. Ремонт выполняется прямо здесь: отключи систему, устрани неисправность и проверь результат.</p>{([{id:'heating',label:'Отопление',cost:MAINTENANCE_REPAIR_COST.heating},{id:'plumbing',label:'Водопровод',cost:MAINTENANCE_REPAIR_COST.plumbing},{id:'electrical',label:'Электрика',cost:MAINTENANCE_REPAIR_COST.electrical}] as const).map(system=>{const condition=game.maintenance[system.id];return <div className="maintenance-row" key={system.id}><div><b>{system.label}</b><span>{condition}% · {condition<50?'требует ремонта':condition<80?'изношено':'исправно'}</span><small className="maintenance-symptom">{getMaintenanceSymptom(system.id, condition)}</small><i><em style={{width:condition+'%'}}/></i></div><div className="maintenance-actions"><button disabled={condition>=100||game.money<MAINTENANCE_PATCH_COST[system.id]} onClick={()=>startRepair(system.id,'temporary')}>ВРЕМЕННО · ${MAINTENANCE_PATCH_COST[system.id]} <small>+15% · {MAINTENANCE_PATCH_MINUTES} МИН</small></button><button disabled={condition>=100||game.money<system.cost} onClick={()=>startRepair(system.id,'full')}>ПОЛНЫЙ · ${system.cost} <small>+45% · {MAINTENANCE_REPAIR_MINUTES} МИН</small></button></div></div>;})}</>}</div> : details && <div className="owner-object-card">
         <button className="owner-card-close" onClick={()=>setSelected(null)} aria-label="Закрыть">×</button>
         <small>ЛИЧНЫЕ ВЕЩИ · ПРЕЖНИЙ ВЛАДЕЛЕЦ</small>
         <b>{details.title}</b><p>{details.text}</p>
