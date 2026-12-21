@@ -964,7 +964,12 @@ describe('THE MOTEL game loop', () => {
     expect(followUp.event?.description).toContain('силуэт за матовым стеклом');
     const left = resolveRoom08NightEvent(followUp.state, 'leave');
     expect(left.flags).toContain('room-08-night-chain-complete');
+    expect(left.flags).toContain('room-08-key-found');
     expect(left.evidence.some(item => item.id === 'room-08-audio')).toBe(false);
+    expect(left.inventory.some(item => item.id === 'room-08-key' && !item.usedAt)).toBe(true);
+    expect(canUseInventoryItem(left, 'room-08-key', 'room-08-door')).toBe(true);
+    const unlocked = useInventoryItem(left, 'room-08-key', 'room-08-door', 'Дверь 08');
+    expect(unlocked.flags).toContain('room-08-unlocked');
   });
 
   it('unlocks the room 08 name-call branch after all five interior clues are collected', () => {
