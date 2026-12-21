@@ -2030,3 +2030,10 @@ button,input,textarea,select{font-family:'VT323','Courier New',monospace}
 .parking-figure,.hall-figure,.intruder-figure{filter:none;shape-rendering:crispEdges}
 .parking-figure i,.parking-figure b,.hall-figure i,.hall-figure b{border-radius:0;image-rendering:pixelated}
 .intruder-figure i,.intruder-figure b{border-radius:0;image-rendering:pixelated}
+
+/* Purpose-built transparent pixel sprites for the motel's visible presences. */
+.parking-figure,.hall-figure,.intruder-figure{background-repeat:no-repeat;background-position:center bottom;background-size:100% 100%;image-rendering:pixelated;filter:none}
+.parking-figure{width:26px;height:70px;background-image:url('/assets/characters/parking-presence-pixel.svg')}
+.hall-figure{width:24px;height:72px;background-image:url('/assets/characters/hallway-presence-pixel.svg')}
+.intruder-figure{background-image:url('/assets/characters/intruder-pixel.svg');background-size:100% 100%}
+.parking-figure i,.parking-figure b,.hall-figure i,.hall-figure b,.intruder-figure i,.intruder-figure b,.intruder-figure em{display:none!important}
