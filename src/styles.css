@@ -2043,3 +2043,8 @@ button,input,textarea,select{font-family:'VT323','Courier New',monospace}
 .owner-scene{background-size:100% 100%}
 
 .room-interior .object-closet{left:3%;right:auto;top:58%;width:18%;height:23%}
+
+.guest-dialog-portrait img{image-rendering:pixelated;image-rendering:crisp-edges}
+.parking-figure{animation:parking-presence-idle 4.6s steps(1,end) infinite}
+@keyframes parking-presence-idle{0%,74%,78%,100%{transform:translateX(0)}75%{transform:translateX(-1px)}76%{transform:translateX(1px)}}
+@media(prefers-reduced-motion:reduce){.parking-figure{animation:none}}
