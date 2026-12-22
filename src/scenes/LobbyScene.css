@@ -1,0 +1,18 @@
+.lobby-guest.suspicious > image { filter: drop-shadow(2px 0 0 rgba(190,177,145,.28)) drop-shadow(-2px 0 0 rgba(12,15,13,.65)); }
+.lobby-guest.suspicious .guest-anomaly { animation: guest-anomaly-flicker 4.8s steps(1,end) infinite; }
+@keyframes guest-anomaly-flicker { 0%,91%,94%,100% { opacity:.16; } 92%,93% { opacity:.92; } }
+@media (prefers-reduced-motion: reduce) { .lobby-guest.suspicious .guest-anomaly { animation:none; opacity:.62; } }
+
+/* Suspicious guests have different tells: each one is readable in the portrait, not through a generic warning label. */
+.lobby-guest.suspicious .guest-anomaly{opacity:.42;filter:drop-shadow(0 0 2px rgba(214,205,177,.55))}
+.lobby-guest.suspicious .guest-anomaly-bell{animation:bell-eye-slip 5.2s steps(1,end) infinite}
+.lobby-guest.suspicious .guest-anomaly-june{animation:june-double-smile 6.4s steps(1,end) infinite}
+.lobby-guest.suspicious .guest-anomaly-nora{animation:nora-reflection 7.1s steps(1,end) infinite}
+.lobby-guest.suspicious .guest-anomaly-silas{animation:silas-unblinking 4.7s steps(1,end) infinite}
+@keyframes bell-eye-slip{0%,72%,75%,100%{opacity:.18;transform:translateX(0)}73%,74%{opacity:1;transform:translateX(2px)}}
+@keyframes june-double-smile{0%,84%,87%,100%{opacity:.12;transform:translateY(0)}85%,86%{opacity:1;transform:translateY(2px)}}
+@keyframes nora-reflection{0%,64%,67%,100%{opacity:.28;transform:scaleX(1)}65%,66%{opacity:1;transform:scaleX(1.16)}}
+@keyframes silas-unblinking{0%,100%{opacity:.8}50%{opacity:.34}}
+@media(prefers-reduced-motion:reduce){
+ .lobby-guest.suspicious .guest-anomaly{animation:none;opacity:.82}
+}

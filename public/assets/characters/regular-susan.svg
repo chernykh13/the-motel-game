@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 520" role="img" aria-label="Susan Parker">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#343638"/><stop offset="1" stop-color="#17191b"/></linearGradient>
+ <linearGradient id="coat" x2="0" y2="1"><stop stop-color="#826d78"/><stop offset="1" stop-color="#27292b"/></linearGradient>
+ <radialGradient id="light"><stop stop-color="#c5a27e" stop-opacity=".24"/><stop offset="1" stop-color="#c5a27e" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="360" height="520" fill="url(#bg)"/>
+<rect x="22" y="24" width="316" height="472" rx="8" fill="#252729" stroke="#5b5148" stroke-width="2"/>
+<ellipse cx="180" cy="200" rx="148" ry="176" fill="url(#light)"/>
+<path d="M47 520 Q58 390 120 354 L180 337 242 354 Q306 392 316 520Z" fill="url(#coat)"/>
+<path d="M126 356 L180 412 234 356 257 520 103 520Z" fill="#d0c4ae" opacity=".8"/>
+<path d="M116 178 Q106 76 181 72 Q262 75 250 187 L239 275 Q218 322 181 326 Q139 318 120 275Z" fill="#b5a28a"/>
+<ellipse cx="180" cy="209" rx="68" ry="91" fill="#e0c3a4"/>
+<path d="M112 187 Q108 89 180 81 Q260 86 249 194 Q225 154 197 142 Q155 167 112 187Z" fill="#b5a28a"/>
+<path d="M115 207 Q103 196 107 224 Q111 244 124 241 M245 207 Q258 196 253 224 Q248 244 236 241" fill="#e0c3a4"/>
+<ellipse cx="154" cy="208" rx="5" ry="3.5" fill="#252322"/><ellipse cx="206" cy="208" rx="5" ry="3.5" fill="#252322"/>
+<path d="M180 214 L174 245 184 247" fill="none" stroke="#9c7663" stroke-width="3" stroke-linecap="round"/>
+<path d="M160 268 Q180 276 201 267" fill="none" stroke="#805b54" stroke-width="3" stroke-linecap="round"/>
+<path d="M134 192 Q151 181 166 190 M194 190 Q211 181 226 192" fill="none" stroke="#b5a28a" stroke-width="6" stroke-linecap="round"/>
+<path d="M112 352 Q180 378 248 352" fill="none" stroke="#d7c6ae" stroke-opacity=".4" stroke-width="2"/>
+<rect x="36" y="448" width="288" height="32" fill="#111315" opacity=".8"/>
+<text x="180" y="470" fill="#d8c6ad" font-family="Georgia,serif" font-size="15" text-anchor="middle" letter-spacing="2">SUSAN PARKER</text>
+</svg>

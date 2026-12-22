@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640">
+<defs>
+ <linearGradient id="ceiling" x2="0" y2="1"><stop stop-color="#171915"/><stop offset="1" stop-color="#373027"/></linearGradient>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#67553d"/><stop offset=".55" stop-color="#51432f"/><stop offset="1" stop-color="#32291f"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#4a3728"/><stop offset="1" stop-color="#1b1713"/></linearGradient>
+ <linearGradient id="window" x2="0" y2="1"><stop stop-color="#101b24"/><stop offset=".65" stop-color="#263a3c"/><stop offset="1" stop-color="#121917"/></linearGradient>
+ <linearGradient id="wood" x2="1" y2="0"><stop stop-color="#2a2119"/><stop offset=".5" stop-color="#715235"/><stop offset="1" stop-color="#2a2119"/></linearGradient>
+ <radialGradient id="lamplight"><stop stop-color="#e7bc70" stop-opacity=".5"/><stop offset="1" stop-color="#d8a85e" stop-opacity="0"/></radialGradient>
+ <pattern id="wallpaper" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M15 0V30M0 15H30" stroke="#d4bd91" stroke-opacity=".07"/><circle cx="15" cy="15" r="2" fill="#d4bd91" fill-opacity=".08"/></pattern>
+ <pattern id="carpet" width="20" height="24" patternUnits="userSpaceOnUse"><path d="M0 5H20M0 17H20" stroke="#d2b185" stroke-opacity=".13"/><path d="M10 0V24" stroke="#120e0b" stroke-opacity=".25"/></pattern>
+ <filter id="blur"><feGaussianBlur stdDeviation="17"/></filter>
+</defs>
+<rect width="360" height="640" fill="#171714"/>
+<path d="M0 0H360V92L285 155H75L0 92Z" fill="url(#ceiling)"/>
+<path d="M0 86L75 150H285L360 86V458H0Z" fill="url(#wall)"/>
+<path d="M0 86L75 150H285L360 86V458H0Z" fill="url(#wallpaper)"/>
+<path d="M0 458H360V640H0Z" fill="url(#floor)"/>
+<path d="M0 458L75 418H285L360 458" fill="none" stroke="#a27e4f" stroke-width="5"/>
+<path d="M0 472L75 432H285L360 472" fill="none" stroke="#c09a64" stroke-opacity=".25" stroke-width="2"/>
+<path d="M0 625L115 458H245L360 625" fill="#392a20" opacity=".7"/>
+<path d="M0 625L115 458H245L360 625" fill="url(#carpet)"/>
+<path d="M0 640L115 458M360 640L245 458" stroke="#9a7448" stroke-opacity=".35" stroke-width="3"/>
+<g transform="translate(24 125)">
+ <rect width="126" height="202" fill="#211c16" stroke="#9a7b50" stroke-width="8"/>
+ <rect x="9" y="9" width="108" height="184" fill="url(#window)"/>
+ <path d="M63 9V193M9 102H117" stroke="#927951" stroke-width="5"/>
+ <path d="M17 25L10 88M43 16L26 111M90 16L76 93M112 32L94 111M24 118L16 171M83 112L67 185" stroke="#b7c5c1" stroke-opacity=".28" stroke-width="2"/>
+ <path d="M9 156Q35 143 58 157T117 151V193H9Z" fill="#0c1212" opacity=".75"/>
+</g>
+<path d="M17 113Q45 125 40 347H15Z" fill="#4a3428"/><path d="M17 113Q45 125 40 347" fill="none" stroke="#9a754c" stroke-opacity=".55" stroke-width="3"/>
+<path d="M158 113Q137 127 143 347H162Z" fill="#4a3428"/><path d="M158 113Q137 127 143 347" fill="none" stroke="#9a754c" stroke-opacity=".55" stroke-width="3"/>
+<g transform="translate(235 126)">
+ <rect width="91" height="80" fill="#2b2118" stroke="#8d7048" stroke-width="6"/>
+ <rect x="7" y="7" width="77" height="66" fill="#776346"/>
+ <path d="M16 20H75M16 28H75M16 36H75" stroke="#b99c6b" stroke-opacity=".35"/>
+ <text x="45" y="48" text-anchor="middle" fill="#e2c99a" font-size="9" font-family="monospace" letter-spacing="3">THE</text>
+ <text x="45" y="63" text-anchor="middle" fill="#e2c99a" font-size="16" font-family="Georgia" letter-spacing="2">MOTEL</text>
+</g>
+<g transform="translate(170 120)"><rect width="20" height="92" fill="#28231c" stroke="#856a46" stroke-width="3"/><path d="M5 8H15M5 20H15M5 32H15M5 44H15" stroke="#a68b60"/></g>
+<ellipse cx="288" cy="365" rx="118" ry="104" fill="url(#lamplight)" filter="url(#blur)"/>
+<g transform="translate(250 343)">
+ <rect x="0" y="22" width="78" height="105" fill="url(#wood)" stroke="#997447" stroke-width="4"/>
+ <path d="M5 61H73M5 95H73" stroke="#a17d4d" stroke-width="3"/>
+ <circle cx="39" cy="78" r="3" fill="#d0ae75"/>
+ <path d="M7 0H70L62 36H15Z" fill="#c1a06b" stroke="#82633d" stroke-width="3"/>
+ <path d="M39 36V57" stroke="#9a7a4d" stroke-width="5"/>
+</g>
+<g transform="translate(28 358)">
+ <rect width="70" height="101" fill="url(#wood)" stroke="#8b6c45" stroke-width="4"/>
+ <path d="M8 0V101M62 0V101" stroke="#171512" stroke-opacity=".5" stroke-width="2"/>
+ <circle cx="55" cy="52" r="3" fill="#c7a46d"/>
+</g>
+<g transform="translate(91 378)">
+ <rect width="179" height="138" fill="#282018" stroke="#8a6b45" stroke-width="6"/>
+ <rect x="7" y="7" width="165" height="36" fill="#4c3a2a" stroke="#a17e4f" stroke-width="3"/>
+ <path d="M10 49H169V130H10Z" fill="#77715e"/>
+ <path d="M18 53Q60 43 90 55T164 53V125H18Z" fill="#c1b69b"/>
+ <path d="M15 91Q70 83 105 93T169 88V130H15Z" fill="#4e4b3c"/>
+ <path d="M10 112H169" stroke="#bda77c" stroke-opacity=".5" stroke-width="3"/>
+</g>
+<path d="M0 0H360V640H0Z" fill="none" stroke="#080806" stroke-width="28" opacity=".4"/>
+<rect width="360" height="640" fill="#090a0b" opacity=".06"/>
+</svg>

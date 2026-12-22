@@ -1,0 +1,32 @@
+import { useState } from 'react';
+import { ArrowUpRight, DoorOpen } from 'lucide-react';
+import type { GameState } from '../game/engine';
+
+function LaundryRoom({ game, onWash, onInspectShelf, onNavigate }: { game: GameState; onWash: () => void; onInspectShelf: () => void; onNavigate: (target: string) => void }) {
+  const [selected, setSelected] = useState<'washer'|'basket'|null>(null);
+  return <section className="laundry-room">
+    <div className="laundry-scene">
+      <div className="laundry-ceiling-light"/>
+      <div className="laundry-pipes"><i/><i/><i/></div>
+      <div className="laundry-shelf"><span>DETERGENT</span><i/><i/><b>SOAP</b></div>
+      {game.day === 1 && !game.night && !game.flags.includes('first-shift-laundry-note') && <button className="laundry-shelf-hotspot" onClick={onInspectShelf} aria-label="Осмотреть полку с моющими средствами"><span>ОСМОТРЕТЬ ПОЛКУ</span></button>}
+      <button className={'laundry-basket'+(selected==='basket'?' selected':'')} onClick={()=>setSelected(selected==='basket'?null:'basket')} aria-label="Корзина с грязным бельём"><span/><i/><i/><b>LINEN</b></button>
+      <button className={'laundry-washer'+(selected==='washer'?' selected':'')} onClick={()=>setSelected(selected==='washer'?null:'washer')} aria-label="Стиральная машина"><span className="washer-panel"><i/><b>04:30</b><i/></span><span className="washer-door"><i/></span><small>WHIRLPOOL · 1989</small></button>
+      <div className="laundry-floor"/>
+      {selected && <div className="laundry-object-card">
+        <small>{selected==='washer'?'WASHER · СТИРАЛЬНАЯ МАШИНА':'LINEN · КОРЗИНА'}</small>
+        <b>{selected==='washer'?'Старая стиральная машина':'Грязное бельё'}</b>
+        <p>{selected==='washer'?'Барабан ещё держится. Один цикл займёт полчаса и потребует $3 на электричество и моющее средство.':'После выезда гостей бельё складывают сюда. Его нужно постирать, прежде чем использовать для уборки номеров.'}</p>
+        {selected==='washer' && <button className="primary" disabled={game.dirtyLaundry<1||game.money<3} onClick={onWash}>Запустить стирку · $3 · 30 мин</button>}
+      </div>}
+    </div>
+    <div className="laundry-stock">
+      <div><small>ГРЯЗНОЕ БЕЛЬЁ</small><b>{game.dirtyLaundry}</b><span>загрузок</span></div>
+      <div><small>ЧИСТОЕ БЕЛЬЁ</small><b>{game.cleanLaundry}</b><span>комплектов</span></div>
+      <p>{game.dirtyLaundry>0?'В корзине ждёт бельё. Нажми на стиральную машину, чтобы запустить цикл.':'Сейчас стирать нечего. Новое грязное бельё появится после выезда постояльцев.'}</p>
+    </div>
+    <div className="scene-portals"><button className="scene-portal portal-left" onClick={()=>onNavigate('rooms')}><DoorOpen size={15}/><span>ГОСТЕВОЙ КОРИДОР</span><ArrowUpRight size={12}/></button><button className="scene-portal portal-right" onClick={()=>onNavigate('desk')}><DoorOpen size={15}/><span>РЕСЕПШЕН</span><ArrowUpRight size={12}/></button></div>
+  </section>;
+}
+
+export default LaundryRoom;

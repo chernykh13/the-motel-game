@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="420" viewBox="0 0 260 420">
+<defs>
+ <linearGradient id="coat" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#555044"/><stop offset=".48" stop-color="#30332e"/><stop offset="1" stop-color="#171a18"/></linearGradient>
+ <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#c49b7c"/><stop offset=".6" stop-color="#9a715b"/><stop offset="1" stop-color="#624b40"/></linearGradient>
+ <linearGradient id="cap" x1="0" x2="1"><stop stop-color="#3d4942"/><stop offset="1" stop-color="#161f1c"/></linearGradient>
+ <pattern id="plaid" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 3H12M0 9H12M3 0V12M9 0V12" stroke="#a88c65" stroke-opacity=".22" stroke-width="1.5"/></pattern>
+</defs>
+<ellipse cx="130" cy="405" rx="93" ry="11" fill="#030505" opacity=".45"/>
+<path d="M72 177Q42 191 29 235L10 386Q65 414 130 412Q197 414 250 384L230 235Q215 190 187 177L160 160H100Z" fill="url(#coat)" stroke="#111513" stroke-width="5"/>
+<path d="M75 182L109 198L130 254L151 198L185 182L160 160H100Z" fill="#4a493d" stroke="#171b18" stroke-width="3"/>
+<path d="M103 192L130 252L157 192L143 183L130 207L117 183Z" fill="#77705c"/>
+<path d="M104 146L103 183Q130 202 157 183L156 146Z" fill="#8b6754"/>
+<path d="M89 67Q95 29 130 28Q167 29 174 69L170 132Q160 172 130 177Q99 172 90 132Z" fill="url(#skin)" stroke="#60483b" stroke-width="2.5"/>
+<path d="M91 98Q78 111 90 132L99 140L99 97ZM169 98Q182 111 170 132L161 140L161 97Z" fill="#936c56"/>
+<path d="M98 112Q109 104 121 112Q111 120 99 118ZM140 112Q152 103 163 112Q153 121 141 118Z" fill="#dfcfb7"/>
+<ellipse cx="111" cy="114" rx="3.5" ry="4.5" fill="#343a32"/><ellipse cx="152" cy="114" rx="3.5" ry="4.5" fill="#343a32"/>
+<path d="M96 105Q109 99 122 106M139 106Q153 98 166 105" stroke="#5d4739" stroke-width="3.5" fill="none"/>
+<path d="M130 118L124 142Q130 147 137 142" stroke="#7b5947" stroke-width="2.5" fill="none"/>
+<path d="M109 154Q130 160 151 153Q148 179 130 181Q111 177 109 154Z" fill="#51443a"/>
+<path d="M114 160Q130 165 146 159M118 169L122 174M130 171L133 176M140 166L144 171" stroke="#b08b70" stroke-width="1.2" fill="none"/>
+<path d="M82 89Q75 55 95 38Q119 17 147 29Q174 39 179 74L167 77Q150 63 130 69Q107 65 93 85Z" fill="#51463a" stroke="#272a25" stroke-width="3"/>
+<path d="M80 79Q112 65 147 69Q168 72 185 88L168 96Q132 88 94 96Z" fill="url(#cap)" stroke="#121916" stroke-width="3"/>
+<path d="M93 78Q130 68 166 79" fill="none" stroke="#a6a084" stroke-opacity=".25" stroke-width="2"/>
+<path d="M74 181L106 197L89 248L59 215ZM186 181L154 197L171 248L201 215Z" fill="#30352e" stroke="#111513" stroke-width="3"/>
+<path d="M95 204L130 250L165 204L153 193L130 216L107 193Z" fill="#514c3c"/>
+<path d="M95 210L130 250L165 210" fill="none" stroke="#a38d66" stroke-opacity=".4" stroke-width="2"/>
+<path d="M29 240L17 370M229 240L242 369" stroke="#c6bda8" stroke-opacity=".16" stroke-width="3"/>
+<path d="M73 177Q42 191 29 235L10 386Q65 414 130 412Q197 414 250 384L230 235Q215 190 187 177L160 160H100Z" fill="url(#plaid)" opacity=".55"/>
+ <!-- Quiet blink keeps the portrait from feeling like a static cutout. -->
+ <path d="M98 114Q110 109 122 114Q110 120 98 114Z M139 114Q152 109 164 114Q152 120 139 114Z" fill="#a77c63" opacity="0"><animate attributeName="opacity" values="0;0;0;1;0;0" keyTimes="0;0.42;0.435;0.45;0.465;1" dur="5.6s" repeatCount="indefinite"/></path>
+</svg>
