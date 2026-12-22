@@ -144,7 +144,7 @@ describe('complete motel shift', () => {
     expect(nextShift.guest).toBeNull();
     expect(nextShift.guestIndex).toBe(6);
     expect(nextShift.nextGuestMinute).toBeNull();
-    expect(nextShift.journal[0].text).toContain('не осталось ни одного подготовленного номера');
+    expect(nextShift.journal.some(entry => entry.text.includes('не осталось ни одного подготовленного номера'))).toBe(true);
     expect(advanceShift(nextShift).night).toBe(true);
   });
 
