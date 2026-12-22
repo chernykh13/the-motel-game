@@ -19,8 +19,9 @@ This checklist is for the final release candidate. A green build is necessary bu
 - [x] Verify the finance report reconciles with the ledger after actual night progression and dawn settlement.
 - [x] Verify the guest flow stays playable when no room is ready at opening: first arrival is delayed to 20:15, and late save restoration schedules a valid future arrival.
 - [x] Verify older saves with a missing guest or invalid room assignment are normalized instead of leaving the arrival button disabled.
+- [x] Verify a negative dawn balance persists a terminal game-over state through save/load, while an exact zero balance is not treated as bankruptcy.
 - [x] Guard lazy-loaded scene failures with a visible recovery screen.
-- [x] Preview build: 249/249 tests across 15 files, TypeScript check and Vite production build passed for commit `246a7da7b5f4f9d2a9c952b0224f8a6dd53daedc`.
+- [x] Preview build: 250/250 tests across 15 files, TypeScript check and Vite production build passed for commit `648e507ec292ed8d6966689d9b75cc8327783ed8`.
 
 ## iPhone / Telegram QA
 
