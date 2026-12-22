@@ -1433,6 +1433,16 @@ export function getConfessionEchoEvent(state: GameState): NightEvent | null {
   return { id: 'confession-echo', title: echo.title, description: echo.description, time: '23:50', kind: 'warning' };
 }
 
+function getHostileGuestInMotel(state: GameState): { id: string; name: string; roomId: string; trust: number } | null {
+  return Object.entries(state.roomResidents)
+    .flatMap(([roomId, guestId]) => {
+      const guest = guests.find(item => item.id === guestId);
+      const trust = state.guestMemory[guestId]?.trust ?? 0;
+      return guest && trust <= -3 ? [{ id: guestId, name: guest.name, roomId, trust }] : [];
+    })
+    .sort((left, right) => left.trust - right.trust)[0] ?? null;
+}
+
 const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (state: GameState) => boolean }> = [
   { minute: 23 * 60 + 17, event: { id: 'phone-whisper', title: 'Голос на линии', description: 'Телефон начинает звонить. Женский голос шепчет: «Не открывайте дверь, когда увидите меня на парковке».', time: '23:17', kind: 'warning' } },
   { minute: 25 * 60 + 25, event: { id: 'corridor-intruder', title: 'Оно вошло внутрь', description: 'Камера гостевого коридора переключается сама. В дальнем конце стоит высокая фигура. Её голова почти касается потолка, а руки свисают ниже колен. На следующем кадре она уже ближе. Один из номеров занят, но фигура смотрит прямо на дверь.', time: '01:25', kind: 'warning' }, requires: state => state.day >= 2 && !state.flags.includes('corridor-intruder-resolved-' + state.day) },
@@ -1440,6 +1450,7 @@ const nightSchedule: Array<{ minute: number; event: NightEvent; requires?: (stat
   { minute: 23 * 60 + 50, event: { id: 'confession-echo', title: 'Отголосок признания', description: 'После разговора с постояльцем мотель будто повторяет его слова. Что-то изменилось за стенами.', time: '23:50', kind: 'warning' }, requires: state => pendingConfessionEcho(state) !== null },
 
   { minute: 28 * 60 + 10, event: { id: 'empty-room-visitor', title: 'Кто-то в пустом номере', description: 'На камере номера 04 видно высокую фигуру. Номер пуст, дверь закрыта, но фигура стоит лицом к стене и медленно поворачивает голову к объективу.', time: '04:10', kind: 'warning' }, requires: state => state.day >= 2 && state.rooms['04'] !== 'occupied' && !state.flags.includes('empty-room-visitor-resolved-' + state.day) },
+  { minute: 28 * 60 + 25, event: { id: 'guest-retaliation', title: 'Постоялец у служебной двери', description: 'Из-за служебной двери доносится знакомый голос. Кто-то из постояльцев больше не хочет разговаривать.', time: '04:25', kind: 'warning' }, requires: state => state.day >= 2 && !!getHostileGuestInMotel(state) && !state.flags.includes('guest-retaliation-resolved-' + state.day) },
   { minute: 24 * 60 + 20, event: { id: 'resident-movement', title: 'Движение в номере', description: 'Из занятого номера доносится тихий звук.', time: '00:20', kind: 'warning' }, requires: state => Object.values(state.roomResidents).some(id => guests.some(guest => guest.id === id)) },
   { minute: 24 * 60 + 35, event: { id: 'bell-reflection', title: 'Отражение мистера Белла', description: 'Латунная табличка за стойкой отражает холл. В отражении мистер Белл стоит за твоим плечом, хотя его номер занят и коридор пуст. Его отражение медленно поднимает руку.', time: '00:35', kind: 'warning' }, requires: state => Object.values(state.roomResidents).includes('bell') },
   { minute: 24 * 60 + 50, event: { id: 'electrical-failure', title: 'Свет за стойкой', description: 'Лампы дважды гаснут. Из щитка за стеной доносится сухой треск, а мониторы камер покрываются рябью.', time: '00:50', kind: 'warning' }, requires: state => state.maintenance.electrical < 50 },
@@ -1527,6 +1538,15 @@ const residentNightEscalations: Record<string, [string, string]> = {
 };
 
 function buildNightEvent(state: GameState, baseEvent: NightEvent, movementRoom?: string, corridorRoom?: string): NightEvent {
+  if (baseEvent.id === 'guest-retaliation') {
+    const hostileGuest = getHostileGuestInMotel(state);
+    if (!hostileGuest) return baseEvent;
+    return {
+      ...baseEvent,
+      title: hostileGuest.name + ' у служебной двери',
+      description: 'На мониторе служебного коридора стоит ' + hostileGuest.name + '. По книге он должен спать в номере ' + hostileGuest.roomId + ', но камера показывает, что дверь его комнаты закрыта. Он не стучит — просто медленно поворачивает лицо к объективу. Из динамика доносится тихий голос: «Вы обещали». Ручка служебной двери начинает опускаться. До рассвета осталось меньше двух часов.'
+    };
+  }
   if (baseEvent.id === 'guest-mimic') {
     const roomId = Object.entries(state.roomResidents).find(([, guestId]) => guestId === 'regular-peter')?.[0] ?? '07';
     const previousDay = state.day - 1;
@@ -1953,6 +1973,46 @@ export function resolveGuestNightIncident(state: GameState, decision: 'keep' | '
   if (eventId === 'bell-reflection' && decision === 'open') return applyIncidentWear(next, 'electrical', 9, 'После прикосновения к отражению латунная табличка нагрела проводку стойки; освещение начало мерцать.');
   if (eventId === 'silas-ticket' && decision === 'leave') return applyIncidentWear(next, 'electrical', 7, 'Непроверенная запись Сайласа совпала с ночным скачком напряжения; парковочная камера вышла из строя.');
   return next;
+}
+
+export function resolveGuestRetaliation(state: GameState, decision: 'lock' | 'approach'): GameState {
+  if (state.activeEvent !== 'guest-retaliation' || !state.night || state.gameOver) return state;
+  const hostileGuest = getHostileGuestInMotel(state);
+  const eventFlag = 'guest-retaliation-resolved-' + state.day;
+  const flags = state.flags.includes(eventFlag) ? state.flags : [...state.flags, eventFlag];
+  const resolvedEvents = state.resolvedEvents.includes('guest-retaliation')
+    ? state.resolvedEvents
+    : [...state.resolvedEvents, 'guest-retaliation'];
+
+  if (!hostileGuest) {
+    return {
+      ...state,
+      activeEvent: null,
+      flags,
+      resolvedEvents,
+      journal: [{ time: formatNightTime(state.nightMinute), text: 'Камера снова показывает пустой служебный коридор. Возможно, запись была старой.', kind: 'normal' }, ...state.journal].slice(0, 40)
+    };
+  }
+
+  if (decision === 'lock') {
+    return {
+      ...state,
+      activeEvent: null,
+      flags: [...flags, 'guest-retaliation-locked-' + state.day],
+      resolvedEvents,
+      journal: [{ time: formatNightTime(state.nightMinute), text: 'Ты закрыл внутренний засов и не ответил на голос ' + hostileGuest.name + '. За дверью ещё долго кто-то стоял, затем шаги удалились к номеру ' + hostileGuest.roomId + '.', kind: 'good' }, ...state.journal].slice(0, 40)
+    };
+  }
+
+  const cause = 'Ты вышел к ' + hostileGuest.name + ', чьё доверие было окончательно разрушено. В коридоре он не стал задавать вопросов. Утром служебная дверь осталась открытой, а в книге регистрации появилась новая запись — без подписи.';
+  return {
+    ...state,
+    activeEvent: null,
+    gameOver: { day: state.day, cause },
+    flags: [...flags, 'guest-retaliation-opened-' + state.day],
+    resolvedEvents,
+    journal: [{ time: formatNightTime(state.nightMinute), text: cause, kind: 'warning' }, ...state.journal].slice(0, 40)
+  };
 }
 
 export function resolveRoom08NightEvent(state: GameState, decision: 'record' | 'switch' | 'listen' | 'leave' | 'answer' | 'hangup' | 'inspect-owner-room' | 'stay-owner-room' | 'check-line' | 'leave-line'): GameState {
