@@ -35,8 +35,8 @@ This checklist is for the final release candidate. A green build is necessary bu
 
 - [ ] Play at least three complete day/night cycles without using developer shortcuts.
 - [ ] Check that the arrival timetable leaves enough time for housekeeping and maintenance.
-- [ ] Check cash flow for a player who accepts mostly ordinary guests.
-- [ ] Check cash flow for a player who accepts high-paying suspicious guests.
+- [x] Automated ten-shift full-cycle simulation: a cautious policy remains solvent, resolves nightly incidents and restores rooms.\n- [ ] Manually check cash flow for a player who accepts mostly ordinary guests on iPhone/Telegram.
+- [x] Automated ten-shift full-cycle simulation: a risk-taking policy remains solvent under higher guest intake and nightly incidents.\n- [ ] Manually check whether the risk/reward feels fair during a real playthrough.
 - [ ] Verify that a player can recover from a poor financial decision and that failure feels fair.
 - [ ] Confirm night patrol and camera checks are understandable without a walkthrough.
 - [ ] Confirm a missed clue does not make the game unwinnable or block all forward progress.

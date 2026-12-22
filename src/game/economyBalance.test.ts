@@ -149,6 +149,15 @@ describe('long-run economy balance', () => {
 
     expect(cautious.day).toBe(11);
     expect(riskTaking.day).toBe(11);
+    expect(cautious.reports).toHaveLength(10);
+    expect(riskTaking.reports).toHaveLength(10);
+    for (const report of [...cautious.reports, ...riskTaking.reports]) {
+      expect(report).not.toBeNull();
+      if (!report) continue;
+      expect(report.openingBalance + report.net).toBe(report.closingBalance);
+      expect(report.operatingCost).toBeGreaterThan(0);
+      expect(report.closingBalance).toBeGreaterThan(0);
+    }
     expect(cautious.accepted).toBeGreaterThan(0);
     expect(riskTaking.accepted).toBeGreaterThan(cautious.accepted);
     expect(riskTaking.suspiciousAccepted).toBeGreaterThan(0);
