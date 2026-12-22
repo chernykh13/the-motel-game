@@ -6,6 +6,7 @@ import {
   cleanRoom,
   createInitialState,
   getLastShiftReport,
+  guestForShift,
   resolveGuest,
   resolveNightEvent,
   verifyGuestDocuments,
@@ -108,8 +109,14 @@ describe('complete motel shift', () => {
       guestIndex: 1,
       shiftMinute: 19 * 60 + 20,
       nextGuestMinute: 19 * 60 + 25,
-      rooms: Object.fromEntries(Object.keys(initial.rooms).map(roomId => [roomId, 'dirty'])) as GameState['rooms']
+      rooms: {
+        '01': 'dirty', '02': 'dirty', '03': 'dirty', '04': 'dirty',
+        '05': 'dirty', '06': 'dirty', '07': 'dirty', '08': 'dirty'
+      }
     };
+
+    expect(Object.values(blocked.rooms)).toEqual(Array(8).fill('dirty'));
+    expect(guestForShift(blocked.day, blocked.guestIndex, blocked.rooms, blocked.guestMemory)).toBeNull();
 
     const afterArrival = advanceDayTime(blocked, 5);
     expect(afterArrival.guest).toBeNull();
