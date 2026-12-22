@@ -181,8 +181,8 @@ describe('complete motel shift', () => {
     const washed = washLaundry({ ...nextShift, dirtyLaundry: 1, cleanLaundry: 0 });
     expect(washed.error).toBeUndefined();
     const cleaned = cleanRoom(washed.state, '01');
-    expect(cleaned.error).toBeUndefined();
-    const arrival = advanceDayTime(cleaned.state, 60, true);
+    expect(cleaned.rooms['01']).toBe('free');
+    const arrival = advanceDayTime(cleaned, 100, true);
     expect(arrival.guest).not.toBeNull();
     expect(arrival.guest?.room).toBe('01');
   });
