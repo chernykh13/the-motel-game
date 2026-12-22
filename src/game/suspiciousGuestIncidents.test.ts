@@ -62,4 +62,79 @@ describe('suspicious guest night incidents', () => {
     };
     expect(resolveGuestNightIncident(state, 'check')).toBe(state);
   });
+  it('preserves June’s request when the suitcase stays closed and records the cost of opening it', () => {
+    const initial = createInitialState();
+    const guestMemory = {
+      june: { visits: 1, lastOutcome: 'accepted', lastDay: 1, trust: 0, wasInspected: true, documentsChecked: true }
+    };
+    const state = {
+      ...initial,
+      night: true,
+      activeEvent: 'june-suitcase',
+      roomResidents: { '05': 'june' },
+      guestMemory,
+      flags: [...initial.flags, 'guest-request-june-keep-luggage-closed-fulfilled']
+    };
+
+    const kept = resolveGuestNightIncident(state, 'keep');
+    expect(kept.guestMemory.june.trust).toBe(1);
+    expect(kept.maintenance.plumbing).toBe(100);
+    expect(kept.resolvedEvents).toContain('june-suitcase');
+
+    const opened = resolveGuestNightIncident(state, 'open');
+    expect(opened.flags).toContain('june-promise-broken');
+    expect(opened.guestMemory.june.trust).toBe(-2);
+    expect(opened.maintenance.plumbing).toBe(88);
+    expect(opened.evidence.some(item => item.id === 'june-suitcase-1')).toBe(true);
+  });
+
+  it('makes ignoring Frank’s agreed wake-up damage both trust and electrical maintenance', () => {
+    const initial = createInitialState();
+    const guestMemory = {
+      frank: { visits: 1, lastOutcome: 'accepted', lastDay: 1, trust: 0, wasInspected: true, documentsChecked: true }
+    };
+    const state = {
+      ...initial,
+      night: true,
+      activeEvent: 'frank-engine',
+      roomResidents: { '03': 'frank' },
+      guestMemory,
+      flags: [...initial.flags, 'guest-request-frank-wake-early-fulfilled']
+    };
+
+    const woken = resolveGuestNightIncident(state, 'wake');
+    expect(woken.guestMemory.frank.trust).toBe(1);
+    expect(woken.maintenance.electrical).toBe(100);
+
+    const ignored = resolveGuestNightIncident(state, 'ignore');
+    expect(ignored.flags).toContain('frank-promise-broken');
+    expect(ignored.guestMemory.frank.trust).toBe(-1);
+    expect(ignored.maintenance.electrical).toBe(90);
+  });
+
+  it('makes checking Nora’s door break the room promise and weaken heating', () => {
+    const initial = createInitialState();
+    const guestMemory = {
+      nora: { visits: 1, lastOutcome: 'accepted', lastDay: 1, trust: 0, wasInspected: true, documentsChecked: true }
+    };
+    const state = {
+      ...initial,
+      night: true,
+      activeEvent: 'nora-knock',
+      roomResidents: { '06': 'nora' },
+      guestMemory,
+      flags: [...initial.flags, 'guest-request-nora-room-six-fulfilled']
+    };
+
+    const leftAlone = resolveGuestNightIncident(state, 'leave');
+    expect(leftAlone.guestMemory.nora.trust).toBe(1);
+    expect(leftAlone.maintenance.heating).toBe(100);
+
+    const checked = resolveGuestNightIncident(state, 'check');
+    expect(checked.flags).toContain('nora-promise-broken');
+    expect(checked.guestMemory.nora.trust).toBe(-2);
+    expect(checked.maintenance.heating).toBe(92);
+    expect(checked.evidence.some(item => item.id === 'nora-knock-1')).toBe(true);
+  });
+
 });

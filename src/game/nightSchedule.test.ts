@@ -47,4 +47,31 @@ describe('night event scheduling', () => {
     expect(result.event?.id).toBe('room-08-camera');
     expect(result.state.nightMinute).toBe(26 * 60 + 40);
   });
+  it('only schedules a suspicious visitor incident when that visitor was actually checked in', () => {
+    const visitorEvents = [
+      { id: 'bell-reflection', minute: 24 * 60 + 35, guestId: 'bell', roomId: '07' },
+      { id: 'june-suitcase', minute: 26 * 60 + 20, guestId: 'june', roomId: '05' },
+      { id: 'nora-knock', minute: 26 * 60 + 50, guestId: 'nora', roomId: '06' },
+      { id: 'silas-ticket', minute: 27 * 60 + 30, guestId: 'silas', roomId: '06' },
+      { id: 'frank-engine', minute: 27 * 60 + 40, guestId: 'frank', roomId: '03' }
+    ] as const;
+
+    for (const visitor of visitorEvents) {
+      const base = {
+        ...createInitialState(),
+        night: true,
+        nightMinute: visitor.minute - 1,
+        roomResidents: {}
+      };
+
+      expect(advanceNightTime(base, 1).event, visitor.id + ' should stay quiet after refusal').toBeNull();
+
+      const admitted = {
+        ...base,
+        roomResidents: { [visitor.roomId]: visitor.guestId }
+      };
+      expect(advanceNightTime(admitted, 1).event?.id).toBe(visitor.id);
+    }
+  });
+
 });
