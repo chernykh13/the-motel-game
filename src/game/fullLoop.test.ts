@@ -50,6 +50,33 @@ function finishNight(state: GameState): GameState {
 }
 
 describe('complete motel shift', () => {
+  it('closes an insolvent motel at dawn and preserves that result after loading', () => {
+    const initial = createInitialState();
+    const nightState: GameState = {
+      ...initial,
+      night: true,
+      nightMinute: END_OF_NIGHT,
+      guest: null,
+      guestIndex: 6,
+      money: 0
+    };
+
+    const closed = advanceShift(nightState);
+    expect(closed.money).toBeLessThan(0);
+    expect(closed.gameOver?.cause).toContain('касса ушла в минус');
+    expect(closed.guest).toBeNull();
+    expect(closed.guestIndex).toBe(6);
+    expect(closed.nextGuestMinute).toBeNull();
+
+    const restored = loadGame(JSON.stringify(closed));
+    expect(restored.gameOver).toEqual(closed.gameOver);
+
+    const zeroBalance = advanceShift({ ...nightState, money: 18 });
+    expect(zeroBalance.money).toBe(0);
+    expect(zeroBalance.gameOver).toBeNull();
+    expect(zeroBalance.guest).not.toBeNull();
+  });
+
   it('runs all six arrivals through night duty, dawn settlement and room recovery', () => {
     let state = createInitialState();
     const arrivals: string[] = [];

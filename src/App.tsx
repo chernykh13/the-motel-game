@@ -147,7 +147,9 @@ export default function App() {
     if (!result.saved) setNotice('Не удалось записать автосохранение: хранилище браузера недоступно или заполнено. Пока игра открыта, экспортируй прохождение в файл.');
   }, [game]);
   useEffect(() => { if (game.activeEvent) setModal('event'); }, [game.activeEvent]);
-  useEffect(() => { if (game.gameOver) setModal('game-over'); }, [game.gameOver]);
+  useEffect(() => {
+    if (game.gameOver && modal !== 'dawn-report') setModal('game-over');
+  }, [game.gameOver, modal]);
 
   useEffect(() => {
     if (!game.night) return;
@@ -362,11 +364,9 @@ export default function App() {
     }
   };
   const continueAfterDawn = () => {
-    const report = lastShiftReport;
+    // A negative closing balance is already a persisted terminal game state.
+    // Closing this report lets the game-over effect show the final entry.
     setModal(null);
-    if (report && report.closingBalance < 0) {
-      setGame(current => ({ ...current, gameOver: { day: report.day, cause: 'После ночного расчёта касса ушла в минус. Мотель не смог оплатить обязательные расходы и подготовить номера к следующей смене. Его пришлось закрыть.' } }));
-    }
   };
   const triggerEvent = () => {
     const result = advanceNightTime(game, 20);

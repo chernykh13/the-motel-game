@@ -158,6 +158,12 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
     }
     if (!Number.isFinite(merged.day) || merged.day < 1) merged.day = 1;
     if (!Number.isFinite(merged.guestIndex) || merged.guestIndex < 0) merged.guestIndex = 0;
+    if (merged.money < 0 && !merged.gameOver) {
+      merged.gameOver = {
+        day: merged.day,
+        cause: 'После ночного расчёта касса ушла в минус. Мотель не смог оплатить обязательные расходы и подготовить номера к следующей смене. Его пришлось закрыть.'
+      };
+    }
     const scheduleRecoveryArrival = () => {
       const recoveryArrivalMinute = Math.min(21 * 60 + 59, Math.max(20 * 60 + 15, merged.shiftMinute + 5));
       merged.guest = null;
@@ -1304,6 +1310,10 @@ export function advanceShift(state: GameState): GameState {
     electrical: Math.max(0, state.maintenance.electrical - 5)
   };
   const dailyCost = DAILY_BASE_COST + occupied * OCCUPIED_ROOM_COST + getMaintenanceSurcharge(maintenance);
+  const insolvencyCause = state.money - dailyCost < 0
+    ? 'После ночного расчёта касса ушла в минус. Мотель не смог оплатить обязательные расходы и подготовить номера к следующей смене. Его пришлось закрыть.'
+    : null;
+  const motelClosed = !!state.gameOver || !!insolvencyCause;
   const rooms = Object.fromEntries(Object.entries(state.rooms).map(([id, status]) => [id, status === 'occupied' ? 'dirty' : status])) as Record<string, RoomState>;
   const day = state.day + 1;
   const missed = state.serviceIssues.filter(issue => issue.status === 'pending');
@@ -1370,12 +1380,13 @@ export function advanceShift(state: GameState): GameState {
     maintenance,
     night: false,
     shiftMinute: 18 * 60 + 40,
-    nextGuestMinute: noPreparedRoomAtOpening ? 20 * 60 + 15 : null,
-    guestIndex: 0,
+    nextGuestMinute: motelClosed ? null : noPreparedRoomAtOpening ? 20 * 60 + 15 : null,
+    guestIndex: motelClosed ? 6 : 0,
     nightMinute: 22 * 60,
     activeEvent: null,
     resolvedEvents: [],
-    guest: firstGuest,
+    guest: motelClosed ? null : firstGuest,
+    gameOver: state.gameOver ?? (insolvencyCause ? { day, cause: insolvencyCause } : null),
     inspected: false,
     docs: false,
     eventSeen: false,
