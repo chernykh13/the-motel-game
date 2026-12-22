@@ -19,6 +19,17 @@ describe('save storage protection', () => {
     expect(isUsableSave(JSON.stringify({ day: 4, money: 20 }))).toBe(false);
   });
 
+  it('rejects structurally corrupt saves instead of passing them into the game UI', () => {
+    const state = createInitialState();
+    const badJournal = { ...state, journal: [{ time: 12, text: null, kind: 'unexpected' }] };
+    const badRoom = { ...state, rooms: { ...state.rooms, '04': 'broken' } };
+    const badGuest = { ...state, guest: { id: 'guest-without-required-fields' } };
+
+    expect(isUsableSave(serializeGame(badJournal))).toBe(false);
+    expect(isUsableSave(serializeGame(badRoom))).toBe(false);
+    expect(isUsableSave(serializeGame(badGuest))).toBe(false);
+  });
+
   it('creates a backup of the last valid autosave before replacing it', () => {
     const previous = createInitialState();
     const next = { ...previous, day: 2, money: 150 };
@@ -86,5 +97,18 @@ describe('save storage protection', () => {
 
     expect(result.saved).toBe(true);
     expect(result.backupCreated).toBe(false);
+  });
+
+  it('opens a new game instead of crashing when browser storage is blocked', () => {
+    const blocked: SaveStorage = {
+      getItem: () => { throw new Error('SecurityError'); },
+      setItem: () => { throw new Error('SecurityError'); }
+    };
+
+    const result = readStoredGame(blocked, STORAGE_KEY, 'the-motel-save-v03');
+    expect(result.source).toBe('new');
+    expect(result.state.day).toBe(1);
+    expect(persistGameSafely(blocked, STORAGE_KEY, result.state)).toEqual({ saved: false, backupCreated: false });
+    expect(readStoredGame(null, STORAGE_KEY, 'the-motel-save-v03').source).toBe('new');
   });
 });

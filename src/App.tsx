@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { INTRO_PAGES, getTutorialHint } from './game/onboarding';
-import { readStoredGame, persistGameSafely, SAVE_BACKUP_SUFFIX } from './game/saveStorage';
+import { getBrowserStorageSafely, isUsableSave, readStoredGame, persistGameSafely, SAVE_BACKUP_SUFFIX } from './game/saveStorage';
 import AmbientAudio from './components/AmbientAudio';
 import LobbyScene from './scenes/LobbyScene';
 import CampaignProgress from './components/CampaignProgress';
@@ -23,10 +23,18 @@ import {
 
 
 export default function App() {
-  const [initialSave] = useState(() => readStoredGame(localStorage, STORAGE_KEY, 'the-motel-save-v03'));
+  const storage = getBrowserStorageSafely();
+  const [initialSave] = useState(() => readStoredGame(storage, STORAGE_KEY, 'the-motel-save-v03'));
   const [game, setGame] = useState<GameState>(() => initialSave.state);
   const importFileRef = useRef<HTMLInputElement>(null);
-  const [hasExistingSave] = useState(() => Boolean(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY + SAVE_BACKUP_SUFFIX) || localStorage.getItem('the-motel-save-v03')));
+  const [hasExistingSave] = useState(() => {
+    if (!storage) return false;
+    try {
+      return Boolean(storage.getItem(STORAGE_KEY) || storage.getItem(STORAGE_KEY + SAVE_BACKUP_SUFFIX) || storage.getItem('the-motel-save-v03'));
+    } catch {
+      return false;
+    }
+  });
   const [startView, setStartView] = useState<'title' | 'intro' | null>('title');
   const [introPage, setIntroPage] = useState(0);
   const [introIsNewGame, setIntroIsNewGame] = useState(true);
@@ -41,11 +49,13 @@ export default function App() {
   const [pendingImport, setPendingImport] = useState<GameState | null>(null);
   const [saveSlots, setSaveSlots] = useState<Array<{ savedAt: string; state: GameState } | null>>(() => [1, 2, 3].map(slot => {
     try {
-      const raw = localStorage.getItem('the-motel-manual-save-' + slot);
+      const raw = storage?.getItem('the-motel-manual-save-' + slot) ?? null;
       if (!raw) return null;
       const parsed = JSON.parse(raw) as { savedAt?: string; state?: unknown };
       if (typeof parsed.savedAt !== 'string' || !parsed.state || typeof parsed.state !== 'object') return null;
-      return { savedAt: parsed.savedAt, state: loadGame(JSON.stringify(parsed.state)) };
+      const serialized = JSON.stringify(parsed.state);
+      if (!serialized || !isUsableSave(serialized)) return null;
+      return { savedAt: parsed.savedAt, state: loadGame(serialized) };
     } catch { return null; }
   }));
   const startNewGame = () => {
@@ -68,7 +78,11 @@ export default function App() {
   const advanceIntro = () => {
     if (introPage < INTRO_PAGES.length - 1) setIntroPage(page => page + 1);
     else {
-      localStorage.setItem('the-motel-intro-seen-v1', '1');
+      try {
+        storage?.setItem('the-motel-intro-seen-v1', '1');
+      } catch {
+        // Tutorial replay remains available even when storage is disabled.
+      }
       setStartView(introIsNewGame ? null : 'title');
     }
   };
@@ -129,7 +143,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const result = persistGameSafely(localStorage, STORAGE_KEY, game);
+    const result = persistGameSafely(storage, STORAGE_KEY, game);
     if (!result.saved) setNotice('Не удалось записать автосохранение. Освободи место в памяти устройства и экспортируй прохождение.');
   }, [game]);
   useEffect(() => { if (game.activeEvent) setModal('event'); }, [game.activeEvent]);
@@ -188,7 +202,8 @@ export default function App() {
   const writeSaveToSlot = (slot: number) => {
     const record = { savedAt: new Date().toISOString(), state: game };
     try {
-      localStorage.setItem('the-motel-manual-save-' + slot, JSON.stringify(record));
+      if (!storage) throw new Error('Хранилище браузера недоступно.');
+      storage.setItem('the-motel-manual-save-' + slot, JSON.stringify(record));
       setSaveSlots(current => current.map((entry, index) => index === slot - 1 ? record : entry));
       setNotice('Сохранение записано в слот ' + String(slot).padStart(2, '0') + '.');
     } catch {
@@ -247,13 +262,11 @@ export default function App() {
         throw new Error('Это не файл сохранения THE MOTEL или его версия не поддерживается.');
       }
       const candidate = parsed.state as Partial<GameState>;
-      if (typeof candidate.day !== 'number' || typeof candidate.money !== 'number' ||
-          !candidate.rooms || typeof candidate.rooms !== 'object' ||
-          !Array.isArray(candidate.journal) || !Array.isArray(candidate.flags) ||
-          !Array.isArray(candidate.evidence) || !Array.isArray(candidate.inventory)) {
+      const serialized = JSON.stringify(candidate);
+      if (!serialized || !isUsableSave(serialized)) {
         throw new Error('Файл повреждён или содержит неполное сохранение.');
       }
-      const restored = loadGame(JSON.stringify(candidate));
+      const restored = loadGame(serialized);
       if (!Number.isFinite(restored.day) || !restored.rooms || !Array.isArray(restored.journal)) {
         throw new Error('Не удалось восстановить это сохранение.');
       }
