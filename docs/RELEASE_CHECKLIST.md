@@ -8,9 +8,18 @@ This checklist is for the final release candidate. A green build is necessary bu
 - [ ] Define Telegram identity and backend architecture before promising account sync.
 - [ ] Complete an end-to-end playthrough on a real iPhone inside Telegram.
 - [ ] Complete a separate Safari playthrough and verify that browser storage behaves as expected.
-- [ ] Verify the game can recover from a malformed or older save without crashing or silently corrupting progress.
+- [x] Automated regression: malformed saves, backup/legacy recovery, blocked browser storage and stale guest-room assignments are handled without a crash or a blocked shift.\n- [ ] Verify save recovery and export/import manually on an iPhone inside Telegram and in Safari.
 - [ ] Resolve independent CI verification; Render build is currently the known passing build gate.
 - [ ] Confirm the final privacy notice and explain what data stays on-device versus what is transmitted.
+
+## Automated gameplay regression — verified 22 December 2026
+
+- [x] Simulate all six scheduled arrivals, admission/refusal decisions, a complete night-event pass, dawn settlement, laundry and room recovery.
+- [x] Verify the finance report reconciles with the ledger and a cautious first-shift strategy remains solvent.
+- [x] Verify the guest flow closes safely when no prepared room exists, including a new day that opens with every room dirty.
+- [x] Verify older saves with a missing guest or invalid room assignment are normalized instead of leaving the arrival button disabled.
+- [x] Guard lazy-loaded scene failures with a visible recovery screen.
+- [x] Preview build: 249/249 tests across 15 files, TypeScript check and Vite production build passed for commit `46f60b1c109ec0724f031e4b2ac176009b291da6`.
 
 ## iPhone / Telegram QA
 
