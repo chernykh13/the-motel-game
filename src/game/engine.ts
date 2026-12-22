@@ -1990,7 +1990,7 @@ export function resolveGuestRetaliation(state: GameState, decision: 'lock' | 'ap
       activeEvent: null,
       flags,
       resolvedEvents,
-      journal: [{ time: formatNightTime(state.nightMinute), text: 'Камера снова показывает пустой служебный коридор. Возможно, запись была старой.', kind: 'normal' }, ...state.journal].slice(0, 40)
+      journal: [{ time: formatNightTime(state.nightMinute), text: 'Камера снова показывает пустой служебный коридор. Возможно, запись была старой.', kind: 'normal' as const }, ...state.journal].slice(0, 40)
     };
   }
 
@@ -2000,7 +2000,7 @@ export function resolveGuestRetaliation(state: GameState, decision: 'lock' | 'ap
       activeEvent: null,
       flags: [...flags, 'guest-retaliation-locked-' + state.day],
       resolvedEvents,
-      journal: [{ time: formatNightTime(state.nightMinute), text: 'Ты закрыл внутренний засов и не ответил на голос ' + hostileGuest.name + '. За дверью ещё долго кто-то стоял, затем шаги удалились к номеру ' + hostileGuest.roomId + '.', kind: 'good' }, ...state.journal].slice(0, 40)
+      journal: [{ time: formatNightTime(state.nightMinute), text: 'Ты закрыл внутренний засов и не ответил на голос ' + hostileGuest.name + '. За дверью ещё долго кто-то стоял, затем шаги удалились к номеру ' + hostileGuest.roomId + '.', kind: 'good' as const }, ...state.journal].slice(0, 40)
     };
   }
 
@@ -2011,7 +2011,7 @@ export function resolveGuestRetaliation(state: GameState, decision: 'lock' | 'ap
     gameOver: { day: state.day, cause },
     flags: [...flags, 'guest-retaliation-opened-' + state.day],
     resolvedEvents,
-    journal: [{ time: formatNightTime(state.nightMinute), text: cause, kind: 'warning' }, ...state.journal].slice(0, 40)
+    journal: [{ time: formatNightTime(state.nightMinute), text: cause, kind: 'warning' as const }, ...state.journal].slice(0, 40)
   };
 }
 
