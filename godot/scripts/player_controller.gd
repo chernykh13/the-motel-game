@@ -60,4 +60,8 @@ func _interact() -> void:
 		return
 	var target := ray.get_collider()
 	if target is Node and target.is_in_group("interactable"):
-		hint.text = "Замок не поддаётся. Нужен ключ."
+		var is_open := bool(target.get_meta("is_open", false))
+		var angle := deg_to_rad(78.0) if not is_open else deg_to_rad(-78.0)
+		target.rotate_y(angle)
+		target.set_meta("is_open", not is_open)
+		hint.text = "Дверь открыта." if not is_open else "Дверь закрыта."
