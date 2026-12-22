@@ -21,7 +21,9 @@ This checklist is for the final release candidate. A green build is necessary bu
 - [x] Verify older saves with a missing guest or invalid room assignment are normalized instead of leaving the arrival button disabled.
 - [x] Verify a negative dawn balance persists a terminal game-over state through save/load, while an exact zero balance is not treated as bankruptcy.
 - [x] Guard lazy-loaded scene failures with a visible recovery screen.
-- [x] Preview build: 250/250 tests across 15 files, TypeScript check and Vite production build passed for commit `648e507ec292ed8d6966689d9b75cc8327783ed8`.
+- [x] Verify high-risk guest retaliation is gated by minimum trust, offers a safe lock-in decision and a fatal approach decision.
+- [x] Run a 100-shift high-risk simulation with actual night events and temporary maintenance repairs; all 100 finance reports reconcile and the strategy stays solvent.
+- [x] Preview build: 256/256 tests across 15 files, TypeScript check and Vite production build passed for commit `e894c63df4da4a9dc00fe36f11a7748d51430ad6`.
 
 ## iPhone / Telegram QA
 
@@ -39,7 +41,7 @@ This checklist is for the final release candidate. A green build is necessary bu
 - [ ] Check that the arrival timetable leaves enough time for housekeeping and maintenance.
 - [x] Automated ten-shift full-cycle simulation: a cautious policy remains solvent, resolves nightly incidents and restores rooms.
 - [ ] Manually check cash flow for a player who accepts mostly ordinary guests on iPhone/Telegram.
-- [x] Automated ten-shift full-cycle simulation: a risk-taking policy remains solvent under higher guest intake and nightly incidents.
+- [x] Automated ten-shift full-cycle simulation: risk-taking policy passes a 100-shift full-cycle simulation with temporary system maintenance.
 - [ ] Manually check whether the risk/reward feels fair during a real playthrough.
 - [ ] Verify that a player can recover from a poor financial decision and that failure feels fair.
 - [ ] Confirm night patrol and camera checks are understandable without a walkthrough.
