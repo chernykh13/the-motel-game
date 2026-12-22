@@ -25,9 +25,9 @@ describe('save storage protection', () => {
     const badRoom = { ...state, rooms: { ...state.rooms, '04': 'broken' } };
     const badGuest = { ...state, guest: { id: 'guest-without-required-fields' } };
 
-    expect(isUsableSave(serializeGame(badJournal))).toBe(false);
-    expect(isUsableSave(serializeGame(badRoom))).toBe(false);
-    expect(isUsableSave(serializeGame(badGuest))).toBe(false);
+    expect(isUsableSave(JSON.stringify(badJournal))).toBe(false);
+    expect(isUsableSave(JSON.stringify(badRoom))).toBe(false);
+    expect(isUsableSave(JSON.stringify(badGuest))).toBe(false);
   });
 
   it('creates a backup of the last valid autosave before replacing it', () => {
