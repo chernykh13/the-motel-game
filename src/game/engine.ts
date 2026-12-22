@@ -85,7 +85,7 @@ export function guestForShift(day: number, index: number, rooms?: Record<string,
     : rooms[guest.room] === 'free'
       ? guest.room
       : Object.entries(rooms).find(([, status]) => status === 'free')?.[0];
-  return preferred ? { ...guest, room: preferred } : guest;
+  return preferred ? { ...guest, room: preferred } : null;
 }
 
 export function createInitialState(): GameState {
@@ -1297,6 +1297,15 @@ export function advanceShift(state: GameState): GameState {
     const memory = guestMemory[issue.guestId];
     if (memory) guestMemory[issue.guestId] = { ...memory, trust: Math.max(-3, memory.trust - 1), lastServiceOutcome: 'missed' };
   }
+  const firstGuest = guestForShift(day, 0, rooms, guestMemory);
+  const noPreparedRoomAtOpening = !firstGuest;
+  const openingRoomWarning: Entry | null = noPreparedRoomAtOpening
+    ? {
+        time: '18:40',
+        text: 'К началу вечерней смены не осталось ни одного подготовленного номера. Шесть машин проехали мимо мотеля, не остановившись. Сначала придётся привести хотя бы одну комнату в порядок.',
+        kind: 'warning'
+      }
+    : null;
   const settledState = recordFinance(state, 'operations', 'Содержание мотеля за ночь', -dailyCost, state.day);
   const balanceEntry: Entry = {
     time: '06:00',
@@ -1346,11 +1355,11 @@ export function advanceShift(state: GameState): GameState {
     night: false,
     shiftMinute: 18 * 60 + 40,
     nextGuestMinute: null,
-    guestIndex: 0,
+    guestIndex: noPreparedRoomAtOpening ? 6 : 0,
     nightMinute: 22 * 60,
     activeEvent: null,
     resolvedEvents: [],
-    guest: guestForShift(day, 0, rooms, guestMemory),
+    guest: firstGuest,
     inspected: false,
     docs: false,
     eventSeen: false,
@@ -1360,7 +1369,7 @@ export function advanceShift(state: GameState): GameState {
       ...state.flags.filter(flag => !flag.startsWith('resident-movement-room-') && !flag.startsWith('resident-corridor-room-')),
       ...(chapterOneComplete ? ['chapter-1-complete'] : [])
     ],
-    journal: [balanceEntry, ...missedEntries, ...(chapterOneEntry ? [chapterOneEntry] : []), ...state.journal].slice(0, 40)
+    journal: [balanceEntry, ...missedEntries, ...(chapterOneEntry ? [chapterOneEntry] : []), ...(openingRoomWarning ? [openingRoomWarning] : []), ...state.journal].slice(0, 40)
   };
 }
 

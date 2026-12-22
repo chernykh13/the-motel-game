@@ -125,4 +125,27 @@ describe('complete motel shift', () => {
     expect(afterArrival.journal[0].text).toContain('свободных подготовленных номеров');
     expect(advanceShift(afterArrival).night).toBe(true);
   });
+  it('opens the next shift without a softlock when every room is still dirty', () => {
+    const initial = createInitialState();
+    const nightState: GameState = {
+      ...initial,
+      night: true,
+      nightMinute: END_OF_NIGHT,
+      guest: null,
+      guestIndex: 6,
+      rooms: {
+        '01': 'dirty', '02': 'dirty', '03': 'dirty', '04': 'dirty',
+        '05': 'dirty', '06': 'dirty', '07': 'dirty', '08': 'dirty'
+      }
+    };
+
+    const nextShift = advanceShift(nightState);
+    expect(nextShift.day).toBe(initial.day + 1);
+    expect(nextShift.guest).toBeNull();
+    expect(nextShift.guestIndex).toBe(6);
+    expect(nextShift.nextGuestMinute).toBeNull();
+    expect(nextShift.journal[0].text).toContain('не осталось ни одного подготовленного номера');
+    expect(advanceShift(nextShift).night).toBe(true);
+  });
+
 });
