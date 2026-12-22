@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialState, resolveGuestNightIncident } from './engine';
+import { createInitialState, resolveGuestNightIncident, type GameState } from './engine';
 
 describe('suspicious guest night incidents', () => {
   it('lets the player contain Bell reflection without damaging motel systems', () => {
@@ -64,7 +64,7 @@ describe('suspicious guest night incidents', () => {
   });
   it('preserves June’s request when the suitcase stays closed and records the cost of opening it', () => {
     const initial = createInitialState();
-    const guestMemory = {
+    const guestMemory: GameState['guestMemory'] = {
       june: { visits: 1, lastOutcome: 'accepted', lastDay: 1, trust: 0, wasInspected: true, documentsChecked: true }
     };
     const state = {
@@ -90,7 +90,7 @@ describe('suspicious guest night incidents', () => {
 
   it('makes ignoring Frank’s agreed wake-up damage both trust and electrical maintenance', () => {
     const initial = createInitialState();
-    const guestMemory = {
+    const guestMemory: GameState['guestMemory'] = {
       frank: { visits: 1, lastOutcome: 'accepted', lastDay: 1, trust: 0, wasInspected: true, documentsChecked: true }
     };
     const state = {
@@ -114,7 +114,7 @@ describe('suspicious guest night incidents', () => {
 
   it('makes checking Nora’s door break the room promise and weaken heating', () => {
     const initial = createInitialState();
-    const guestMemory = {
+    const guestMemory: GameState['guestMemory'] = {
       nora: { visits: 1, lastOutcome: 'accepted', lastDay: 1, trust: 0, wasInspected: true, documentsChecked: true }
     };
     const state = {
