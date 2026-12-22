@@ -8,7 +8,8 @@ This checklist is for the final release candidate. A green build is necessary bu
 - [ ] Define Telegram identity and backend architecture before promising account sync.
 - [ ] Complete an end-to-end playthrough on a real iPhone inside Telegram.
 - [ ] Complete a separate Safari playthrough and verify that browser storage behaves as expected.
-- [x] Automated regression: malformed saves, backup/legacy recovery, blocked browser storage and stale guest-room assignments are handled without a crash or a blocked shift.\n- [ ] Verify save recovery and export/import manually on an iPhone inside Telegram and in Safari.
+- [x] Automated regression: malformed saves, backup/legacy recovery, blocked browser storage and stale guest-room assignments are handled without a crash or a blocked shift.
+- [ ] Verify save recovery and export/import manually on an iPhone inside Telegram and in Safari.
 - [ ] Resolve independent CI verification; Render build is currently the known passing build gate.
 - [ ] Confirm the final privacy notice and explain what data stays on-device versus what is transmitted.
 
@@ -35,8 +36,10 @@ This checklist is for the final release candidate. A green build is necessary bu
 
 - [ ] Play at least three complete day/night cycles without using developer shortcuts.
 - [ ] Check that the arrival timetable leaves enough time for housekeeping and maintenance.
-- [x] Automated ten-shift full-cycle simulation: a cautious policy remains solvent, resolves nightly incidents and restores rooms.\n- [ ] Manually check cash flow for a player who accepts mostly ordinary guests on iPhone/Telegram.
-- [x] Automated ten-shift full-cycle simulation: a risk-taking policy remains solvent under higher guest intake and nightly incidents.\n- [ ] Manually check whether the risk/reward feels fair during a real playthrough.
+- [x] Automated ten-shift full-cycle simulation: a cautious policy remains solvent, resolves nightly incidents and restores rooms.
+- [ ] Manually check cash flow for a player who accepts mostly ordinary guests on iPhone/Telegram.
+- [x] Automated ten-shift full-cycle simulation: a risk-taking policy remains solvent under higher guest intake and nightly incidents.
+- [ ] Manually check whether the risk/reward feels fair during a real playthrough.
 - [ ] Verify that a player can recover from a poor financial decision and that failure feels fair.
 - [ ] Confirm night patrol and camera checks are understandable without a walkthrough.
 - [ ] Confirm a missed clue does not make the game unwinnable or block all forward progress.
