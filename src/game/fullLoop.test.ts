@@ -142,8 +142,8 @@ describe('complete motel shift', () => {
       rooms: noRooms
     }));
     expect(idleSave.guest).toBeNull();
-    expect(idleSave.guestIndex).toBe(6);
-    expect(idleSave.nextGuestMinute).toBeNull();
+    expect(idleSave.guestIndex).toBe(2);
+    expect(idleSave.nextGuestMinute).toBe(20 * 60 + 15);
 
     const staleGuestSave = loadGame(JSON.stringify({
       ...initial,
@@ -152,8 +152,9 @@ describe('complete motel shift', () => {
       rooms: noRooms
     }));
     expect(staleGuestSave.guest).toBeNull();
-    expect(staleGuestSave.guestIndex).toBe(6);
-    expect(staleGuestSave.journal.some(entry => entry.text.includes('свободных подготовленных номеров не осталось'))).toBe(true);
+    expect(staleGuestSave.guestIndex).toBe(1);
+    expect(staleGuestSave.nextGuestMinute).toBe(20 * 60 + 15);
+    expect(staleGuestSave.journal.some(entry => entry.text.includes('Первую машину задержали до 20:15'))).toBe(true);
   });
 
   it('opens the next shift without a softlock when every room is still dirty', () => {
@@ -173,10 +174,17 @@ describe('complete motel shift', () => {
     const nextShift = advanceShift(nightState);
     expect(nextShift.day).toBe(initial.day + 1);
     expect(nextShift.guest).toBeNull();
-    expect(nextShift.guestIndex).toBe(6);
-    expect(nextShift.nextGuestMinute).toBeNull();
-    expect(nextShift.journal.some(entry => entry.text.includes('не осталось ни одного подготовленного номера'))).toBe(true);
-    expect(advanceShift(nextShift).night).toBe(true);
+    expect(nextShift.guestIndex).toBe(0);
+    expect(nextShift.nextGuestMinute).toBe(20 * 60 + 15);
+    expect(nextShift.journal.some(entry => entry.text.includes('Первую машину задержали до 20:15'))).toBe(true);
+
+    const washed = washLaundry({ ...nextShift, dirtyLaundry: 1, cleanLaundry: 0 });
+    expect(washed.error).toBeUndefined();
+    const cleaned = cleanRoom(washed.state, '01');
+    expect(cleaned.error).toBeUndefined();
+    const arrival = advanceDayTime(cleaned.state, 60, true);
+    expect(arrival.guest).not.toBeNull();
+    expect(arrival.guest?.room).toBe('01');
   });
 
 });

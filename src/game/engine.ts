@@ -158,29 +158,28 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
     }
     if (!Number.isFinite(merged.day) || merged.day < 1) merged.day = 1;
     if (!Number.isFinite(merged.guestIndex) || merged.guestIndex < 0) merged.guestIndex = 0;
-    const closeUnavailableArrivalPhase = () => {
+    const scheduleRecoveryArrival = () => {
       merged.guest = null;
-      merged.guestIndex = 6;
-      merged.nextGuestMinute = null;
+      merged.nextGuestMinute = 20 * 60 + 15;
       merged.inspected = false;
       merged.docs = false;
       merged.journal = [{
         time: formatNightTime(merged.shiftMinute),
-        text: 'Сохранение восстановлено, но свободных подготовленных номеров не осталось. Оставшиеся машины уехали без заселения. Приведи в порядок хотя бы одну комнату к следующей смене.',
+        text: 'Сохранение восстановлено: свободных подготовленных номеров пока нет. Первую машину задержали до 20:15. Подготовь хотя бы одну комнату, иначе гости проедут мимо.',
         kind: 'warning' as const
       }, ...merged.journal].slice(0, 40);
     };
     if (!merged.night && !merged.guest && merged.nextGuestMinute === null && merged.guestIndex < 6) {
       const guest = guestForShift(merged.day, merged.guestIndex, merged.rooms, merged.guestMemory);
       if (guest) merged.guest = guest;
-      else closeUnavailableArrivalPhase();
+      else scheduleRecoveryArrival();
       merged.inspected = false;
       merged.docs = false;
     }
     if (!merged.night && merged.guest && merged.rooms[merged.guest.room] !== 'free') {
       const reassigned = guestForShift(merged.day, merged.guestIndex, merged.rooms, merged.guestMemory);
       if (reassigned) merged.guest = reassigned;
-      else closeUnavailableArrivalPhase();
+      else scheduleRecoveryArrival();
     }
     return merged;
   } catch {
@@ -1318,7 +1317,7 @@ export function advanceShift(state: GameState): GameState {
   const openingRoomWarning: Entry | null = noPreparedRoomAtOpening
     ? {
         time: '18:40',
-        text: 'К началу вечерней смены не осталось ни одного подготовленного номера. Шесть машин проехали мимо мотеля, не остановившись. Сначала придётся привести хотя бы одну комнату в порядок.',
+        text: 'К началу вечерней смены не осталось ни одного подготовленного номера. Первую машину задержали до 20:15. Подготовь хотя бы одну комнату, иначе гости проедут мимо.',
         kind: 'warning'
       }
     : null;
@@ -1370,8 +1369,8 @@ export function advanceShift(state: GameState): GameState {
     maintenance,
     night: false,
     shiftMinute: 18 * 60 + 40,
-    nextGuestMinute: null,
-    guestIndex: noPreparedRoomAtOpening ? 6 : 0,
+    nextGuestMinute: noPreparedRoomAtOpening ? 20 * 60 + 15 : null,
+    guestIndex: 0,
     nightMinute: 22 * 60,
     activeEvent: null,
     resolvedEvents: [],
