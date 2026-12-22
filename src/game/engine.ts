@@ -159,13 +159,14 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
     if (!Number.isFinite(merged.day) || merged.day < 1) merged.day = 1;
     if (!Number.isFinite(merged.guestIndex) || merged.guestIndex < 0) merged.guestIndex = 0;
     const scheduleRecoveryArrival = () => {
+      const recoveryArrivalMinute = Math.min(21 * 60 + 59, Math.max(20 * 60 + 15, merged.shiftMinute + 5));
       merged.guest = null;
-      merged.nextGuestMinute = 20 * 60 + 15;
+      merged.nextGuestMinute = recoveryArrivalMinute;
       merged.inspected = false;
       merged.docs = false;
       merged.journal = [{
         time: formatNightTime(merged.shiftMinute),
-        text: 'Сохранение восстановлено: свободных подготовленных номеров пока нет. Первую машину задержали до 20:15. Подготовь хотя бы одну комнату, иначе гости проедут мимо.',
+        text: 'Сохранение восстановлено: свободных подготовленных номеров пока нет. Первую машину задержали до ' + formatNightTime(recoveryArrivalMinute) + '. Подготовь хотя бы одну комнату, иначе гости проедут мимо.',
         kind: 'warning' as const
       }, ...merged.journal].slice(0, 40);
     };
