@@ -158,13 +158,29 @@ export function loadGame(raw: string | null, legacyRaw: string | null = null): G
     }
     if (!Number.isFinite(merged.day) || merged.day < 1) merged.day = 1;
     if (!Number.isFinite(merged.guestIndex) || merged.guestIndex < 0) merged.guestIndex = 0;
+    const closeUnavailableArrivalPhase = () => {
+      merged.guest = null;
+      merged.guestIndex = 6;
+      merged.nextGuestMinute = null;
+      merged.inspected = false;
+      merged.docs = false;
+      merged.journal = [{
+        time: formatNightTime(merged.shiftMinute),
+        text: 'Сохранение восстановлено, но свободных подготовленных номеров не осталось. Оставшиеся машины уехали без заселения. Приведи в порядок хотя бы одну комнату к следующей смене.',
+        kind: 'warning' as const
+      }, ...merged.journal].slice(0, 40);
+    };
     if (!merged.night && !merged.guest && merged.nextGuestMinute === null && merged.guestIndex < 6) {
-      merged.guest = guestForShift(merged.day, merged.guestIndex, merged.rooms, merged.guestMemory);
+      const guest = guestForShift(merged.day, merged.guestIndex, merged.rooms, merged.guestMemory);
+      if (guest) merged.guest = guest;
+      else closeUnavailableArrivalPhase();
       merged.inspected = false;
       merged.docs = false;
     }
     if (!merged.night && merged.guest && merged.rooms[merged.guest.room] !== 'free') {
-      merged.guest = guestForShift(merged.day, merged.guestIndex, merged.rooms, merged.guestMemory);
+      const reassigned = guestForShift(merged.day, merged.guestIndex, merged.rooms, merged.guestMemory);
+      if (reassigned) merged.guest = reassigned;
+      else closeUnavailableArrivalPhase();
     }
     return merged;
   } catch {

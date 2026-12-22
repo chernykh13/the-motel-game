@@ -7,6 +7,7 @@ import {
   createInitialState,
   getLastShiftReport,
   guestForShift,
+  loadGame,
   resolveGuest,
   resolveNightEvent,
   verifyGuestDocuments,
@@ -125,6 +126,36 @@ describe('complete motel shift', () => {
     expect(afterArrival.journal[0].text).toContain('свободных подготовленных номеров');
     expect(advanceShift(afterArrival).night).toBe(true);
   });
+
+  it('recovers older saves with an invalid or unavailable guest without blocking the shift', () => {
+    const initial = createInitialState();
+    const noRooms = {
+      '01': 'dirty' as const, '02': 'dirty' as const, '03': 'dirty' as const, '04': 'dirty' as const,
+      '05': 'dirty' as const, '06': 'dirty' as const, '07': 'dirty' as const, '08': 'dirty' as const
+    };
+
+    const idleSave = loadGame(JSON.stringify({
+      ...initial,
+      guest: null,
+      guestIndex: 2,
+      nextGuestMinute: null,
+      rooms: noRooms
+    }));
+    expect(idleSave.guest).toBeNull();
+    expect(idleSave.guestIndex).toBe(6);
+    expect(idleSave.nextGuestMinute).toBeNull();
+
+    const staleGuestSave = loadGame(JSON.stringify({
+      ...initial,
+      guestIndex: 1,
+      guest: initial.guest,
+      rooms: noRooms
+    }));
+    expect(staleGuestSave.guest).toBeNull();
+    expect(staleGuestSave.guestIndex).toBe(6);
+    expect(staleGuestSave.journal.some(entry => entry.text.includes('свободных подготовленных номеров не осталось'))).toBe(true);
+  });
+
   it('opens the next shift without a softlock when every room is still dirty', () => {
     const initial = createInitialState();
     const nightState: GameState = {
