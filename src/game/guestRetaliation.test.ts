@@ -3,6 +3,7 @@ import {
   advanceNightTime,
   createInitialState,
   resolveGuestRetaliation,
+  resolveGuestNightIncident,
   type GameState
 } from './engine';
 
@@ -45,6 +46,37 @@ describe('guest retaliation', () => {
     const noResident = makeHostileNight();
     const empty = advanceNightTime({ ...noResident, roomResidents: {} }, 20);
     expect(empty.event?.id).not.toBe('guest-retaliation');
+  });
+
+  it('turns a broken guest promise into the night retaliation threshold', () => {
+    const initial = createInitialState();
+    const guestMemory: GameState['guestMemory'] = {
+      june: {
+        visits: 2,
+        lastOutcome: 'accepted',
+        lastDay: 2,
+        trust: -1,
+        wasInspected: true,
+        documentsChecked: true,
+        lastRoom: '05'
+      }
+    };
+    const afterBrokenPromise = resolveGuestNightIncident({
+      ...initial,
+      day: 3,
+      night: true,
+      activeEvent: 'june-suitcase',
+      nightMinute: 26 * 60 + 20,
+      roomResidents: { '05': 'june' },
+      guestMemory,
+      flags: [...initial.flags, 'guest-request-june-keep-luggage-closed-fulfilled']
+    }, 'open');
+
+    expect(afterBrokenPromise.guestMemory.june.trust).toBe(-3);
+    expect(afterBrokenPromise.flags).toContain('june-promise-broken');
+
+    const retaliation = advanceNightTime({ ...afterBrokenPromise, nightMinute: 28 * 60 + 15 }, 20);
+    expect(retaliation.event?.id).toBe('guest-retaliation');
   });
 
   it('lets the player survive by locking the staff door and waiting', () => {
