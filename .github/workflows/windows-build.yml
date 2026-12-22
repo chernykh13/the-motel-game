@@ -14,28 +14,41 @@ permissions:
 jobs:
   export-windows:
     name: Export THE MOTEL for Windows
-    runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3
-    timeout-minutes: 20
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Godot 4.3 and export templates
+        shell: pwsh
+        run: |
+          $version = "4.3"
+          $release = "https://github.com/godotengine/godot/releases/download/4.3-stable"
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\godot", "$env:APPDATA\Godot\export_templates\4.3.stable" | Out-Null
+          Invoke-WebRequest "$release/Godot_v4.3-stable_win64_console.exe.zip" -OutFile "$env:RUNNER_TEMP\godot\godot.zip"
+          Expand-Archive "$env:RUNNER_TEMP\godot\godot.zip" -DestinationPath "$env:RUNNER_TEMP\godot\bin" -Force
+          Invoke-WebRequest "$release/Godot_v4.3-stable_export_templates.tpz" -OutFile "$env:RUNNER_TEMP\godot\templates.tpz"
+          Expand-Archive "$env:RUNNER_TEMP\godot\templates.tpz" -DestinationPath "$env:RUNNER_TEMP\godot\templates" -Force
+          Copy-Item "$env:RUNNER_TEMP\godot\templates\templates\*" "$env:APPDATA\Godot\export_templates\4.3.stable\" -Recurse -Force
+          "$env:RUNNER_TEMP\godot\bin\Godot_v4.3-stable_win64_console.exe" | Out-Null
+          "GODOT_EXE=$env:RUNNER_TEMP\godot\bin\Godot_v4.3-stable_win64_console.exe" >> $env:GITHUB_ENV
+
       - name: Validate Godot project
-        run: godot --headless --path godot --editor --quit
+        shell: pwsh
+        run: '& "$env:GODOT_EXE" --headless --path godot --editor --quit'
 
       - name: Export standalone Windows game
+        shell: pwsh
         run: |
-          mkdir -p dist
-          godot --headless --path godot --export-release "Windows Desktop" dist/THE_MOTEL.exe
-          test -s dist/THE_MOTEL.exe
-          test -s dist/THE_MOTEL.pck
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & "$env:GODOT_EXE" --headless --path godot --export-release "Windows Desktop" dist/THE_MOTEL.exe
+          if (!(Test-Path dist/THE_MOTEL.exe)) { throw "Windows executable was not created" }
+          if (!(Test-Path dist/THE_MOTEL.pck)) { throw "Game data PCK was not created" }
 
       - name: Package playable build
-        run: |
-          cd dist
-          zip -9 THE_MOTEL-Windows-x64.zip THE_MOTEL.exe THE_MOTEL.pck
+        shell: pwsh
+        run: Compress-Archive -Path dist/THE_MOTEL.exe,dist/THE_MOTEL.pck -DestinationPath dist/THE_MOTEL-Windows-x64.zip -Force
 
       - name: Upload downloadable game
         uses: actions/upload-artifact@v4
