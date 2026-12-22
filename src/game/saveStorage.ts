@@ -104,9 +104,11 @@ export function isUsableSave(raw: string | null): boolean {
     if (value.shiftMinute !== undefined && (typeof value.shiftMinute !== 'number' || !Number.isFinite(value.shiftMinute))) return false;
     if (value.nightMinute !== undefined && (typeof value.nightMinute !== 'number' || !Number.isFinite(value.nightMinute))) return false;
     if (value.maintenance !== undefined) {
-      if (!isRecord(value.maintenance) ||
-          !['heating', 'plumbing', 'electrical'].every(key => typeof value.maintenance[key] === 'number' && Number.isFinite(value.maintenance[key]))) {
-        return false;
+      const maintenance = value.maintenance;
+      if (!isRecord(maintenance)) return false;
+      for (const key of ['heating', 'plumbing', 'electrical']) {
+        const condition = maintenance[key];
+        if (typeof condition !== 'number' || !Number.isFinite(condition)) return false;
       }
     }
     return true;
@@ -169,7 +171,7 @@ export function persistGameSafely(
   }
 
   let backupCreated = false;
-  if (isUsableSave(current)) {
+  if (current !== null && isUsableSave(current)) {
     try {
       storage.setItem(primaryKey + SAVE_BACKUP_SUFFIX, current);
       backupCreated = true;
