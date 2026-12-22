@@ -36,7 +36,7 @@ describe('guest retaliation', () => {
     const hostile = advanceNightTime(makeHostileNight(), 20);
     expect(hostile.event?.id).toBe('guest-retaliation');
     expect(hostile.event?.time).toBe('04:25');
-    expect(hostile.event?.title).toContain('Джун');
+    expect(hostile.event?.title).toContain('June Holloway');
     expect(hostile.event?.description).toContain('номер 05');
 
     const wary = advanceNightTime(makeHostileNight(-2), 20);
@@ -55,7 +55,7 @@ describe('guest retaliation', () => {
     expect(survived.gameOver).toBeNull();
     expect(survived.flags).toContain('guest-retaliation-locked-3');
     expect(survived.resolvedEvents).toContain('guest-retaliation');
-    expect(survived.journal[0].text).toContain('Джун');
+    expect(survived.journal[0].text).toContain('June Holloway');
   });
 
   it('kills the player for opening the door to a repeatedly mistreated guest', () => {
@@ -64,7 +64,7 @@ describe('guest retaliation', () => {
 
     expect(fatal.activeEvent).toBeNull();
     expect(fatal.gameOver?.day).toBe(3);
-    expect(fatal.gameOver?.cause).toContain('Джун');
+    expect(fatal.gameOver?.cause).toContain('June Holloway');
     expect(fatal.flags).toContain('guest-retaliation-opened-3');
   });
 
