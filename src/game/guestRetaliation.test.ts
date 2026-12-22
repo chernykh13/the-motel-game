@@ -4,6 +4,7 @@ import {
   createInitialState,
   resolveGuestRetaliation,
   resolveGuestNightIncident,
+  loadGame,
   type GameState
 } from './engine';
 
@@ -88,6 +89,10 @@ describe('guest retaliation', () => {
     expect(survived.flags).toContain('guest-retaliation-locked-3');
     expect(survived.resolvedEvents).toContain('guest-retaliation');
     expect(survived.journal[0].text).toContain('June Holloway');
+
+    const later = advanceNightTime(survived, 20);
+    expect(later.event?.id).not.toBe('guest-retaliation');
+    expect(later.state.nightMinute).toBe(28 * 60 + 45);
   });
 
   it('kills the player for opening the door to a repeatedly mistreated guest', () => {
@@ -98,6 +103,7 @@ describe('guest retaliation', () => {
     expect(fatal.gameOver?.day).toBe(3);
     expect(fatal.gameOver?.cause).toContain('June Holloway');
     expect(fatal.flags).toContain('guest-retaliation-opened-3');
+    expect(loadGame(JSON.stringify(fatal)).gameOver).toEqual(fatal.gameOver);
   });
 
   it('does not resolve an unrelated event or a decision outside the night phase', () => {
