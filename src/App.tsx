@@ -143,7 +143,7 @@ export default function App() {
 
   useEffect(() => {
     const result = persistGameSafely(storage, STORAGE_KEY, game);
-    if (!result.saved) setNotice('Не удалось записать автосохранение. Освободи место в памяти устройства и экспортируй прохождение.');
+    if (!result.saved) setNotice('Не удалось записать автосохранение: хранилище браузера недоступно или заполнено. Пока игра открыта, экспортируй прохождение в файл.');
   }, [game]);
   useEffect(() => { if (game.activeEvent) setModal('event'); }, [game.activeEvent]);
   useEffect(() => { if (game.gameOver) setModal('game-over'); }, [game.gameOver]);
