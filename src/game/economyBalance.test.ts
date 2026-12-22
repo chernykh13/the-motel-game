@@ -168,6 +168,25 @@ describe('long-run economy balance', () => {
     }
   });
 
+  it('survives sixty high-risk shifts when the player keeps critical systems patched', () => {
+    const maintained = simulatePolicy(true, 60, true);
+
+    expect(maintained.day).toBe(61);
+    expect(maintained.reports).toHaveLength(60);
+    expect(maintained.balance).toBeGreaterThan(0);
+    expect(maintained.lowestBalance).toBeGreaterThan(0);
+    expect(maintained.accepted).toBeGreaterThan(0);
+    expect(maintained.suspiciousAccepted).toBeGreaterThan(0);
+    expect(maintained.dirtyRooms).toBe(0);
+    for (const report of maintained.reports) {
+      expect(report).not.toBeNull();
+      if (!report) continue;
+      expect(report.openingBalance + report.net).toBe(report.closingBalance);
+      expect(report.operatingCost).toBeGreaterThan(0);
+      expect(report.closingBalance).toBeGreaterThan(0);
+    }
+  });
+
   it('keeps cautious and risk-taking strategies playable for ten complete shifts', () => {
     const cautious = simulatePolicy(false, 10);
     const riskTaking = simulatePolicy(true, 10);
