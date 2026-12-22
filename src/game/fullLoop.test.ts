@@ -145,6 +145,16 @@ describe('complete motel shift', () => {
     expect(idleSave.guestIndex).toBe(2);
     expect(idleSave.nextGuestMinute).toBe(20 * 60 + 15);
 
+    const lateSave = loadGame(JSON.stringify({
+      ...initial,
+      shiftMinute: 21 * 60,
+      guest: null,
+      guestIndex: 2,
+      nextGuestMinute: null,
+      rooms: noRooms
+    }));
+    expect(lateSave.nextGuestMinute).toBe(21 * 60 + 5);
+
     const staleGuestSave = loadGame(JSON.stringify({
       ...initial,
       guestIndex: 1,
