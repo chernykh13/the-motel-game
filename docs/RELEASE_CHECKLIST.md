@@ -15,11 +15,11 @@ This checklist is for the final release candidate. A green build is necessary bu
 ## Automated gameplay regression — verified 22 December 2026
 
 - [x] Simulate all six scheduled arrivals, admission/refusal decisions, a complete night-event pass, dawn settlement, laundry and room recovery.
-- [x] Verify the finance report reconciles with the ledger and a cautious first-shift strategy remains solvent.
+- [x] Verify the finance report reconciles with the ledger after actual night progression and dawn settlement.
 - [x] Verify the guest flow stays playable when no room is ready at opening: first arrival is delayed to 20:15, and late save restoration schedules a valid future arrival.
 - [x] Verify older saves with a missing guest or invalid room assignment are normalized instead of leaving the arrival button disabled.
 - [x] Guard lazy-loaded scene failures with a visible recovery screen.
-- [x] Preview build: 249/249 tests across 15 files, TypeScript check and Vite production build passed for commit `46f60b1c109ec0724f031e4b2ac176009b291da6`.
+- [x] Preview build: 249/249 tests across 15 files, TypeScript check and Vite production build passed for commit `246a7da7b5f4f9d2a9c952b0224f8a6dd53daedc`.
 
 ## iPhone / Telegram QA
 
