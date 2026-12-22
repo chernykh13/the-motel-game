@@ -17,6 +17,7 @@ import {
   resolveParkingFigure,
   resolveRoom08NightEvent,
   resolveConfessionEcho,
+  repairMaintenance,
   ROOM_CLEANING_COST,
   verifyGuestDocuments,
   washLaundry
@@ -85,7 +86,7 @@ type PolicyResult = {
   reports: ReturnType<typeof getLastShiftReport>[];
 };
 
-function simulatePolicy(acceptSuspicious: boolean, shifts: number): PolicyResult {
+function simulatePolicy(acceptSuspicious: boolean, shifts: number, maintainSystems = false): PolicyResult {
   let state = createInitialState();
   let lowestBalance = state.money;
   let accepted = 0;
@@ -110,6 +111,14 @@ function simulatePolicy(acceptSuspicious: boolean, shifts: number): PolicyResult
         if (guest.suspicious) suspiciousAccepted += 1;
       }
       lowestBalance = Math.min(lowestBalance, state.money);
+    }
+
+    if (maintainSystems) {
+      for (const system of ['heating', 'plumbing', 'electrical'] as const) {
+        if (state.maintenance[system] >= 50) continue;
+        const repair = repairMaintenance(state, system, 'temporary');
+        if (!repair.error) state = repair.state;
+      }
     }
 
     const nightEnd = finishNight(state);
@@ -143,6 +152,22 @@ function simulatePolicy(acceptSuspicious: boolean, shifts: number): PolicyResult
 }
 
 describe('long-run economy balance', () => {
+  it('supports thirty cautious shifts when the player patches critical systems', () => {
+    const maintained = simulatePolicy(false, 30, true);
+
+    expect(maintained.day).toBe(31);
+    expect(maintained.reports).toHaveLength(30);
+    expect(maintained.balance).toBeGreaterThan(0);
+    expect(maintained.lowestBalance).toBeGreaterThan(0);
+    expect(maintained.dirtyRooms).toBe(0);
+    for (const report of maintained.reports) {
+      expect(report).not.toBeNull();
+      if (!report) continue;
+      expect(report.openingBalance + report.net).toBe(report.closingBalance);
+      expect(report.closingBalance).toBeGreaterThan(0);
+    }
+  });
+
   it('keeps cautious and risk-taking strategies playable for ten complete shifts', () => {
     const cautious = simulatePolicy(false, 10);
     const riskTaking = simulatePolicy(true, 10);
