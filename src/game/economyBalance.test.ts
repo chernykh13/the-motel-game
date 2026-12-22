@@ -1,15 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceDayTime,
+  advanceNightTime,
   advanceShift,
   cleanRoom,
   createInitialState,
   getLastShiftReport,
   resolveGuest,
+  resolveNightEvent,
   ROOM_CLEANING_COST,
   verifyGuestDocuments,
   washLaundry
 } from './engine';
+
+const END_OF_NIGHT = 29 * 60 + 59;
+
+function finishNight(state: ReturnType<typeof createInitialState>) {
+  let next = advanceShift(state);
+  let attempts = 0;
+  while (next.nightMinute < END_OF_NIGHT && attempts < 80) {
+    const previousMinute = next.nightMinute;
+    const result = advanceNightTime(next, 20);
+    next = result.state;
+    if (result.event) {
+      next = resolveNightEvent(next);
+    } else if (next.nightMinute === previousMinute) {
+      throw new Error('Night simulation stopped before dawn.');
+    }
+    attempts += 1;
+  }
+  if (next.nightMinute < END_OF_NIGHT || next.activeEvent) {
+    throw new Error('Night simulation did not reach dawn.');
+  }
+  return next;
+}
 
 type PolicyResult = {
   balance: number;
@@ -48,9 +72,9 @@ function simulatePolicy(acceptSuspicious: boolean, shifts: number): PolicyResult
       lowestBalance = Math.min(lowestBalance, state.money);
     }
 
-    state = advanceShift(state);
-    const report = getLastShiftReport({ ...state, day: state.day + 1 });
-    state = advanceShift(state);
+    const nightEnd = finishNight(state);
+    state = advanceShift(nightEnd);
+    const report = getLastShiftReport(state);
     if (report) reports.push(report);
     lowestBalance = Math.min(lowestBalance, state.money);
 
