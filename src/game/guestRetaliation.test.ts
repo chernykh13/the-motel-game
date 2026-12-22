@@ -37,7 +37,7 @@ describe('guest retaliation', () => {
     expect(hostile.event?.id).toBe('guest-retaliation');
     expect(hostile.event?.time).toBe('04:25');
     expect(hostile.event?.title).toContain('June Holloway');
-    expect(hostile.event?.description).toContain('номер 05');
+    expect(hostile.event?.description).toContain('номере 05');
 
     const wary = advanceNightTime(makeHostileNight(-2), 20);
     expect(wary.event?.id).not.toBe('guest-retaliation');
