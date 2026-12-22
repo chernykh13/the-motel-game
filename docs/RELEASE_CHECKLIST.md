@@ -21,9 +21,9 @@ This checklist is for the final release candidate. A green build is necessary bu
 - [x] Verify older saves with a missing guest or invalid room assignment are normalized instead of leaving the arrival button disabled.
 - [x] Verify a negative dawn balance persists a terminal game-over state through save/load, while an exact zero balance is not treated as bankruptcy.
 - [x] Guard lazy-loaded scene failures with a visible recovery screen.
-- [x] Verify high-risk guest retaliation is gated by minimum trust, offers a safe lock-in decision and a fatal approach decision.
+- [x] Verify high-risk guest retaliation is gated by minimum trust, warned about at reception, offers a safe lock-in decision, prevents same-night repeats and persists fatal outcomes through save/load.
 - [x] Run a 100-shift high-risk simulation with actual night events and temporary maintenance repairs; all 100 finance reports reconcile and the strategy stays solvent.
-- [x] Preview build: 256/256 tests across 16 files, TypeScript check and Vite production build passed for commit `e894c63df4da4a9dc00fe36f11a7748d51430ad6`.
+- [x] Preview build: 257/257 tests across 16 files, TypeScript check and Vite production build passed for commit `972d438f65b7ccd7218d32260880284e73e847ff`.
 
 ## iPhone / Telegram QA
 
