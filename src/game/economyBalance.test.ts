@@ -168,11 +168,11 @@ describe('long-run economy balance', () => {
     }
   });
 
-  it('survives sixty high-risk shifts when the player keeps critical systems patched', () => {
-    const maintained = simulatePolicy(true, 60, true);
+  it('survives one hundred high-risk shifts when the player keeps critical systems patched', () => {
+    const maintained = simulatePolicy(true, 100, true);
 
-    expect(maintained.day).toBe(61);
-    expect(maintained.reports).toHaveLength(60);
+    expect(maintained.day).toBe(101);
+    expect(maintained.reports).toHaveLength(100);
     expect(maintained.balance).toBeGreaterThan(0);
     expect(maintained.lowestBalance).toBeGreaterThan(0);
     expect(maintained.accepted).toBeGreaterThan(0);
