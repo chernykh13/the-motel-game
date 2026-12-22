@@ -175,9 +175,11 @@ describe('complete motel shift', () => {
       nightMinute: END_OF_NIGHT,
       guest: null,
       guestIndex: 6,
+      cleanLaundry: 0,
+      dirtyLaundry: 0,
       rooms: {
-        '01': 'dirty', '02': 'dirty', '03': 'dirty', '04': 'dirty',
-        '05': 'dirty', '06': 'dirty', '07': 'dirty', '08': 'dirty'
+        '01': 'occupied', '02': 'occupied', '03': 'occupied', '04': 'occupied',
+        '05': 'occupied', '06': 'occupied', '07': 'occupied', '08': 'occupied'
       }
     };
 
@@ -188,8 +190,11 @@ describe('complete motel shift', () => {
     expect(nextShift.nextGuestMinute).toBe(20 * 60 + 15);
     expect(nextShift.journal.some(entry => entry.text.includes('Первую машину задержали до 20:15'))).toBe(true);
 
-    const washed = washLaundry({ ...nextShift, dirtyLaundry: 1, cleanLaundry: 0 });
+    expect(nextShift.dirtyLaundry).toBe(8);
+    expect(nextShift.cleanLaundry).toBe(0);
+    const washed = washLaundry(nextShift);
     expect(washed.error).toBeUndefined();
+    expect(washed.state.cleanLaundry).toBe(1);
     const cleaned = cleanRoom(washed.state, '01');
     expect(cleaned.rooms['01']).toBe('free');
     const arrival = advanceDayTime(cleaned, 100, true);
