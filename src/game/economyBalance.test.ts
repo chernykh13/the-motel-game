@@ -8,12 +8,48 @@ import {
   getLastShiftReport,
   resolveGuest,
   resolveNightEvent,
+  resolveCorridorIntruder,
+  resolveEmptyRoomVisitor,
+  resolveGuestMimic,
+  resolveGuestNightIncident,
+  resolveMaintenanceNightEvent,
+  resolvePhoneWhisper,
+  resolveParkingFigure,
+  resolveRoom08NightEvent,
+  resolveConfessionEcho,
   ROOM_CLEANING_COST,
   verifyGuestDocuments,
   washLaundry
 } from './engine';
 
 const END_OF_NIGHT = 29 * 60 + 59;
+
+function resolveScheduledEvent(state: ReturnType<typeof createInitialState>) {
+  switch (state.activeEvent) {
+    case 'phone-whisper': return resolvePhoneWhisper(state, 'ignore');
+    case 'corridor-intruder': return resolveCorridorIntruder(state, 'lock');
+    case 'guest-mimic': return resolveGuestMimic(state, 'check-register');
+    case 'empty-room-visitor': return resolveEmptyRoomVisitor(state, 'ignore');
+    case 'parking-figure': return resolveParkingFigure(state, 'look-away');
+    case 'june-suitcase': return resolveGuestNightIncident(state, 'keep');
+    case 'frank-engine': return resolveGuestNightIncident(state, 'wake');
+    case 'nora-knock': return resolveGuestNightIncident(state, 'leave');
+    case 'bell-reflection': return resolveGuestNightIncident(state, 'keep');
+    case 'silas-ticket': return resolveGuestNightIncident(state, 'check');
+    case 'electrical-failure': return resolveMaintenanceNightEvent(state, 'stay');
+    case 'plumbing-leak': return resolveMaintenanceNightEvent(state, 'shut');
+    case 'heating-failure': return resolveMaintenanceNightEvent(state, 'ignore');
+    case 'confession-echo': return resolveConfessionEcho(state, 'stay');
+    case 'room-08-camera': return resolveRoom08NightEvent(state, 'switch');
+    case 'room-08-knock': return resolveRoom08NightEvent(state, 'leave');
+    case 'room-08-call': return resolveRoom08NightEvent(state, 'hangup');
+    case 'room-08-aftercall':
+      return state.flags.includes('room-08-call-answered')
+        ? resolveRoom08NightEvent(state, 'stay-owner-room')
+        : resolveRoom08NightEvent(state, 'leave-line');
+    default: return resolveNightEvent(state);
+  }
+}
 
 function finishNight(state: ReturnType<typeof createInitialState>) {
   let next = advanceShift(state);
@@ -23,7 +59,11 @@ function finishNight(state: ReturnType<typeof createInitialState>) {
     const result = advanceNightTime(next, 20);
     next = result.state;
     if (result.event) {
-      next = resolveNightEvent(next);
+      const resolved = resolveScheduledEvent(next);
+      if (resolved === next || resolved.activeEvent) {
+        throw new Error('Night event could not be resolved: ' + result.event.id);
+      }
+      next = resolved;
     } else if (next.nightMinute === previousMinute) {
       throw new Error('Night simulation stopped before dawn.');
     }
