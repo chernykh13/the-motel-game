@@ -72,9 +72,19 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          & $env:GODOT_EXE --headless --path godot --export-release "Windows Desktop" "$PWD\dist\THE_MOTEL.exe"
-          if (-not (Test-Path 'dist\THE_MOTEL.exe')) { throw 'THE_MOTEL.exe was not created.' }
+          New-Item -ItemType Directory -Force -Path 'dist' | Out-Null
+          $outputPath = '../dist/THE_MOTEL.exe'
+          Write-Host "Exporting from Godot project: $PWD\godot"
+          Write-Host "Expected output: $PWD\dist\THE_MOTEL.exe"
+          & $env:GODOT_EXE --headless --path godot --verbose --export-release "Windows Desktop" $outputPath
+          $exportExitCode = $LASTEXITCODE
+          Write-Host "Godot export exit code: $exportExitCode"
+          if ($exportExitCode -ne 0) { throw "Godot export failed with exit code $exportExitCode." }
+          if (-not (Test-Path 'dist\THE_MOTEL.exe')) {
+            Write-Host 'Files matching THE_MOTEL after export:'
+            Get-ChildItem -Path $PWD -Filter '*THE_MOTEL*' -Recurse | Select-Object -ExpandProperty FullName
+            throw 'THE_MOTEL.exe was not created at the expected path.'
+          }
           if (-not (Test-Path 'dist\THE_MOTEL.pck')) { throw 'THE_MOTEL.pck was not created.' }
           $exe = [System.IO.File]::ReadAllBytes((Resolve-Path 'dist\THE_MOTEL.exe'))
           if ($exe[0] -ne 0x4D -or $exe[1] -ne 0x5A) { throw 'Export is not a Windows executable.' }
