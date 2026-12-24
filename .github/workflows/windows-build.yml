@@ -56,6 +56,12 @@ jobs:
           set -euo pipefail
           "$GODOT_EXE" --headless --path godot --editor --quit
 
+      - name: Test patrol progression and save persistence
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_EXE" --headless --path godot --script res://tests/test_motel_state.gd
+
       - name: Smoke-test playable scene
         shell: bash
         run: |
