@@ -229,7 +229,7 @@ func _build_rooms() -> void:
                 _visual_box(self, Vector3(0.07, 0.66, 0.07), Vector3(side * 3.55 + leg_x, 0.34, room_z - 1.72 + leg_z), wood, "Ножка_Стола_" + number)
         _visual_box(self, Vector3(0.48, 0.07, 0.38), Vector3(side * 3.55, 0.80, room_z - 1.72), _material(Color(0.08, 0.085, 0.09), 0.35), "Папка_На_Столе_" + number)
         _visual_box(self, Vector3(0.68, 0.10, 0.60), Vector3(side * 3.55, 0.52, room_z - 0.95), wood, "Сиденье_Стула_" + number)
-        _visual_box(self, Vector3(0.68, 0.72, 0.10), Vector3(side * 3.55, 0.87, room_z - 0.67), wood, "Спинка_Ст chair_" + number)
+        _visual_box(self, Vector3(0.68, 0.72, 0.10), Vector3(side * 3.55, 0.87, room_z - 0.67), wood, "Спинка_Стул_" + number)
 
         # En-suite bathroom separated from the sleeping area by a half-height wall.
         _build_room_bathroom(side, room_z, number)
@@ -274,7 +274,7 @@ func _build_room_window(side: float, room_z: float, number: String) -> void:
     var curtain := _material(Color(0.24, 0.19, 0.16))
     var inside_x := side * 7.22
 
-    _visual_box(self, Vector3(0.045, 1.08, 1.42), Vector3(inside_x, 1.86, window_z), glass, "Стекло_Окна_" + number)
+    _box(self, Vector3(0.045, 1.08, 1.42), Vector3(inside_x, 1.86, window_z), glass, "Стекло_Окна_" + number)
     _visual_box(self, Vector3(0.10, 0.09, 1.72), Vector3(inside_x - side * 0.025, 2.42, window_z), frame, "Верхняя_Рама_Окна_" + number)
     _visual_box(self, Vector3(0.10, 0.10, 1.72), Vector3(inside_x - side * 0.025, 1.30, window_z), frame, "Подоконник_" + number)
     for offset in [-0.82, 0.82]:
@@ -282,6 +282,11 @@ func _build_room_window(side: float, room_z: float, number: String) -> void:
         _visual_box(self, Vector3(0.12, 1.38, 0.22), Vector3(inside_x - side * 0.12, 1.88, window_z + offset * 0.72), curtain, "Штора_" + number)
     _visual_box(self, Vector3(0.06, 0.07, 1.58), Vector3(inside_x - side * 0.08, 2.51, window_z), frame, "Карниз_" + number)
     _visual_box(self, Vector3(0.035, 1.05, 0.04), Vector3(inside_x - side * 0.06, 1.85, window_z), frame, "Перемычка_Окна_" + number)
+    var exterior_x := side * 7.47
+    _visual_box(self, Vector3(0.08, 0.10, 1.72), Vector3(exterior_x, 2.43, window_z), frame, "Наружная_Рама_Окна_" + number)
+    _visual_box(self, Vector3(0.08, 0.10, 1.72), Vector3(exterior_x, 1.28, window_z), frame, "Наружный_Подоконник_" + number)
+    for offset in [-0.82, 0.82]:
+        _visual_box(self, Vector3(0.08, 1.20, 0.10), Vector3(exterior_x, 1.86, window_z + offset), frame, "Наружная_Боковая_Рама_" + number)
 
 
 func _build_room_bathroom(side: float, room_z: float, number: String) -> void:
@@ -305,7 +310,7 @@ func _build_room_bathroom(side: float, room_z: float, number: String) -> void:
     _visual_box(self, Vector3(0.22, 0.06, 0.22), Vector3(side * 5.18, 1.85, room_z + 2.10), chrome, "Лейка_Душа_" + number)
 
     # Toilet with cistern.
-    _visual_box(self, Vector3(0.55, 0.38, 0.62), Vector3(side * 6.14, 0.24, room_z + 1.48), porcelain, "Основание_Унитаза_" + number)
+    _box(self, Vector3(0.55, 0.38, 0.62), Vector3(side * 6.14, 0.24, room_z + 1.48), porcelain, "Основание_Унитаза_" + number)
     _visual_box(self, Vector3(0.55, 0.54, 0.18), Vector3(side * 6.14, 0.68, room_z + 1.16), porcelain, "Бачок_Унитаза_" + number)
     _visual_box(self, Vector3(0.58, 0.09, 0.64), Vector3(side * 6.14, 0.48, room_z + 1.50), chrome, "Сиденье_Унитаза_" + number)
 
@@ -554,8 +559,8 @@ func _build_lobby() -> void:
     _visual_box(self, Vector3(7.6, 0.025, 3.25), Vector3(0.0, 0.018, 13.0), _material(Color(0.13, 0.11, 0.095)), "Ковёр_Холла")
     for x in [-3.2, -1.6, 0.0, 1.6, 3.2]:
         _visual_box(self, Vector3(0.025, 0.012, 6.7), Vector3(x, 0.018, 14.8), trim, "Шов_Плитки_Холла")
-    _visual_box(self, Vector3(4.1, 1.02, 0.34), Vector3(0.0, 0.54, 15.05), wood, "Стойка_Регистрации")
-    _visual_box(self, Vector3(4.35, 0.13, 1.08), Vector3(0.0, 1.10, 14.95), trim, "Столешница_Регистрации")
+    _box(self, Vector3(4.1, 1.02, 0.34), Vector3(0.0, 0.54, 15.05), wood, "Стойка_Регистрации")
+    _box(self, Vector3(4.35, 0.13, 1.08), Vector3(0.0, 1.10, 14.95), trim, "Столешница_Регистрации")
     _visual_box(self, Vector3(0.18, 0.18, 0.06), Vector3(0.0, 1.20, 14.36), brass, "Эмблема_Стойки")
     _visual_box(self, Vector3(0.72, 0.48, 0.10), Vector3(-0.88, 1.48, 15.10), screen, "Монитор_Регистрации")
     _visual_box(self, Vector3(0.56, 0.04, 0.38), Vector3(-0.88, 1.22, 15.13), screen, "Подставка_Монитора")
@@ -577,8 +582,8 @@ func _build_lobby() -> void:
     # Waiting area with two sofas, tables, wall lights and plants.
     for side in [-1.0, 1.0]:
         var sofa_x := side * 5.0
-        _visual_box(self, Vector3(2.25, 0.44, 0.92), Vector3(sofa_x, 0.45, 13.65), upholstery, "Диван_Холла")
-        _visual_box(self, Vector3(2.25, 0.62, 0.22), Vector3(sofa_x, 0.86, 14.02), upholstery, "Спинка_Дивана")
+        _box(self, Vector3(2.25, 0.44, 0.92), Vector3(sofa_x, 0.45, 13.65), upholstery, "Диван_Холла")
+        _box(self, Vector3(2.25, 0.62, 0.22), Vector3(sofa_x, 0.86, 14.02), upholstery, "Спинка_Дивана")
         for arm_x in [-1.05, 1.05]:
             _visual_box(self, Vector3(0.20, 0.65, 0.92), Vector3(sofa_x + arm_x, 0.60, 13.65), wood, "Подлокотник_Дивана")
         _visual_box(self, Vector3(1.25, 0.38, 0.75), Vector3(sofa_x, 0.30, 15.45), wood, "Журнальный_Столик")
@@ -655,6 +660,7 @@ func _build_parking_and_exterior() -> void:
     sign_label.outline_size = 9
     sign_label.outline_modulate = Color(0.02, 0.025, 0.025)
     sign_label.position = Vector3(-12.8, 3.05, 17.28)
+    sign_label.rotation_degrees.y = 180.0
     add_child(sign_label)
     _visual_box(self, Vector3(0.18, 3.6, 0.18), Vector3(-12.8, 1.8, 17.4), dark_metal, "Стойка_Вывески")
     _visual_box(self, Vector3(2.1, 0.45, 0.08), Vector3(-12.8, 2.05, 17.27), _material(Color(0.19, 0.26, 0.23)), "Нижняя_Плашка_Вывески")
@@ -674,10 +680,16 @@ func _build_parking_and_exterior() -> void:
 
 
 func _build_parked_car(center: Vector3, body_color: Color, car_name: String) -> void:
-    var car := Node3D.new()
+    var car := StaticBody3D.new()
     car.name = car_name
     car.position = center
     add_child(car)
+    var car_collision := CollisionShape3D.new()
+    var car_shape := BoxShape3D.new()
+    car_shape.size = Vector3(2.0, 1.45, 4.15)
+    car_collision.shape = car_shape
+    car_collision.position = Vector3(0.0, 0.78, 0.0)
+    car.add_child(car_collision)
     var body_mat := _material(body_color, 0.36)
     var glass := StandardMaterial3D.new()
     glass.albedo_color = Color(0.045, 0.075, 0.085, 0.82)
