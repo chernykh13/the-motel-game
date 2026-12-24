@@ -259,7 +259,7 @@ func show_ledger(title: String, contents: String) -> void:
 	ledger_content.text = contents
 	if is_instance_valid(ledger_status):
 		ledger_status.text = ""
-	pause_panel.visible = false
+	panel.visible = false
 	ledger_panel.visible = true
 	overlay.visible = true
 	is_open = true
@@ -306,7 +306,7 @@ func close_pause() -> void:
 	is_open = false
 	if is_instance_valid(ledger_panel):
 		ledger_panel.visible = false
-	pause_panel.visible = true
+	panel.visible = true
 	overlay.visible = false
 	if is_instance_valid(player) and player.has_method("set_mouse_captured"):
 		player.call("set_mouse_captured", true)

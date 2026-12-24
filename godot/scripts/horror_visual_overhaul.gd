@@ -205,7 +205,7 @@ func _surface_material(color: Color, kind: int, repeat: float) -> ShaderMaterial
 func _style_existing_geometry(root: Node) -> void:
 	var nodes: Array[Node] = [root]
 	while not nodes.is_empty():
-		var current := nodes.pop_back()
+		var current: Node = nodes.pop_back()
 		for child in current.get_children():
 			nodes.append(child)
 		if not current is MeshInstance3D:
