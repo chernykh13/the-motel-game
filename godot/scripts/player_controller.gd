@@ -18,6 +18,7 @@ extends CharacterBody3D
 @onready var reticle: Label = $HUD/Reticle
 @onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
 @onready var status_label: Label = $HUD/Status
+@onready var inspection_label: Label = $HUD/Inspection
 
 var mouse_captured: bool = false
 var camera_rest_position: Vector3
@@ -61,6 +62,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact"):
 		_interact()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("inspect"):
+		_inspect_target()
 		get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
@@ -140,6 +144,8 @@ func _update_hint(delta: float) -> void:
 			reticle.modulate = reticle.modulate.lerp(Color(1.0, 0.78, 0.48), reticle_smoothing)
 			if target.has_method("get_interaction_prompt"):
 				hint.text = str(target.call("get_interaction_prompt"))
+				if target.has_method("get_inspection_text"):
+					hint.text += "   •   Q — осмотреть"
 			else:
 				hint.text = str(target.get_meta("prompt", "Нажми E для взаимодействия"))
 			return
@@ -175,3 +181,15 @@ func _interact() -> void:
 
 func _on_motel_status_changed(summary: String) -> void:
 	status_label.text = summary
+
+func _inspect_target() -> void:
+	if inspection_label.visible:
+		inspection_label.visible = false
+		return
+	ray.force_raycast_update()
+	if not ray.is_colliding():
+		return
+	var target := ray.get_collider()
+	if target is Node and target.has_method("get_inspection_text"):
+		inspection_label.text = str(target.call("get_inspection_text")) + "\n\nQ — закрыть"
+		inspection_label.visible = true
