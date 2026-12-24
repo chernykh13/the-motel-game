@@ -735,6 +735,9 @@ func _build_lobby() -> void:
     var upholstery := _material(Color(0.23, 0.12, 0.11))
     var brass := _material(Color(0.62, 0.43, 0.20), 0.4)
     var screen := _material(Color(0.035, 0.055, 0.065), 0.25)
+    var vending_glass := _material(Color(0.10, 0.21, 0.23), 0.2)
+    vending_glass.emission_enabled = true
+    vending_glass.emission = Color(0.025, 0.11, 0.13)
 
     _box(self, Vector3(15.0, 0.2, 7.6), Vector3(0.0, -0.1, 14.8), floor_mat, "Холл_Пол")
     _box(self, Vector3(15.0, 0.2, 7.6), Vector3(0.0, 3.2, 14.8), _material(Color(0.10, 0.095, 0.085)), "Холл_Потолок")
@@ -785,7 +788,16 @@ func _build_lobby() -> void:
         _visual_box(self, Vector3(1.17, 0.035, 0.67), Vector3(sofa_x, 0.52, 15.45), trim, "Столешница_Журнального_Столика")
         _build_potted_plant(Vector3(side * 6.55, 0.0, 12.2), "Растение_Холла")
         _visual_box(self, Vector3(0.68, 1.32, 0.42), Vector3(side * 6.95, 0.68, 16.65), _material(Color(0.12, 0.14, 0.15)), "Автомат_Напитков")
-        _visual_box(self, Vector3(0.48, 0.74, 0.035), Vector3(side * 6.95, 0.86, 16.42), _material(Color(0.10, 0.21, 0.23), 0.2), "Стекло_Автомата")
+        _visual_box(self, Vector3(0.48, 0.74, 0.035), Vector3(side * 6.95, 0.86, 16.42), vending_glass, "Стекло_Автомата")
+        var vending_light := OmniLight3D.new()
+        vending_light.position = Vector3(side * 6.95, 0.92, 16.12)
+        vending_light.light_color = Color(0.28, 0.68, 0.66)
+        vending_light.light_energy = 0.20
+        vending_light.omni_range = 2.6
+        vending_light.omni_attenuation = 2.0
+        vending_light.shadow_enabled = false
+        add_child(vending_light)
+        vending_light.add_to_group("ambient_flicker")
         for shelf_y in [0.68, 0.96, 1.24]:
             _visual_box(self, Vector3(0.38, 0.025, 0.08), Vector3(side * 6.95, shelf_y, 16.38), brass, "Полка_Автомата")
 
