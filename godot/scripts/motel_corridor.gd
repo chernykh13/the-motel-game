@@ -361,7 +361,7 @@ func _build_reception_desk() -> void:
 	desk.name = "Ресепшен"
 	desk.set_script(RECEPTION_SCRIPT)
 	desk.call("setup", self)
-	desk.position = Vector3(1.12, 0.0, 9.55)
+	desk.position = Vector3(1.25, 0.0, 9.55)
 	add_child(desk)
 
 
