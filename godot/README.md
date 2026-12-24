@@ -11,7 +11,10 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - A motel corridor with five room entrances.
 - Room interiors with basic furniture and warm practical lighting.
 - Doors open and close on animated hinges; wall openings allow the player to enter rooms.
-- A first daytime shift loop with three visitors arriving at intervals. Talk to each visitor and choose whether to check them in or refuse them (keys 1 and 2); after the third decision, the shift changes to night duty.\n- Visitors have distinct dialogue and suspicious clues; accepting suspicious visitors increases the night danger level.\n- Night patrol: the corridor lighting changes, two strange incidents appear near room doors, and the player must inspect them with E. If the danger level is above zero, the second inspection triggers the shadow figure.\n- A first scripted corridor encounter: corridor lights flicker, a tall shadow-like figure appears at the far end, approaches briefly, then vanishes. It triggers once when the player explores the corridor.
+- A first daytime shift loop with three visitors arriving at intervals. Talk to each visitor and choose whether to check them in or refuse them (keys 1 and 2); after the third decision, the shift changes to night duty.
+- Visitors have distinct dialogue and suspicious clues; accepting suspicious visitors increases the night danger level.
+- Night patrol: the corridor lighting changes, two strange incidents appear near room doors, and the player must inspect them with E. If the danger level is above zero, the second inspection triggers the shadow figure.
+- A first scripted corridor encounter: corridor lights flicker, a tall shadow-like figure appears at the far end, approaches briefly, then vanishes. It triggers once when the player explores the corridor.
 - Compatibility renderer and no real-time shadows to keep the first build suitable for older integrated GPUs.
 
 ## Controls
@@ -20,6 +23,8 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Мышь — осмотр
 - Shift — бег
 - E — взаимодействие / открыть или закрыть дверь
+- 1 — заселить посетителя
+- 2 — отказать посетителю
 - F — включить или выключить фонарик
 - Esc — освободить или захватить курсор
 
