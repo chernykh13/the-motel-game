@@ -11,6 +11,10 @@ var supply_inventory: Dictionary = {
 	"light_bulb": 1,
 	"first_aid_kit": 0
 }
+var completed_supply_tasks: Dictionary = {
+	"service_spill": false,
+	"service_light": false
+}
 
 const SUPPLY_CATALOG: Array[Dictionary] = [
 	{"id": "flashlight_battery", "name": "Аккумулятор фонаря", "description": "Запасной заряд для ручного фонаря.", "price": 45, "unit": "шт."},
@@ -52,6 +56,10 @@ func load_game() -> void:
 		for item in SUPPLY_CATALOG:
 			var item_id := str(item["id"])
 			supply_inventory[item_id] = maxi(0, int(loaded_inventory.get(item_id, supply_inventory.get(item_id, 0))))
+	var loaded_tasks: Variant = config.get_value("maintenance", "completed_tasks", completed_supply_tasks)
+	if loaded_tasks is Dictionary:
+		for task_id in completed_supply_tasks.keys():
+			completed_supply_tasks[task_id] = bool(loaded_tasks.get(task_id, false))
 	var loaded_rooms: Variant = config.get_value("motel", "rooms", {})
 	if loaded_rooms is Dictionary:
 		rooms = loaded_rooms.duplicate(true)
@@ -70,6 +78,7 @@ func save_game() -> void:
 	config.set_value("economy", "cash_balance", cash_balance)
 	config.set_value("economy", "supply_inventory", supply_inventory.duplicate(true))
 	config.set_value("motel", "rooms", rooms.duplicate(true))
+	config.set_value("maintenance", "completed_tasks", completed_supply_tasks.duplicate(true))
 	config.set_value("patrol", "started", patrol_started)
 	config.set_value("patrol", "finished", patrol_finished)
 	config.set_value("patrol", "index", patrol_index)
@@ -260,6 +269,26 @@ func consume_flashlight_battery() -> bool:
 	save_game()
 	economy_changed.emit()
 	return true
+
+
+func is_supply_task_completed(task_id: String) -> bool:
+	return bool(completed_supply_tasks.get(task_id, false))
+
+func complete_supply_task(task_id: String, item_id: String) -> bool:
+	if is_supply_task_completed(task_id) or get_supply_count(item_id) <= 0:
+		return false
+	if not supply_inventory.has(item_id):
+		return false
+	supply_inventory[item_id] = get_supply_count(item_id) - 1
+	completed_supply_tasks[task_id] = true
+	save_game()
+	economy_changed.emit()
+	return true
+
+func get_maintenance_report() -> String:
+	var spill_status := "УБРАНО" if is_supply_task_completed("service_spill") else "ТРЕБУЕТ УБОРКИ"
+	var light_status := "ИСПРАВНО" if is_supply_task_completed("service_light") else "ТРЕБУЕТ ЗАМЕНЫ ЛАМПЫ"
+	return "ОБСЛУЖИВАНИЕ\nСлужебное помещение: %s\nСвет служебной зоны: %s" % [spill_status, light_status]
 
 func get_supply_inventory_report() -> String:
 	var lines: Array[String] = ["СКЛАД МОТЕЛЯ"]
