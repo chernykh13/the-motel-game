@@ -49,19 +49,18 @@ void vertex() {
 
 void fragment() {
 	float broad = noise_3d(world_position * stain_scale);
-	float medium = noise_3d(world_position * stain_scale * 4.2);
-	float fine = noise_3d(world_position * 24.0);
+	float fine = hash_3d(floor(world_position * 18.0));
 
 	float weathering = mix(1.0 - wear_strength, 1.0 + wear_strength * 0.65, broad);
-	float mottling = (medium - 0.5) * wear_strength * 0.42;
-	float grain = (fine - 0.5) * 0.055;
+	float mottling = (fine - 0.5) * wear_strength * 0.30;
+	float grain = (fine - 0.5) * 0.035;
 	float variation = clamp(weathering + mottling + grain, 0.58, 1.22);
 
 	vec3 worn_color = base_color.rgb * variation;
 	vec4 pattern_sample = texture(surface_pattern, wallpaper_uv * pattern_scale);
 	vec3 patterned_color = mix(worn_color, pattern_sample.rgb, pattern_sample.a * pattern_strength);
 	ALBEDO = patterned_color;
-	ROUGHNESS = clamp(surface_roughness - wetness * (0.25 + broad * 0.12) + (medium - 0.5) * 0.07, 0.08, 1.0);
+	ROUGHNESS = clamp(surface_roughness - wetness * (0.25 + broad * 0.12) + (fine - 0.5) * 0.045, 0.08, 1.0);
 	METALLIC = wetness * 0.10;
 	SPECULAR = mix(0.12, 0.28, wetness);
 }
