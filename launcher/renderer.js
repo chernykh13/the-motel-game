@@ -133,6 +133,7 @@ function filtered(list = games) {
 function home() {
   const featured = games.find(item => item.featured) || games[0];
   const installed = games.filter(item => item.installed);
+  const others = (installed.length ? installed : games).filter(item => item.id !== featured?.id);
   if (!featured) return catalogUnavailable();
   return '<div class="page-inner"><div class="page-intro"><div><h2>Игры — в одном месте</h2>' +
     '<p>Открывай, устанавливай и обновляй игры из одной библиотеки.</p></div>' +
@@ -145,10 +146,10 @@ function home() {
     '<div class="hero-actions">' + primaryAction(featured) +
     '<button class="secondary-button" type="button" data-open-game="' + esc(featured.id) + '">Подробнее</button>' +
     '</div></div><div class="hero-art">' + art(featured, 'hero-artwork') + '</div></section>' +
-    '<div class="section-row"><div><h2>' + (installed.length ? 'Продолжить игру' : 'Игры в каталоге') +
-    '</h2><p>' + (installed.length ? 'Установленные игры доступны для запуска.' : 'Сейчас опубликована одна игра.') +
-    '</p></div><button class="text-button" type="button" data-view="catalog">Открыть каталог →</button></div>' +
-    '<div class="game-grid">' + (installed.length ? installed : games).slice(0, 4).map(card).join('') + '</div></div>';
+    (others.length ? '<div class="section-row"><div><h2>' + (installed.length ? 'Другие игры библиотеки' : 'Другие игры каталога') +
+    '</h2><p>Открой каталог, чтобы посмотреть все доступные игры.</p></div>' +
+    '<button class="text-button" type="button" data-view="catalog">Открыть каталог →</button></div>' +
+    '<div class="game-grid">' + others.slice(0, 4).map(card).join('') + '</div>' : '') + '</div>';
 }
 
 function catalogUnavailable() {
