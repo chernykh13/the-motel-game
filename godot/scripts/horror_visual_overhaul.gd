@@ -64,6 +64,10 @@ void fragment() {
 	float roughness_noise = fbm(uv * 43.0);
 	float bump_noise = fbm(uv * 67.0);
 	vec3 col = base_color.rgb;
+	float surface_height = broad * 0.035 + mid * 0.02;
+	float bump_strength = 0.28;
+	float roughness_base = 0.93;
+	float roughness_span = 0.05;
 	if (use_surface_atlas) {
 		vec2 local_uv = fract(uv);
 		vec2 atlas_uv = atlas_rect.xy + local_uv * atlas_rect.zw;
@@ -80,6 +84,10 @@ void fragment() {
 		col *= 1.0 - stain * 0.34;
 		col += vec3(0.055, 0.043, 0.023) * motif * 0.23;
 		col *= 0.94 + vine * 0.045;
+		surface_height = broad * 0.075 + mid * 0.055 - stain * 0.045 + motif * 0.012;
+		bump_strength = 0.34;
+		roughness_base = 0.945;
+		roughness_span = 0.045;
 	} else if (surface_type == 1) {
 		// Worn carpet: dense fibres, faded diamonds and dark traffic lanes.
 		float weave = 0.5 + 0.5 * sin(uv.x * 360.0 + sin(uv.y * 170.0) * 0.7);
@@ -88,6 +96,10 @@ void fragment() {
 		col *= 0.66 + broad * 0.43 + weave * 0.12 + grain * 0.06;
 		col *= 0.78 + edge * 0.22;
 		col *= 1.0 - stain * 0.40;
+		surface_height = broad * 0.035 + mid * 0.026 + grain * 0.007;
+		bump_strength = 0.18;
+		roughness_base = 0.985;
+		roughness_span = 0.012;
 	} else if (surface_type == 2) {
 		// Aged timber with long grain and rubbed edges.
 		float lines = 0.5 + 0.5 * sin(uv.y * 170.0 + fbm(uv * vec2(7.0, 2.0)) * 13.0);
@@ -95,28 +107,49 @@ void fragment() {
 		col *= 0.69 + broad * 0.35 + lines * 0.14;
 		col += vec3(0.065, 0.035, 0.014) * scratches;
 		col *= 1.0 - stain * 0.20;
+		surface_height = broad * 0.04 + lines * 0.02 + scratches * 0.045 - stain * 0.025;
+		bump_strength = 0.42;
+		roughness_base = 0.82;
+		roughness_span = 0.12;
 	} else if (surface_type == 3) {
 		// Ceiling: old paint with water damage and fine plaster grain.
 		float crack = 1.0 - smoothstep(0.0, 0.018, abs(fbm(uv * 31.0) - 0.49));
 		col *= 0.70 + broad * 0.45 + grain * 0.04;
 		col *= 1.0 - stain * 0.38;
 		col *= 1.0 - crack * 0.13;
+		surface_height = broad * 0.065 + mid * 0.02 + crack * 0.07 - stain * 0.04;
+		bump_strength = 0.38;
+		roughness_base = 0.955;
+		roughness_span = 0.04;
 	} else {
 		// Upholstery and mattresses.
 		float thread = 0.5 + 0.5 * sin((uv.x + uv.y) * 280.0);
 		col *= 0.72 + broad * 0.38 + thread * 0.10 + grain * 0.035;
 		col *= 1.0 - stain * 0.22;
+		surface_height = broad * 0.03 + thread * 0.025 - stain * 0.02;
+		bump_strength = 0.20;
+		roughness_base = 0.94;
+		roughness_span = 0.04;
 	}
 
 	col *= 0.94 + grain * 0.075;
 	ALBEDO = clamp(col, vec3(0.006), vec3(0.88));
-	NORMAL = normalize(NORMAL + vec3((mid - 0.5) * 0.035, (bump_noise - 0.5) * 0.03, (grain - 0.5) * 0.02));
-	ROUGHNESS = clamp(0.84 + roughness_noise * 0.13 + stain * 0.04, 0.72, 1.0);
-	if (surface_type == 1) {
-		ROUGHNESS = 0.99;
-	} else if (surface_type == 2) {
-		ROUGHNESS = clamp(0.73 + roughness_noise * 0.17, 0.68, 0.94);
-	}
+
+	// Derivative-based bump mapping keeps the shader self-contained while making
+	// stains, carpet fibres, wood grain and plaster cracks react to real lights.
+	vec3 base_normal = normalize(NORMAL);
+	vec3 position_dx = dFdx(VERTEX);
+	vec3 position_dy = dFdy(VERTEX);
+	vec3 r1 = cross(position_dy, base_normal);
+	vec3 r2 = cross(base_normal, position_dx);
+	float determinant = dot(position_dx, r1);
+	float determinant_sign = determinant < 0.0 ? -1.0 : 1.0;
+	vec3 surface_gradient = determinant_sign * (dFdx(surface_height) * r1 + dFdy(surface_height) * r2);
+	NORMAL = normalize(max(abs(determinant), 0.0001) * base_normal - surface_gradient * bump_strength);
+
+	ROUGHNESS = clamp(roughness_base + (roughness_noise - 0.5) * roughness_span + stain * 0.025, 0.68, 1.0);
+	AO = clamp(1.0 - stain * 0.16, 0.76, 1.0);
+	AO_LIGHT_AFFECT = 0.10;
 	SPECULAR = 0.18;
 }
 """
