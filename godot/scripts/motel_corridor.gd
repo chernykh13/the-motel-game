@@ -3,12 +3,18 @@ extends Node3D
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
 const ENTITY_SCRIPT := preload("res://scripts/corridor_entity.gd")
+const GUEST_SCRIPT := preload("res://scripts/guest_visitor.gd")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
 const DOOR_GAP_HALF: float = 0.82
 
 var corridor_lights: Array[OmniLight3D] = []
+var guest_index: int = 0
+var accepted_guests: int = 0
+var refused_guests: int = 0
+var shift_phase: String = "day"
+var player_ref: Node
 
 const DOORS: Array[Dictionary] = [
 	{"number": "01", "side": -1.0, "z": 7.5},
@@ -25,6 +31,7 @@ func _ready() -> void:
 	_build_doors()
 	_setup_first_encounter()
 	_spawn_player()
+	_start_guest_sequence()
 
 func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -215,9 +222,61 @@ func _build_doors() -> void:
 		)
 
 func _spawn_player() -> void:
-	var player := PLAYER_SCENE.instantiate()
-	player.position = Vector3(0.0, 0.1, 9.0)
-	add_child(player)
+	player_ref = PLAYER_SCENE.instantiate()
+	player_ref.position = Vector3(0.0, 0.1, 9.0)
+	add_child(player_ref)
+
+
+func _start_guest_sequence() -> void:
+	if player_ref and player_ref.has_method("set_objective"):
+		player_ref.call("set_objective", "СМЕНА 01  •  ОЖИДАНИЕ ПОСЕТИТЕЛЕЙ")
+	await get_tree().create_timer(3.0).timeout
+	_spawn_next_guest()
+
+
+func _spawn_next_guest() -> void:
+	if shift_phase != "day":
+		return
+	var guests: Array[Dictionary] = [
+		{"name": "Илья", "detail": "Мне нужен номер на одну ночь. Заплачу наличными.", "clue": "Он нервно оглядывается на вход, но отвечает на вопросы."},
+		{"name": "Женщина в сером", "detail": "Я уже была здесь. Дайте мне тот же номер, что и в прошлый раз.", "clue": "Она называет номер комнаты, хотя ты ещё не спрашивал."},
+		{"name": "Мужчина без багажа", "detail": "Моя жена уже ждёт внутри. Просто откройте дверь.", "clue": "В журнале заселения нет его жены. Он смотрит не на тебя, а чуть левее."}
+	]
+	if guest_index >= guests.size():
+		_begin_night_shift()
+		return
+	var visitor := StaticBody3D.new()
+	visitor.set_script(GUEST_SCRIPT)
+	visitor.call("setup", guests[guest_index], self)
+	visitor.position = Vector3(0.0, 0.0, 6.65)
+	visitor.rotation.y = PI
+	add_child(visitor)
+	if player_ref and player_ref.has_method("set_objective"):
+		player_ref.call("set_objective", "ДЕНЬ 01  •  ПОСЕТИТЕЛЬ " + str(guest_index + 1) + "/3")
+
+
+func on_guest_decision(visitor: Node, accepted: bool) -> void:
+	if accepted:
+		accepted_guests += 1
+	else:
+		refused_guests += 1
+	guest_index += 1
+	if player_ref and player_ref.has_method("set_objective"):
+		player_ref.call("set_objective", "РЕШЕНИЕ ПРИНЯТО  •  " + ("ГОСТЬ ЗАСЕЛЁН" if accepted else "В ПОСЕЛЕНИИ ОТКАЗАНО"))
+	_continue_guest_sequence()
+
+
+func _continue_guest_sequence() -> void:
+	await get_tree().create_timer(7.0).timeout
+	_spawn_next_guest()
+
+
+func _begin_night_shift() -> void:
+	shift_phase = "night"
+	if player_ref and player_ref.has_method("set_objective"):
+		player_ref.call("set_objective", "НОЧНОЕ ДЕЖУРСТВО  •  ПРОВЕРЬ КОРИДОР И НОМЕРА")
+	if player_ref and player_ref.has_method("show_horror_message"):
+		player_ref.call("show_horror_message", "ГОСТИ РАЗМЕЩЕНЫ. НОЧЬЮ ЛУЧШЕ НЕ ОСТАВАТЬСЯ НА РЕСЕПШЕНЕ…")
 
 
 func _setup_first_encounter() -> void:
