@@ -290,6 +290,9 @@ func _build_doors() -> void:
 	var door_material := _material(Color(0.105, 0.065, 0.04))
 	var trim_material := _material(Color(0.31, 0.21, 0.12))
 	var sign_material := _material(Color(0.035, 0.045, 0.052))
+	var inset_material := _material(Color(0.055, 0.033, 0.024))
+	var hardware_material := _material(Color(0.40, 0.30, 0.16), 0.46)
+	var hinge_material := _material(Color(0.23, 0.21, 0.17), 0.52)
 
 	for door_data in DOORS:
 		var side := float(door_data["side"])
@@ -321,19 +324,71 @@ func _build_doors() -> void:
 		collision.position = Vector3(0.0, 1.1, 0.625)
 		door.add_child(collision)
 
+		# Two recessed wood panels give every room door a real door-leaf profile.
+		for panel_data in [
+			{"y": 1.52, "height": 0.88, "width": 0.82},
+			{"y": 0.48, "height": 0.48, "width": 0.82}
+		]:
+			var panel_mesh := BoxMesh.new()
+			panel_mesh.size = Vector3(0.025, float(panel_data["height"]), float(panel_data["width"]))
+			var panel := MeshInstance3D.new()
+			panel.name = "Дверная_филёнка"
+			panel.mesh = panel_mesh
+			panel.material_override = inset_material
+			panel.position = Vector3(-side * 0.058, float(panel_data["y"]), 0.625)
+			door.add_child(panel)
+
+		# Brass peephole, lock plate and handle are attached to the door so they move with it.
+		var lock_plate_mesh := BoxMesh.new()
+		lock_plate_mesh.size = Vector3(0.025, 0.22, 0.11)
+		var lock_plate := MeshInstance3D.new()
+		lock_plate.name = "Планка_замка"
+		lock_plate.mesh = lock_plate_mesh
+		lock_plate.material_override = hardware_material
+		lock_plate.position = Vector3(-side * 0.065, 1.08, 1.00)
+		door.add_child(lock_plate)
+
+		var knob_mesh := SphereMesh.new()
+		knob_mesh.radius = 0.045
+		knob_mesh.height = 0.09
+		knob_mesh.radial_segments = 10
+		knob_mesh.rings = 6
+		var knob := MeshInstance3D.new()
+		knob.name = "Дверная_ручка"
+		knob.mesh = knob_mesh
+		knob.material_override = hardware_material
+		knob.position = Vector3(-side * 0.10, 1.08, 1.00)
+		door.add_child(knob)
+
+		var peephole_mesh := CylinderMesh.new()
+		peephole_mesh.top_radius = 0.035
+		peephole_mesh.bottom_radius = 0.035
+		peephole_mesh.height = 0.028
+		var peephole := MeshInstance3D.new()
+		peephole.name = "Глазок"
+		peephole.mesh = peephole_mesh
+		peephole.material_override = hardware_material
+		peephole.rotation.z = PI * 0.5
+		peephole.position = Vector3(-side * 0.065, 1.78, 0.42)
+		door.add_child(peephole)
+
+		# Hinges sit on the jamb side of the door leaf.
+		for hinge_y in [0.26, 1.10, 1.94]:
+			var hinge_mesh := BoxMesh.new()
+			hinge_mesh.size = Vector3(0.035, 0.16, 0.12)
+			var hinge := MeshInstance3D.new()
+			hinge.name = "Петля"
+			hinge.mesh = hinge_mesh
+			hinge.material_override = hinge_material
+			hinge.position = Vector3(side * 0.035, hinge_y, 0.12)
+			door.add_child(hinge)
+
 		_box(
 			self,
 			Vector3(0.035, 0.20, 0.46),
 			Vector3(side * 1.94, 2.48, room_z),
 			trim_material,
 			"Номерная_Табличка"
-		)
-		_box(
-			self,
-			Vector3(0.04, 0.09, 0.10),
-			Vector3(side * 1.92, 1.1, room_z + 0.44),
-			trim_material,
-			"Дверная_Ручка"
 		)
 		var number_label := Label3D.new()
 		number_label.text = number
