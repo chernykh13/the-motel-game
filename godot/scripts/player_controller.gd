@@ -21,10 +21,15 @@ extends CharacterBody3D
 var mouse_captured: bool = false
 var camera_rest_position: Vector3
 var bob_time: float = 0.0
+var idle_time: float = 0.0
+var flashlight_tween: Tween
+var current_interaction_id: int = 0
 
 func _ready() -> void:
 	camera_rest_position = camera.position
 	camera.fov = base_fov
+	hint.modulate.a = 0.0
+	reticle.pivot_offset = reticle.size * 0.5
 	_set_mouse_captured(true)
 	flashlight.visible = true
 
@@ -46,7 +51,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("flashlight"):
-		flashlight.visible = not flashlight.visible
+		_toggle_flashlight()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact"):
 		_interact()
@@ -76,18 +81,41 @@ func _update_camera_feedback(delta: float, sprinting: bool) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var moving := is_on_floor() and horizontal_speed > 0.12
 	var target_y := camera_rest_position.y
+	var target_x := camera_rest_position.x
+	var target_roll := 0.0
 
 	if moving:
 		var frequency := 10.0 if sprinting else 8.0
 		var amplitude := sprint_bob_amount if sprinting else walk_bob_amount
 		bob_time += delta * frequency
-		target_y += sin(bob_time) * amplitude
+		target_y += absf(sin(bob_time)) * amplitude
+		target_x += cos(bob_time * 0.5) * amplitude * 0.24
+		target_roll = -clampf(input_dir.x, -1.0, 1.0) * 0.018
 	else:
 		bob_time = 0.0
+		idle_time += delta
+		target_y += sin(idle_time * 1.25) * 0.006
 
-	camera.position.y = lerp(camera.position.y, target_y, minf(1.0, delta * 10.0))
+	camera.position.y = lerp(camera.position.y, target_y, minf(1.0, delta * 8.0))
+	camera.position.x = lerp(camera.position.x, target_x, minf(1.0, delta * 7.0))
+	camera.rotation.z = lerp_angle(camera.rotation.z, target_roll, minf(1.0, delta * 5.5))
 	var target_fov := sprint_fov if sprinting and moving else base_fov
-	camera.fov = lerp(camera.fov, target_fov, minf(1.0, delta * 5.0))
+	camera.fov = lerp(camera.fov, target_fov, minf(1.0, delta * 3.8))
+
+func _toggle_flashlight() -> void:
+	if is_instance_valid(flashlight_tween):
+		flashlight_tween.kill()
+	if flashlight.visible:
+		flashlight_tween = create_tween()
+		flashlight_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		flashlight_tween.tween_property(flashlight, "light_energy", 0.0, 0.16)
+		flashlight_tween.tween_callback(func() -> void: flashlight.visible = false)
+	else:
+		flashlight.visible = true
+		flashlight.light_energy = 0.0
+		flashlight_tween = create_tween()
+		flashlight_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		flashlight_tween.tween_property(flashlight, "light_energy", 2.1, 0.22)
 
 func _set_mouse_captured(captured: bool) -> void:
 	mouse_captured = captured
@@ -98,16 +126,32 @@ func _update_hint() -> void:
 	if ray.is_colliding():
 		var target := ray.get_collider()
 		if target is Node and target.is_in_group("interactable"):
-			reticle.modulate = Color(1.0, 0.78, 0.48)
+			var target_id := target.get_instance_id()
+			if target_id != current_interaction_id:
+				current_interaction_id = target_id
+				_animate_interaction_focus(true)
+			reticle.modulate = reticle.modulate.lerp(Color(1.0, 0.78, 0.48), 0.22)
 			if target.has_method("get_interaction_prompt"):
 				hint.text = str(target.call("get_interaction_prompt"))
 			else:
 				hint.text = str(target.get_meta("prompt", "Нажми E для взаимодействия"))
 			return
 
-	reticle.modulate = Color(0.78, 0.80, 0.82)
+	if current_interaction_id != 0:
+		current_interaction_id = 0
+		_animate_interaction_focus(false)
+	reticle.modulate = reticle.modulate.lerp(Color(0.78, 0.80, 0.82), 0.22)
 	var flashlight_state := "включён" if flashlight.visible else "выключен"
 	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")"
+
+func _animate_interaction_focus(focused: bool) -> void:
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(reticle, "scale", Vector2.ONE * (1.22 if focused else 1.0), 0.16)
+	var alpha := 1.0 if focused else 0.0
+	var hint_tween := create_tween()
+	hint_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	hint_tween.tween_property(hint, "modulate:a", alpha, 0.18)
 
 func _interact() -> void:
 	ray.force_raycast_update()
