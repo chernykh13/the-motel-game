@@ -20,6 +20,7 @@ extends CharacterBody3D
 @onready var status_label: Label = $HUD/Status
 @onready var inspection_label: Label = $HUD/Inspection
 @onready var room_report_label: Label = $HUD/RoomReport
+@onready var room_journal_label: Label = $HUD/RoomJournal
 
 const ROOM_LAYOUT: Array[Dictionary] = [
 	{"number": "01", "side": -1.0, "x": -4.75, "z": 7.5},
@@ -39,6 +40,7 @@ var hint_tween: Tween
 var current_interaction_id: int = 0
 var current_room_number: String = ""
 var room_report_open: bool = false
+var room_journal_open: bool = false
 
 func _ready() -> void:
 	camera_rest_position = camera.position
@@ -51,6 +53,7 @@ func _ready() -> void:
 	status_label.text = MotelState.get_status_summary()
 	MotelState.status_changed.connect(_on_motel_status_changed)
 	MotelState.room_state_changed.connect(_on_room_state_changed)
+	room_journal_label.visible = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -71,6 +74,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
 		_toggle_room_report()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J:
+		_toggle_room_journal()
 		get_viewport().set_input_as_handled()
 		return
 
@@ -165,7 +172,7 @@ func _update_hint(delta: float) -> void:
 				if target.has_method("get_inspection_text"):
 					hint.text += "   •   Q — осмотреть"
 				if not current_room_number.is_empty():
-					hint.text += "   •   R — отчёт комнаты"
+					hint.text += "   •   R — отчёт комнаты   •   J — журнал"
 			else:
 				hint.text = str(target.get_meta("prompt", "Нажми E для взаимодействия"))
 			return
@@ -175,7 +182,7 @@ func _update_hint(delta: float) -> void:
 		_animate_interaction_focus(false)
 	reticle.modulate = reticle.modulate.lerp(Color(0.78, 0.80, 0.82), reticle_smoothing)
 	var flashlight_state := "включён" if flashlight.visible else "выключен"
-	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")"
+	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")   •   J — журнал"
 	if not current_room_number.is_empty():
 		hint.text += "   •   R — отчёт комнаты"
 
@@ -233,6 +240,8 @@ func _toggle_room_report() -> void:
 	room_report_label.visible = room_report_open
 	if room_report_open:
 		_refresh_room_report()
+	if room_journal_open:
+		_refresh_room_journal()
 
 func _refresh_room_report() -> void:
 	if current_room_number.is_empty():
@@ -242,6 +251,8 @@ func _refresh_room_report() -> void:
 func _on_room_state_changed(room_number: String, _property_name: String, _value: bool) -> void:
 	if room_report_open and room_number == current_room_number:
 		_refresh_room_report()
+	if room_journal_open:
+		_refresh_room_journal()
 
 func _inspect_target() -> void:
 	if inspection_label.visible:
