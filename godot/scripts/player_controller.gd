@@ -9,6 +9,7 @@ extends CharacterBody3D
 @onready var ray: RayCast3D = $Head/Camera3D/InteractionRay
 @onready var hint: Label = $HUD/Hint
 @onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
+@onready var objective: Label = $HUD/Objective
 
 var mouse_captured: bool = false
 
@@ -73,6 +74,15 @@ func _update_hint() -> void:
 
 	var flashlight_state := "включён" if flashlight.visible else "выключен"
 	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")"
+
+func show_horror_message(message: String) -> void:
+	objective.text = message
+	var tween := create_tween()
+	tween.tween_interval(4.0)
+	tween.tween_callback(func() -> void:
+		objective.text = "СМЕНА 01  •  ОСМОТРЕТЬ МОТЕЛЬ"
+	)
+
 
 func _interact() -> void:
 	ray.force_raycast_update()
