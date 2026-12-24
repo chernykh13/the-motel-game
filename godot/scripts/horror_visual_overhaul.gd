@@ -147,6 +147,7 @@ func _apply_overhaul() -> void:
 	_add_corridor_details(motel)
 	_add_room_details(motel)
 	_add_post_processing(motel)
+	_style_hud(motel)
 
 func _create_materials() -> void:
 	wall_material = _surface_material(Color(0.34, 0.29, 0.21), 0, 2.8)
@@ -426,3 +427,62 @@ func _add_post_processing(root: Node) -> void:
 	material.shader = shader
 	overlay.material = material
 	layer.add_child(overlay)
+
+
+func _style_hud(root: Node) -> void:
+	var player := root.get_node_or_null("Player")
+	if player == null:
+		var players := root.get_tree().get_nodes_in_group("player")
+		if not players.is_empty():
+			player = players[0]
+	if player == null:
+		return
+	var hud := player.get_node_or_null("HUD") as CanvasLayer
+	if hud == null:
+		return
+
+	for label_name in ["Objective", "MotelStatus", "Hint", "GuestDecision", "DeathScreen"]:
+		var label := hud.get_node_or_null(label_name) as Control
+		if label == null:
+			continue
+		var panel := Panel.new()
+		panel.name = label_name + "Frame"
+		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.anchor_left = label.anchor_left
+		panel.anchor_top = label.anchor_top
+		panel.anchor_right = label.anchor_right
+		panel.anchor_bottom = label.anchor_bottom
+		panel.offset_left = label.offset_left - 12.0
+		panel.offset_top = label.offset_top - 8.0
+		panel.offset_right = label.offset_right + 12.0
+		panel.offset_bottom = label.offset_bottom + 8.0
+		panel.visible = label.visible
+
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.012, 0.015, 0.015, 0.82)
+		style.border_color = Color(0.34, 0.27, 0.18, 0.86)
+		style.border_width_left = 2
+		style.border_width_top = 1
+		style.border_width_right = 1
+		style.border_width_bottom = 1
+		style.corner_radius_top_left = 2
+		style.corner_radius_top_right = 2
+		style.corner_radius_bottom_left = 2
+		style.corner_radius_bottom_right = 2
+		style.content_margin_left = 12.0
+		style.content_margin_right = 12.0
+		style.content_margin_top = 7.0
+		style.content_margin_bottom = 7.0
+		panel.add_theme_stylebox_override("panel", style)
+
+		hud.add_child(panel)
+		hud.move_child(panel, label.get_index())
+		label.visibility_changed.connect(_sync_panel_visibility.bind(label, panel))
+		label.add_theme_color_override("font_color", Color(0.82, 0.76, 0.64))
+		label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.95))
+		label.add_theme_constant_override("shadow_offset_x", 2)
+		label.add_theme_constant_override("shadow_offset_y", 2)
+
+func _sync_panel_visibility(label: Control, panel: Panel) -> void:
+	if is_instance_valid(label) and is_instance_valid(panel):
+		panel.visible = label.visible
