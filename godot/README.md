@@ -21,6 +21,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 
 ## Current prototype
 
+- Animated main menu over the live 3D motel scene, with entry, settings and exit actions.
 - First-person movement with WASD, mouse look and Shift sprint.
 - Pause menu on Esc with resume, settings and save-and-exit actions; audio volume, mouse sensitivity and fullscreen preferences are saved locally.
 - A toggleable flashlight on F, with charge and spare-battery management.
