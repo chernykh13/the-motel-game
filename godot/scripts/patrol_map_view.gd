@@ -5,14 +5,14 @@ var route_started: bool = false
 var route_finished: bool = false
 
 const LOCATIONS: Array[Dictionary] = [
-	{"id":"lobby_return","label":"РЕСЕПШЕН","pos":Vector2(0.50,0.12)},
 	{"id":"room_01","label":"01","pos":Vector2(0.22,0.34)},
 	{"id":"room_02","label":"02","pos":Vector2(0.78,0.34)},
 	{"id":"room_03","label":"03","pos":Vector2(0.22,0.51)},
 	{"id":"room_04","label":"04","pos":Vector2(0.78,0.51)},
 	{"id":"room_05","label":"05","pos":Vector2(0.22,0.68)},
 	{"id":"service","label":"СЛУЖЕБНОЕ","pos":Vector2(0.78,0.72)},
-	{"id":"parking","label":"ПАРКОВКА","pos":Vector2(0.50,0.91)}
+	{"id":"parking","label":"ПАРКОВКА","pos":Vector2(0.50,0.91)},
+	{"id":"lobby_return","label":"РЕСЕПШЕН","pos":Vector2(0.50,0.12)}
 ]
 
 func set_route_progress(index: int, started: bool, finished: bool) -> void:
@@ -42,6 +42,10 @@ func _draw() -> void:
 	for lane in range(1, 5):
 		var lx := center_x - size.x * 0.25 + float(lane) * size.x * 0.10
 		draw_line(Vector2(lx, size.y * 0.84), Vector2(lx, size.y * 0.94), Color(0.42, 0.46, 0.40), 1.0)
+	for i in range(LOCATIONS.size() - 1):
+		var from_point: Vector2 = LOCATIONS[i]["pos"] * size
+		var to_point: Vector2 = LOCATIONS[i + 1]["pos"] * size
+		draw_line(from_point, to_point, Color(0.40, 0.57, 0.48, 0.70), 1.2)
 	for i in range(LOCATIONS.size()):
 		var item: Dictionary = LOCATIONS[i]
 		var point: Vector2 = item["pos"] * size
