@@ -470,6 +470,7 @@ func _build_room_window(side: float, room_z: float, number: String) -> void:
 
 func _build_room_bathroom(side: float, room_z: float, number: String) -> void:
 	var tile := _material(Color(0.36, 0.35, 0.31))
+	var wood := _material(Color(0.20, 0.12, 0.075))
 	var porcelain := _material(Color(0.76, 0.75, 0.69), 0.28)
 	var chrome := _material(Color(0.42, 0.46, 0.46), 0.24)
 	var glass := StandardMaterial3D.new()
@@ -890,7 +891,7 @@ func _build_lobby() -> void:
 
 	# Waiting area with two sofas, tables, wall lights and plants.
 	for side in [-1.0, 1.0]:
-		var sofa_x := side * 5.0
+		var sofa_x: float = float(side) * 5.0
 		_box(self, Vector3(2.25, 0.44, 0.92), Vector3(sofa_x, 0.45, 13.65), upholstery, "Диван_Холла")
 		_box(self, Vector3(2.25, 0.62, 0.22), Vector3(sofa_x, 0.86, 14.02), upholstery, "Спинка_Дивана")
 		for arm_x in [-1.05, 1.05]:
