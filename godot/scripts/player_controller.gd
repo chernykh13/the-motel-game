@@ -287,10 +287,18 @@ func _create_supply_shop_ui() -> void:
 	stock_title.add_theme_font_size_override("font_size", 12)
 	stock_title.add_theme_color_override("font_color", Color(0.56, 0.70, 0.65))
 	layout.add_child(stock_title)
+	var stock_scroll := ScrollContainer.new()
+	stock_scroll.name = "StockAndShiftScroll"
+	stock_scroll.custom_minimum_size = Vector2(0.0, 164.0)
+	stock_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stock_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	supply_shop_inventory_label = Label.new()
+	supply_shop_inventory_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	supply_shop_inventory_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	supply_shop_inventory_label.add_theme_font_size_override("font_size", 13)
 	supply_shop_inventory_label.add_theme_color_override("font_color", Color(0.80, 0.84, 0.80))
-	layout.add_child(supply_shop_inventory_label)
+	stock_scroll.add_child(supply_shop_inventory_label)
+	layout.add_child(stock_scroll)
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	layout.add_child(footer)
