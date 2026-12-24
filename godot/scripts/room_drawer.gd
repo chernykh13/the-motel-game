@@ -29,3 +29,7 @@ func interact() -> void:
 
 func _on_tween_finished() -> void:
 	is_animating = false
+
+func get_inspection_text() -> String:
+	var state := "выдвинут" if is_open else "закрыт"
+	return "ЯЩИК ТУМБЫ — НОМЕР " + room_number + "\nЯщик " + state + ". Его можно открыть или закрыть."
