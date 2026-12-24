@@ -672,7 +672,7 @@ func _add_cylinder(root: Node3D, node_name: String, radius: float, height: float
 	return instance
 
 func _add_cone(root: Node3D, node_name: String, radius: float, height: float, material: Material, pos: Vector3) -> MeshInstance3D:
-	var mesh := ConeMesh.new()
+	var mesh := CylinderMesh.new()
 	mesh.top_radius = 0.008
 	mesh.bottom_radius = radius
 	mesh.height = height

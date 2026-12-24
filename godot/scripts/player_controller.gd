@@ -25,6 +25,10 @@ var bob_phase: float = 0.0
 var base_head_position: Vector3
 var base_camera_fov: float = 76.0
 var pause_menu: Node
+var is_servicing: bool = false
+var service_panel: PanelContainer
+var service_label: Label
+var service_progress: ProgressBar
 const PAUSE_MENU_SCRIPT = preload("res://scripts/pause_menu.gd")
 
 func _ready() -> void:
@@ -95,6 +99,7 @@ func _ready() -> void:
 	death_panel.text = "ТЫ НЕ ДОЖИЛ ДО РАССВЕТА\\n\\nНажми R, чтобы попробовать снова"
 	death_panel.visible = false
 	hud.add_child(death_panel)
+	_build_service_progress_ui()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_dead:
@@ -147,7 +152,7 @@ func _physics_process(delta: float) -> void:
 	if get_tree().paused or is_dead:
 		velocity = Vector3.ZERO
 		return
-	if active_guest != null:
+	if active_guest != null or is_servicing:
 		velocity = Vector3.ZERO
 		return
 
@@ -167,7 +172,7 @@ func _physics_process(delta: float) -> void:
 	_update_hint()
 
 func _process(delta: float) -> void:
-	if get_tree().paused or is_dead or active_guest != null:
+	if get_tree().paused or is_dead or active_guest != null or is_servicing:
 		head.position = head.position.lerp(base_head_position, minf(delta * 8.0, 1.0))
 		camera.fov = lerpf(camera.fov, base_camera_fov, minf(delta * 5.0, 1.0))
 		return
@@ -190,7 +195,91 @@ func _set_mouse_captured(captured: bool) -> void:
 	mouse_captured = captured
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
 
+func _build_service_progress_ui() -> void:
+	service_panel = PanelContainer.new()
+	service_panel.name = "ServiceProgressPanel"
+	service_panel.anchor_left = 0.5
+	service_panel.anchor_top = 1.0
+	service_panel.anchor_right = 0.5
+	service_panel.anchor_bottom = 1.0
+	service_panel.offset_left = -215.0
+	service_panel.offset_top = -184.0
+	service_panel.offset_right = 215.0
+	service_panel.offset_bottom = -112.0
+	service_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	service_panel.visible = false
+
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.012, 0.015, 0.015, 0.86)
+	panel_style.border_color = Color(0.34, 0.27, 0.18, 0.9)
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(2)
+	panel_style.content_margin_left = 18.0
+	panel_style.content_margin_right = 18.0
+	panel_style.content_margin_top = 8.0
+	panel_style.content_margin_bottom = 8.0
+	service_panel.add_theme_stylebox_override("panel", panel_style)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 6)
+	service_panel.add_child(layout)
+
+	service_label = Label.new()
+	service_label.text = "ОБСЛУЖИВАНИЕ НОМЕРА"
+	service_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	service_label.add_theme_font_size_override("font_size", 11)
+	service_label.add_theme_color_override("font_color", Color(0.82, 0.74, 0.60))
+	layout.add_child(service_label)
+
+	service_progress = ProgressBar.new()
+	service_progress.min_value = 0.0
+	service_progress.max_value = 1.0
+	service_progress.value = 0.0
+	service_progress.show_percentage = false
+	service_progress.custom_minimum_size = Vector2(380.0, 12.0)
+	var progress_style := StyleBoxFlat.new()
+	progress_style.bg_color = Color(0.10, 0.095, 0.08, 1.0)
+	progress_style.set_corner_radius_all(1)
+	service_progress.add_theme_stylebox_override("background", progress_style)
+	var fill_style := StyleBoxFlat.new()
+	fill_style.bg_color = Color(0.61, 0.44, 0.25, 1.0)
+	fill_style.set_corner_radius_all(1)
+	service_progress.add_theme_stylebox_override("fill", fill_style)
+	layout.add_child(service_progress)
+
+	hud.add_child(service_panel)
+
+
+func begin_service_action(action_title: String) -> void:
+	if is_dead or active_guest != null or is_servicing:
+		return
+	is_servicing = true
+	velocity = Vector3.ZERO
+	service_label.text = action_title
+	service_progress.value = 0.0
+	service_panel.visible = true
+	_update_hint()
+
+
+func update_service_action(progress: float) -> void:
+	if not is_servicing or not is_instance_valid(service_progress):
+		return
+	service_progress.value = clampf(progress, 0.0, 1.0)
+
+
+func finish_service_action() -> void:
+	is_servicing = false
+	if is_instance_valid(service_panel):
+		service_panel.visible = false
+	if is_instance_valid(service_progress):
+		service_progress.value = 0.0
+	_update_hint()
+
+
 func _update_hint() -> void:
+	if is_servicing:
+		hint.text = "ОБСЛУЖИВАНИЕ НОМЕРА — НЕ ОТХОДИ"
+		return
 	if active_guest != null:
 		hint.text = "1–5 — выбрать номер   •   0 — отказать"
 		return

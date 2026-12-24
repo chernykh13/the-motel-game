@@ -21,6 +21,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - The HUD shows cash, ready rooms, occupancy and remaining supplies.
 - An interactive reception desk opens a ledger with room occupancy, guest assignments, room condition and supply counts.
 - Cleaning supplies and spare parts can be replenished from the ledger using motel cash; each stock type has a capacity limit.
+- Cleaning and repair are timed actions (2.4 and 3.6 seconds) with an on-screen progress bar; the player cannot move while working.
 - Rooms that need both cleaning and repair spawn two separate service tasks.
 - Motel management state is automatically saved to the user's Godot data folder after room service and booking.
 - A first daytime shift loop with three visitors arriving at intervals. Choose a ready room for a visitor or refuse the booking.
@@ -34,7 +35,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - WASD — движение
 - Мышь — осмотр
 - Shift — бег
-- E — взаимодействие / открыть или закрыть дверь / открыть журнал ресепшена
+- E — взаимодействие / открыть или закрыть дверь / начать уборку или ремонт / открыть журнал ресепшена
 - 1–5 — выбрать готовый номер для посетителя
 - 0 — отказать посетителю
 - F — включить или выключить фонарик

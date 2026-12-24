@@ -16,6 +16,7 @@ func _run_tests() -> void:
 	root.add_child(motel)
 	await process_frame
 	await process_frame
+	motel.set("shift_phase", "test")
 
 	_expect(motel.get_available_rooms().size() == 3, "Initial room availability should be 3/5.")
 
@@ -56,6 +57,49 @@ func _run_tests() -> void:
 
 	var desk := motel.get_node_or_null("Ресепшен")
 	var player := motel.get_node_or_null("Player")
+	# Timed cleaning locks the player, shows progress and spends one supply only on completion.
+	var room_two_clean_task: Node = null
+	var room_four_repair_task: Node = null
+	for task_node in get_nodes_in_group("room_service_task"):
+		if str(task_node.get("room_number")) == "02" and str(task_node.get("task_type")) == "clean":
+			room_two_clean_task = task_node
+		if str(task_node.get("room_number")) == "04" and str(task_node.get("task_type")) == "repair":
+			room_four_repair_task = task_node
+	_expect(room_two_clean_task != null, "Room 02 should have a cleaning task.")
+	_expect(room_four_repair_task != null, "Room 04 should have a repair task.")
+
+	if player != null and room_two_clean_task != null:
+		motel.set("cleaning_supplies", 4)
+		var cleaning_stock_before_service := int(motel.get("cleaning_supplies"))
+		room_two_clean_task.call("interact")
+		await process_frame
+		var service_panel := player.get_node_or_null("HUD/ServiceProgressPanel") as Control
+		_expect(bool(player.get("is_servicing")), "Starting cleaning should lock player movement.")
+		_expect(service_panel != null and service_panel.visible, "Cleaning should show the progress panel.")
+		await create_timer(2.7).timeout
+		var cleaned_rooms: Dictionary = motel.get("room_states")
+		var cleaned_room: Dictionary = cleaned_rooms["02"]
+		_expect(int(cleaned_room["cleanliness"]) == 100, "Cleaning should restore room cleanliness.")
+		_expect(int(motel.get("cleaning_supplies")) == cleaning_stock_before_service - 1, "Cleaning should consume one supply after completion.")
+		_expect(not bool(player.get("is_servicing")), "Player should be released after cleaning.")
+		_expect(service_panel == null or not service_panel.visible, "Cleaning progress panel should hide after completion.")
+
+	if player != null and room_four_repair_task != null:
+		motel.set("spare_parts", 3)
+		var parts_before := int(motel.get("spare_parts"))
+		room_four_repair_task.call("interact")
+		await process_frame
+		var repair_panel := player.get_node_or_null("HUD/ServiceProgressPanel") as Control
+		_expect(bool(player.get("is_servicing")), "Starting repair should lock player movement.")
+		_expect(repair_panel != null and repair_panel.visible, "Repair should show the progress panel.")
+		await create_timer(3.9).timeout
+		var repaired_rooms: Dictionary = motel.get("room_states")
+		var repaired_room: Dictionary = repaired_rooms["04"]
+		_expect(int(repaired_room["condition"]) == 100, "Repair should restore room condition.")
+		_expect(int(motel.get("spare_parts")) == parts_before - 1, "Repair should consume one spare part after completion.")
+		_expect(not bool(player.get("is_servicing")), "Player should be released after repair.")
+		_expect(repair_panel == null or not repair_panel.visible, "Repair progress panel should hide after completion.")
+
 	_expect(desk != null, "Reception desk should exist.")
 	_expect(player != null, "Player should exist.")
 	if desk != null and player != null:
