@@ -28,7 +28,8 @@ var current_interaction_id: int = 0
 func _ready() -> void:
 	camera_rest_position = camera.position
 	camera.fov = base_fov
-	hint.modulate.a = 0.0
+	# Keep basic controls quietly visible; interaction prompts brighten on focus.
+	hint.modulate.a = 0.58
 	reticle.pivot_offset = reticle.size * 0.5
 	_set_mouse_captured(true)
 	flashlight.visible = true
@@ -75,7 +76,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_camera_feedback(delta, sprinting, input_dir)
-	_update_hint()
+	_update_hint(delta)
 
 func _update_camera_feedback(delta: float, sprinting: bool, input_dir: Vector2) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
@@ -121,8 +122,9 @@ func _set_mouse_captured(captured: bool) -> void:
 	mouse_captured = captured
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
 
-func _update_hint() -> void:
+func _update_hint(delta: float) -> void:
 	ray.force_raycast_update()
+	var reticle_smoothing := 1.0 - exp(-delta * 13.0)
 	if ray.is_colliding():
 		var target := ray.get_collider()
 		if target is Node and target.is_in_group("interactable"):
@@ -130,7 +132,7 @@ func _update_hint() -> void:
 			if target_id != current_interaction_id:
 				current_interaction_id = target_id
 				_animate_interaction_focus(true)
-			reticle.modulate = reticle.modulate.lerp(Color(1.0, 0.78, 0.48), 0.22)
+			reticle.modulate = reticle.modulate.lerp(Color(1.0, 0.78, 0.48), reticle_smoothing)
 			if target.has_method("get_interaction_prompt"):
 				hint.text = str(target.call("get_interaction_prompt"))
 			else:
@@ -140,7 +142,7 @@ func _update_hint() -> void:
 	if current_interaction_id != 0:
 		current_interaction_id = 0
 		_animate_interaction_focus(false)
-	reticle.modulate = reticle.modulate.lerp(Color(0.78, 0.80, 0.82), 0.22)
+	reticle.modulate = reticle.modulate.lerp(Color(0.78, 0.80, 0.82), reticle_smoothing)
 	var flashlight_state := "включён" if flashlight.visible else "выключен"
 	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")"
 
@@ -148,7 +150,7 @@ func _animate_interaction_focus(focused: bool) -> void:
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(reticle, "scale", Vector2.ONE * (1.22 if focused else 1.0), 0.16)
-	var alpha := 1.0 if focused else 0.0
+	var alpha := 1.0 if focused else 0.58
 	var hint_tween := create_tween()
 	hint_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	hint_tween.tween_property(hint, "modulate:a", alpha, 0.18)
