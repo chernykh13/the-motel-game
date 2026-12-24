@@ -53,6 +53,14 @@ var tablet_idle_tween: Tween
 var patrol_map_tween: Tween
 var patrol_feedback_tween: Tween
 var patrol_feedback_label: Label
+var supply_shop_open: bool = false
+var supply_shop_panel: PanelContainer
+var supply_shop_balance_label: Label
+var supply_shop_inventory_label: Label
+var supply_shop_items: VBoxContainer
+var flashlight_battery_label: Label
+var flashlight_charge: float = 100.0
+const FLASHLIGHT_DRAIN_PER_SECOND: float = 0.30
 
 func _ready() -> void:
 	camera_rest_position = camera.position
@@ -64,6 +72,8 @@ func _ready() -> void:
 	add_to_group("player")
 	_create_patrol_map_ui()
 	_create_patrol_feedback_ui()
+	_create_supply_shop_ui()
+	_create_flashlight_battery_hud()
 	flashlight.visible = true
 	status_label.text = MotelState.get_status_summary()
 	MotelState.status_changed.connect(_on_motel_status_changed)
@@ -73,14 +83,16 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if patrol_map_open:
+		if supply_shop_open:
+			_close_supply_shop()
+		elif patrol_map_open:
 			_toggle_patrol_map()
 		else:
 			_set_mouse_captured(not mouse_captured)
 		get_viewport().set_input_as_handled()
 		return
 
-	if event is InputEventMouseButton and event.pressed and not mouse_captured and not patrol_map_open:
+	if event is InputEventMouseButton and event.pressed and not mouse_captured and not patrol_map_open and not supply_shop_open:
 		_set_mouse_captured(true)
 		get_viewport().set_input_as_handled()
 		return
@@ -103,7 +115,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_patrol_map()
 		get_viewport().set_input_as_handled()
 		return
-	if patrol_map_open:
+	if patrol_map_open or supply_shop_open:
 		get_viewport().set_input_as_handled()
 		return
 
@@ -118,7 +130,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
-	if patrol_map_open:
+	_update_flashlight_battery(delta)
+	if patrol_map_open or supply_shop_open:
 		velocity.x = move_toward(velocity.x, 0.0, ground_deceleration * delta)
 		velocity.z = move_toward(velocity.z, 0.0, ground_deceleration * delta)
 		velocity.y = 0.0
@@ -173,6 +186,12 @@ func _update_camera_feedback(delta: float, sprinting: bool, input_dir: Vector2) 
 	camera.fov = lerp(camera.fov, target_fov, minf(1.0, delta * 3.8))
 
 func _toggle_flashlight() -> void:
+	if not flashlight.visible and flashlight_charge <= 0.0:
+		if MotelState.consume_flashlight_battery():
+			flashlight_charge = 100.0
+		else:
+			_show_patrol_feedback("НЕТ ЗАРЯДА", "Купи аккумулятор на компьютере ресепшена")
+			return
 	if is_instance_valid(flashlight_tween):
 		flashlight_tween.kill()
 	if flashlight.visible:
@@ -190,6 +209,151 @@ func _toggle_flashlight() -> void:
 func _set_mouse_captured(captured: bool) -> void:
 	mouse_captured = captured
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
+
+func _create_flashlight_battery_hud() -> void:
+	flashlight_battery_label = Label.new()
+	flashlight_battery_label.name = "FlashlightBattery"
+	flashlight_battery_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	flashlight_battery_label.position = Vector2(-270.0, 24.0)
+	flashlight_battery_label.size = Vector2(245.0, 28.0)
+	flashlight_battery_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	flashlight_battery_label.add_theme_font_size_override("font_size", 15)
+	flashlight_battery_label.add_theme_color_override("font_color", Color(0.78, 0.84, 0.80))
+	$HUD.add_child(flashlight_battery_label)
+	_update_flashlight_battery_hud()
+
+func _update_flashlight_battery(delta: float) -> void:
+	if flashlight.visible and not supply_shop_open and not patrol_map_open:
+		flashlight_charge = maxf(0.0, flashlight_charge - FLASHLIGHT_DRAIN_PER_SECOND * delta)
+		if flashlight_charge <= 0.0:
+			if MotelState.consume_flashlight_battery():
+				flashlight_charge = 100.0
+				_show_patrol_feedback("АККУМУЛЯТОР ЗАМЕНЁН", "Запасной аккумулятор установлен автоматически")
+			else:
+				flashlight.visible = false
+				flashlight.light_energy = 0.0
+				_show_patrol_feedback("ФОНАРЬ РАЗРЯЖЕН", "На складе нет запасных аккумуляторов")
+	_update_flashlight_battery_hud()
+
+func _update_flashlight_battery_hud() -> void:
+	if not is_instance_valid(flashlight_battery_label):
+		return
+	var percent := int(round(flashlight_charge))
+	var reserves := MotelState.get_supply_count("flashlight_battery")
+	flashlight_battery_label.text = "ФОНАРЬ  %d%%  •  ЗАПАС: %d" % [percent, reserves]
+	flashlight_battery_label.add_theme_color_override("font_color", Color(0.88, 0.42, 0.32) if percent <= 20 else Color(0.78, 0.84, 0.80))
+
+func _create_supply_shop_ui() -> void:
+	supply_shop_panel = PanelContainer.new()
+	supply_shop_panel.name = "SupplyShopPanel"
+	supply_shop_panel.visible = false
+	supply_shop_panel.set_anchors_preset(Control.PRESET_CENTER)
+	supply_shop_panel.position = Vector2(-330.0, -290.0)
+	supply_shop_panel.size = Vector2(660.0, 580.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.035, 0.045, 0.048, 0.98)
+	style.border_color = Color(0.43, 0.34, 0.22, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 24.0
+	style.content_margin_right = 24.0
+	style.content_margin_top = 20.0
+	style.content_margin_bottom = 18.0
+	supply_shop_panel.add_theme_stylebox_override("panel", style)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	supply_shop_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "MOTEL SUPPLY  /  ЗАКАЗ РАСХОДНИКОВ"
+	heading.add_theme_font_size_override("font_size", 19)
+	heading.add_theme_color_override("font_color", Color(0.84, 0.72, 0.52))
+	layout.add_child(heading)
+	var subtitle := Label.new()
+	subtitle.text = "СНАБЖЕНИЕ МОТЕЛЯ  •  ДОСТАВКА НА СКЛАД"
+	subtitle.add_theme_font_size_override("font_size", 11)
+	subtitle.add_theme_color_override("font_color", Color(0.52, 0.62, 0.59))
+	layout.add_child(subtitle)
+	var divider := HSeparator.new()
+	layout.add_child(divider)
+	supply_shop_balance_label = Label.new()
+	supply_shop_balance_label.add_theme_font_size_override("font_size", 17)
+	supply_shop_balance_label.add_theme_color_override("font_color", Color(0.88, 0.83, 0.70))
+	layout.add_child(supply_shop_balance_label)
+	supply_shop_items = VBoxContainer.new()
+	supply_shop_items.add_theme_constant_override("separation", 8)
+	layout.add_child(supply_shop_items)
+	var stock_title := Label.new()
+	stock_title.text = "ТЕКУЩИЕ ЗАПАСЫ"
+	stock_title.add_theme_font_size_override("font_size", 12)
+	stock_title.add_theme_color_override("font_color", Color(0.56, 0.70, 0.65))
+	layout.add_child(stock_title)
+	supply_shop_inventory_label = Label.new()
+	supply_shop_inventory_label.add_theme_font_size_override("font_size", 13)
+	supply_shop_inventory_label.add_theme_color_override("font_color", Color(0.80, 0.84, 0.80))
+	layout.add_child(supply_shop_inventory_label)
+	var footer := HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_END
+	layout.add_child(footer)
+	var close_button := Button.new()
+	close_button.text = "ЗАКРЫТЬ  •  ESC"
+	close_button.custom_minimum_size = Vector2(170.0, 42.0)
+	close_button.pressed.connect(_close_supply_shop)
+	footer.add_child(close_button)
+	$HUD.add_child(supply_shop_panel)
+
+func open_supply_shop() -> void:
+	if supply_shop_open:
+		return
+	supply_shop_open = true
+	supply_shop_panel.visible = true
+	_set_mouse_captured(false)
+	_refresh_supply_shop()
+
+func _close_supply_shop() -> void:
+	supply_shop_open = false
+	supply_shop_panel.visible = false
+	_set_mouse_captured(true)
+
+func _refresh_supply_shop() -> void:
+	if not is_instance_valid(supply_shop_panel):
+		return
+	supply_shop_balance_label.text = "БАЛАНС МОТЕЛЯ:  %d ₽" % MotelState.cash_balance
+	for child in supply_shop_items.get_children():
+		supply_shop_items.remove_child(child)
+		child.queue_free()
+	for item in MotelState.get_supply_catalog():
+		var item_id := str(item["id"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var name_label := Label.new()
+		name_label.text = str(item["name"]) + "  •  В наличии: " + str(item["owned"])
+		name_label.add_theme_font_size_override("font_size", 15)
+		name_label.add_theme_color_override("font_color", Color(0.88, 0.89, 0.84))
+		details.add_child(name_label)
+		var description := Label.new()
+		description.text = str(item["description"])
+		description.add_theme_font_size_override("font_size", 11)
+		description.add_theme_color_override("font_color", Color(0.58, 0.64, 0.61))
+		details.add_child(description)
+		row.add_child(details)
+		var buy_button := Button.new()
+		buy_button.text = "КУПИТЬ  •  %d ₽" % int(item["price"])
+		buy_button.custom_minimum_size = Vector2(154.0, 44.0)
+		buy_button.disabled = MotelState.cash_balance < int(item["price"])
+		buy_button.pressed.connect(func() -> void: _purchase_supply(item_id))
+		row.add_child(buy_button)
+		supply_shop_items.add_child(row)
+	supply_shop_inventory_label.text = MotelState.get_supply_inventory_report()
+	_update_flashlight_battery_hud()
+
+func _purchase_supply(item_id: String) -> void:
+	if MotelState.purchase_supply(item_id):
+		_refresh_supply_shop()
+		_show_patrol_feedback("ЗАКАЗ ОФОРМЛЕН", "Материал добавлен на склад мотеля")
+	else:
+		_show_patrol_feedback("НЕ ХВАТАЕТ СРЕДСТВ", "Проверь баланс мотеля")
 
 func _update_hint(delta: float) -> void:
 	ray.force_raycast_update()
