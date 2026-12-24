@@ -170,7 +170,7 @@ func _build_doors() -> void:
 		var room_z := float(door_data["z"])
 		var number := str(door_data["number"])
 
-		var door := StaticBody3D.new()
+		var door := AnimatableBody3D.new()
 		door.name = "Дверь_" + number
 		door.position = Vector3(side * 2.08, 0.0, room_z - 0.625)
 		door.set_script(DOOR_SCRIPT)
