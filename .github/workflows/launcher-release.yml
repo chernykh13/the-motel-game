@@ -75,6 +75,14 @@ jobs:
           & $env:GODOT_EXE --headless --path godot --quit-after 300
           if ($LASTEXITCODE -ne 0) { throw "Godot scene smoke test failed with exit code $LASTEXITCODE." }
 
+      - name: Test motel management and reception
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & $env:GODOT_EXE --headless --path godot --script res://tests/test_motel_management.gd
+          if ($LASTEXITCODE -ne 0) { throw "Motel management tests failed with exit code $LASTEXITCODE." }
+
+
       - name: Export Windows game
         shell: pwsh
         run: |
