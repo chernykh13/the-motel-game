@@ -347,12 +347,12 @@ func _add_room_details(root: Node3D) -> void:
 
 		# Fake window assembly on the outer wall, with a cold night tint.
 		var window_x := side * 7.235
-		_add_box(root, "Оконное_стекло_" + number, Vector3(0.035, 1.02, 1.35), glass_material, Vector3(window_x, 1.92, z - 0.85))
-		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10), wood_material, Vector3(window_x - side * 0.025, 1.92, z - 1.52))
-		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10), wood_material, Vector3(window_x - side * 0.025, 1.92, z - 0.18))
-		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 0.10, 1.42), wood_material, Vector3(window_x - side * 0.025, 2.48, z - 0.85))
-		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 0.10, 1.42), wood_material, Vector3(window_x - side * 0.025, 1.36, z - 0.85))
-		_add_box(root, "Перекладина_окна_" + number, Vector3(0.06, 1.0, 0.05), brass_material, Vector3(window_x - side * 0.05, 1.92, z - 0.85))
+		_add_box(root, "Оконное_стекло_" + number, Vector3(0.035, 1.02, 1.35), Vector3(window_x, 1.92, z - 0.85), glass_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10), Vector3(window_x - side * 0.025, 1.92, z - 1.52), wood_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10), Vector3(window_x - side * 0.025, 1.92, z - 0.18), wood_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 0.10, 1.42), Vector3(window_x - side * 0.025, 2.48, z - 0.85), wood_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 0.10, 1.42), Vector3(window_x - side * 0.025, 1.36, z - 0.85), wood_material)
+		_add_box(root, "Перекладина_окна_" + number, Vector3(0.06, 1.0, 0.05), Vector3(window_x - side * 0.05, 1.92, z - 0.85), brass_material)
 
 		# Bedside lamp is decorative; it adds a visible practical light source.
 		_add_cylinder(root, "Основание_настольной_лампы", 0.15, 0.045, brass_material,
