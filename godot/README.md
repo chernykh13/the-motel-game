@@ -11,7 +11,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - A motel corridor with five room entrances.
 - Room interiors with basic furniture and warm practical lighting.
 - Doors open and close on animated hinges; wall openings allow the player to enter rooms.
-- A first scripted corridor encounter: a tall shadow-like figure appears at the far end, approaches briefly, then vanishes. It triggers once when the player explores the corridor.
+- A first scripted corridor encounter: corridor lights flicker, a tall shadow-like figure appears at the far end, approaches briefly, then vanishes. It triggers once when the player explores the corridor.
 - Compatibility renderer and no real-time shadows to keep the first build suitable for older integrated GPUs.
 
 ## Controls
