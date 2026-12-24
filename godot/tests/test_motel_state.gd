@@ -62,4 +62,6 @@ func _run_tests() -> void:
         return
 
     print("MotelState tests passed: route ordering, all checkpoints, completion and save persistence.")
+    reloaded_state.free()
+    state.free()
     quit(0)
