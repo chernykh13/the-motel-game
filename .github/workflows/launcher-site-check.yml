@@ -1,0 +1,43 @@
+name: PLAYDECK Website Checks
+
+on:
+  push:
+    branches:
+      - feat/launcher-platform
+    paths:
+      - 'launcher-site/**'
+      - '.github/workflows/launcher-site-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-website:
+    name: Verify launcher download website
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check website JavaScript
+        run: node --check launcher-site/app.js
+      - name: Test release channel selection
+        run: node --test launcher-site/app.test.cjs
+      - name: Verify page integration
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('launcher-site/index.html', 'utf8');
+          const script = fs.readFileSync('launcher-site/app.js', 'utf8');
+          for (const id of ['download-launcher', 'release-status', 'latest-version', 'game-version', 'release-date', 'launcher-size', 'release-notes', 'release-link']) {
+            if (!html.includes('id="' + id + '"')) throw new Error('Missing website element: ' + id);
+          }
+          if (!html.includes('src="app.js"')) throw new Error('Website does not load app.js');
+          if (!script.includes('/releases?per_page=50')) throw new Error('Website does not query independent release channels');
+          console.log('Website HTML and release feed integration passed.');
+          NODE
