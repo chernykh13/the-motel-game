@@ -304,8 +304,9 @@ func get_maintenance_report() -> String:
 		completed += 1
 	if is_supply_task_completed("service_light"):
 		completed += 1
-	for room_number in ["01", "02", "03", "04", "05"]:
-		var task_id := "room_clean_" + room_number
+	for room_number_variant in ["01", "02", "03", "04", "05"]:
+		var room_number := str(room_number_variant)
+		var task_id: String = "room_clean_" + room_number
 		var is_done := is_supply_task_completed(task_id)
 		lines.append("Номер " + room_number + ": " + ("ГОТОВО" if is_done else "НУЖНА УБОРКА"))
 		if is_done:
