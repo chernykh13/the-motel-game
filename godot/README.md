@@ -20,7 +20,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Visitors are assigned to a specific available room; a room cannot be double-booked. Each successful check-in records the room-rate payment and updates persistent motel statistics.
 - Guests can be checked out from the reception ledger. Checkout frees the room, clears the guest assignment and marks the room for turnover cleaning.
 - Room-service tasks are spawned only when needed, skipped for occupied rooms and deduplicated so repeated ledger refreshes cannot create duplicate work items.
-- Save files use a forward-compatible version check: the previous version remains readable, and the current version also stores check-in, checkout and lodging-revenue totals, day number, visitor sequence, danger level and night-patrol progress.
+- Save files use a forward-compatible version check: earlier saves remain readable, and schema version 3 also stores check-in, checkout and lodging-revenue totals, day number, visitor sequence, danger level and night-patrol progress.
 - The night-to-day loop continues indefinitely: overnight guests are checked out at dawn, rooms receive turnover wear and new numbered days begin with a fresh visitor sequence.
 - If the game closes during a night patrol, the next session resumes from the last inspected incident rather than replaying the completed portion.
 - The HUD shows cash, ready rooms, occupancy and remaining supplies.

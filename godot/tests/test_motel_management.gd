@@ -190,6 +190,13 @@ func _run_tests() -> void:
 	_expect(str(motel.get("shift_phase")) == "night", "Save/load should restore the active night phase.")
 	_expect(bool(motel.get("resume_night")), "Save/load should request resuming the night patrol.")
 	_expect(int(motel.get("night_incident_index")) == 1, "Night resume should continue from the last inspected incident.")
+	var saved_state_file := FileAccess.open("user://motel_save.json", FileAccess.READ)
+	if saved_state_file != null:
+		var saved_state_json := JSON.new()
+		_expect(saved_state_json.parse(saved_state_file.get_as_text()) == OK, "Progress save should remain valid JSON.")
+		if typeof(saved_state_json.data) == TYPE_DICTIONARY:
+			_expect(int(saved_state_json.data.get("version", 0)) == 3, "Multi-day progress should use save schema version 3.")
+			saved_state_file.close()
 
 	# A dawn transition checks out all remaining guests and starts the next numbered day.
 	var rooms_before_dawn: Dictionary = motel.get("room_states")
