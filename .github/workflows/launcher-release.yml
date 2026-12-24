@@ -1,0 +1,94 @@
+name: PLAYDECK Launcher Release
+
+on:
+  push:
+    branches:
+      - feat/launcher-platform
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/launcher-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: playdeck-launcher-release
+  cancel-in-progress: true
+
+jobs:
+  build-and-release:
+    name: Build and publish PLAYDECK
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate launcher source
+        working-directory: launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --check main.js
+          node --check preload.js
+          node --check renderer.js
+          node -e "const games = require('./games.json'); if (!Array.isArray(games) || !games.length) throw new Error('Game catalog is empty'); const ids = new Set(); for (const game of games) { if (!game.id || ids.has(game.id) || !game.repository || !game.archiveName || !game.executable) throw new Error('Invalid game catalog entry'); ids.add(game.id); }"
+      - name: Calculate launcher version
+        id: meta
+        shell: bash
+        run: |
+          node -e "const fs=require('fs');const p=require('./launcher/package.json');const [major,minor]=p.version.split('.');p.version=major+'.'+minor+'.'+process.env.GITHUB_RUN_NUMBER;fs.writeFileSync('./launcher/package.json',JSON.stringify(p,null,2)+'\n');"
+          VERSION="$(node -p 'require("./launcher/package.json").version')"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Install launcher dependencies
+        working-directory: launcher
+        shell: pwsh
+        run: npm install --no-audit --no-fund
+      - name: Build Windows launcher installer
+        working-directory: launcher
+        shell: pwsh
+        run: npm run dist
+      - name: Verify launcher release files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $required = @(
+            'launcher/release/THE-MOTEL-Launcher-Setup.exe',
+            'launcher/release/latest.yml'
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) { throw "Required launcher file is missing: $file" }
+          }
+      - name: Preserve built installer as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PLAYDECK-Windows-x64-${{steps.meta.outputs.version }}
+          path: |
+            launcher/release/THE-MOTEL-Launcher-Setup.exe
+            launcher/release/latest.yml
+            launcher/release/*.blockmap
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish stable PLAYDECK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: launcher-${{steps.meta.outputs.version }}
+          target_commitish: ${{github.sha }}
+          name: PLAYDECK v${{steps.meta.outputs.version }}
+          body: |
+            PLAYDECK launcher update.
+
+            This release contains the launcher only. Game builds are published independently and do not require a launcher update.
+          draft: false
+          prerelease: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            launcher/release/THE-MOTEL-Launcher-Setup.exe
+            launcher/release/latest.yml
+            launcher/release/*.blockmap

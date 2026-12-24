@@ -6,11 +6,19 @@ extends AnimatableBody3D
 
 var is_open: bool = false
 var is_animating: bool = false
+var motel_manager: Node
+
+func setup(number: String, manager: Node) -> void:
+	room_number = number
+	motel_manager = manager
 
 func get_interaction_prompt() -> String:
 	if is_animating:
 		return "Дверь движется..."
-	return "Номер " + room_number + " — нажми E, чтобы " + ("закрыть" if is_open else "открыть")
+	var room_status := ""
+	if motel_manager and motel_manager.has_method("get_room_status"):
+		room_status = "  •  " + str(motel_manager.call("get_room_status", room_number))
+	return "НОМЕР " + room_number + room_status + "  •  E — " + ("закрыть" if is_open else "открыть")
 
 func interact() -> void:
 	if is_animating:

@@ -1,0 +1,18 @@
+{
+  "library": "carbon",
+  "prefix": "carbon",
+  "source": "iconify",
+  "installedAt": "2026-12-24T19:54:55.974Z",
+  "icons": [
+    "download",
+    "folder",
+    "game-console",
+    "home",
+    "laptop",
+    "media-library",
+    "play-outline",
+    "search",
+    "settings",
+    "update-now"
+  ]
+}

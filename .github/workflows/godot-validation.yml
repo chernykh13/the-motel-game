@@ -1,0 +1,67 @@
+name: Godot visual branch validation
+
+on:
+  push:
+    branches:
+      - feat/motel-visual-detail
+    paths:
+      - 'godot/**'
+      - '.github/workflows/godot-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-validation-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Godot gameplay and visuals
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3 and export templates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '4.3'
+          $releaseUrl = "https://github.com/godotengine/godot/releases/download/$version-stable"
+          $godotDir = Join-Path $env:RUNNER_TEMP 'godot'
+          $binDir = Join-Path $godotDir 'bin'
+          $templatesDir = Join-Path $env:APPDATA "Godot\export_templates\$version.stable"
+          New-Item -ItemType Directory -Force -Path $binDir, $templatesDir | Out-Null
+          Invoke-WebRequest -Uri "$releaseUrl/Godot_v$version-stable_win64.exe.zip" -OutFile (Join-Path $godotDir 'godot.zip')
+          Expand-Archive -Path (Join-Path $godotDir 'godot.zip') -DestinationPath $binDir -Force
+          Invoke-WebRequest -Uri "$releaseUrl/Godot_v$version-stable_export_templates.tpz" -OutFile (Join-Path $godotDir 'templates.zip')
+          Expand-Archive -Path (Join-Path $godotDir 'templates.zip') -DestinationPath (Join-Path $godotDir 'templates') -Force
+          Copy-Item -Path (Join-Path $godotDir 'templates\templates\*') -Destination $templatesDir -Recurse -Force
+          $godotExe = Get-ChildItem -Path $binDir -Filter 'Godot_v4.3-stable_win64_console.exe' -Recurse | Select-Object -First 1
+          if (-not $godotExe) { throw 'Godot console executable was not found.' }
+          "GODOT_EXE=$($godotExe.FullName)" >> $env:GITHUB_ENV
+          & $godotExe.FullName --version
+
+      - name: Validate Godot project and resource imports
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & $env:GODOT_EXE --headless --path godot --editor --quit
+          if ($LASTEXITCODE -ne 0) { throw "Godot project validation failed with exit code $LASTEXITCODE." }
+
+      - name: Smoke test motel scene
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & $env:GODOT_EXE --headless --path godot --quit-after 300
+          if ($LASTEXITCODE -ne 0) { throw "Motel scene smoke test failed with exit code $LASTEXITCODE." }
+
+      - name: Test motel management and reception
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & $env:GODOT_EXE --headless --path godot --script res://tests/test_motel_management.gd
+          if ($LASTEXITCODE -ne 0) { throw "Motel management tests failed with exit code $LASTEXITCODE." }

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'">
+  <meta name="color-scheme" content="dark">
+  <title>PLAYDECK</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Основная навигация">
+      <div class="sidebar-top"><div class="brand-lockup" aria-label="PLAYDECK"><span class="brand-mark">P</span><span class="brand-name">PLAYDECK<small>GAME LIBRARY</small></span></div></div>
+      <div class="sidebar-group">
+        <div class="sidebar-label">ПЛАТФОРМА</div>
+        <nav class="primary-nav">
+          <button class="nav-item active" type="button" data-view="home" aria-current="page"><img src="assets/icons/home.svg" alt=""><span>Главная</span></button>
+          <button class="nav-item" type="button" data-view="catalog"><img src="assets/icons/game-console.svg" alt=""><span>Каталог</span></button>
+          <button class="nav-item" type="button" data-view="library"><img src="assets/icons/media-library.svg" alt=""><span>Библиотека</span><span class="nav-count" id="library-count">0</span></button>
+          <button class="nav-item" type="button" data-view="updates"><img src="assets/icons/update-now.svg" alt=""><span>Обновления</span><span class="nav-count" id="update-count" hidden>0</span></button>
+          <button class="nav-item" type="button" data-view="downloads"><img src="assets/icons/download.svg" alt=""><span>Загрузки</span><span class="nav-count" id="download-count" hidden>0</span></button>
+        </nav>
+      </div>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-bottom">
+        <button class="nav-item" type="button" data-view="settings"><img src="assets/icons/settings.svg" alt=""><span>Настройки</span></button>
+        <div class="sidebar-divider"></div>
+        <div class="platform-row"><span class="platform-dot"></span><span>Windows PC</span><span class="platform-arch">x64</span></div>
+        <div class="sidebar-version">PLAYDECK <span id="sidebar-version">—</span></div>
+      </div>
+    </aside>
+    <section class="workspace">
+      <header class="workspace-header">
+        <div class="page-heading"><div class="breadcrumb"><span>PLAYDECK</span><span class="breadcrumb-separator">/</span><span id="breadcrumb-current">Главная</span></div><h1 id="page-title">Главная</h1></div>
+        <div class="header-actions">
+          <label class="search-box" for="global-search"><img src="assets/icons/search.svg" alt=""><input id="global-search" type="search" autocomplete="off" placeholder="Поиск игр"><span class="search-shortcut">Ctrl K</span></label>
+          <button class="launcher-update-button" id="launcher-update" type="button"><img src="assets/icons/update-now.svg" alt=""><span id="launcher-update-label">Обновить лаунчер</span><span class="update-indicator" id="launcher-update-indicator" hidden></span></button>
+        </div>
+      </header>
+      <main class="page-content" id="page-content" tabindex="-1" aria-live="polite"><div class="loading-state"><span class="loading-spinner"></span><span>Подключаем библиотеку…</span></div></main>
+      <footer class="workspace-footer"><div class="footer-left"><span class="platform-dot"></span><span id="connection-label">Проверяем соединение</span></div><div class="footer-right"><span>Игры хранятся отдельно от PLAYDECK</span></div></footer>
+    </section>
+  </div>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <script src="renderer.js"></script>
+</body>
+</html>
