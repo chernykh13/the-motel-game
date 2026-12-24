@@ -37,19 +37,63 @@ var patrol_started: bool = false
 var patrol_finished: bool = false
 var patrol_index: int = 0
 
+const SAVE_PATH := "user://motel_save.cfg"
+
+func _ready() -> void:
+	load_game()
+
+func load_game() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	cash_balance = maxi(0, int(config.get_value("economy", "cash_balance", cash_balance)))
+	var loaded_inventory: Variant = config.get_value("economy", "supply_inventory", supply_inventory)
+	if loaded_inventory is Dictionary:
+		for item in SUPPLY_CATALOG:
+			var item_id := str(item["id"])
+			supply_inventory[item_id] = maxi(0, int(loaded_inventory.get(item_id, supply_inventory.get(item_id, 0))))
+	var loaded_rooms: Variant = config.get_value("motel", "rooms", {})
+	if loaded_rooms is Dictionary:
+		rooms = loaded_rooms.duplicate(true)
+	patrol_started = bool(config.get_value("patrol", "started", false))
+	patrol_finished = bool(config.get_value("patrol", "finished", false))
+	patrol_index = clampi(int(config.get_value("patrol", "index", 0)), 0, PATROL_STOPS.size())
+	if patrol_finished:
+		patrol_started = false
+		patrol_index = PATROL_STOPS.size()
+	elif patrol_started and patrol_index >= PATROL_STOPS.size():
+		patrol_started = false
+		patrol_finished = true
+
+func save_game() -> void:
+	var config := ConfigFile.new()
+	config.set_value("economy", "cash_balance", cash_balance)
+	config.set_value("economy", "supply_inventory", supply_inventory.duplicate(true))
+	config.set_value("motel", "rooms", rooms.duplicate(true))
+	config.set_value("patrol", "started", patrol_started)
+	config.set_value("patrol", "finished", patrol_finished)
+	config.set_value("patrol", "index", patrol_index)
+	var error := config.save(SAVE_PATH)
+	if error != OK:
+		push_warning("Не удалось сохранить состояние мотеля: %s" % error)
+
 func initialize_rooms(room_numbers: Array[String]) -> void:
-	patrol_started = false
-	patrol_finished = false
-	patrol_index = 0
+	var saved_rooms: Dictionary = rooms.duplicate(true)
 	rooms.clear()
 	for room_number in room_numbers:
-		rooms[room_number] = {
+		var room_state: Dictionary = {
 			"door_open": false,
 			"drawer_open": false,
 			"light_on": true,
 			"inspected": false
 		}
+		if saved_rooms.has(room_number) and saved_rooms[room_number] is Dictionary:
+			for key in room_state.keys():
+				if saved_rooms[room_number].has(key):
+					room_state[key] = saved_rooms[room_number][key]
+		rooms[room_number] = room_state
 	_emit_status()
+	save_game()
 
 func set_room_property(room_number: String, property_name: String, value: bool) -> void:
 	if not rooms.has(room_number):
@@ -65,6 +109,7 @@ func set_room_property(room_number: String, property_name: String, value: bool) 
 		return
 	rooms[room_number][property_name] = value
 	rooms[room_number]["inspected"] = false
+	save_game()
 	room_state_changed.emit(room_number, property_name, value)
 	_emit_status()
 
@@ -77,6 +122,7 @@ func mark_room_inspected(room_number: String) -> void:
 	if not rooms.has(room_number) or bool(rooms[room_number].get("inspected", false)):
 		return
 	rooms[room_number]["inspected"] = true
+	save_game()
 	room_state_changed.emit(room_number, "inspected", true)
 
 func get_all_rooms_report() -> String:
@@ -136,6 +182,7 @@ func start_patrol() -> bool:
 		return false
 	patrol_started = true
 	patrol_index = 0
+	save_game()
 	return true
 
 func complete_patrol_stop(stop_id: String) -> bool:
@@ -201,6 +248,7 @@ func purchase_supply(item_id: String) -> bool:
 			return false
 		cash_balance -= price
 		supply_inventory[item_id] = get_supply_count(item_id) + 1
+		save_game()
 		economy_changed.emit()
 		return true
 	return false
@@ -209,6 +257,7 @@ func consume_flashlight_battery() -> bool:
 	if get_supply_count("flashlight_battery") <= 0:
 		return false
 	supply_inventory["flashlight_battery"] = get_supply_count("flashlight_battery") - 1
+	save_game()
 	economy_changed.emit()
 	return true
 
