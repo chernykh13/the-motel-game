@@ -74,10 +74,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 
 	move_and_slide()
-	_update_camera_feedback(delta, sprinting)
+	_update_camera_feedback(delta, sprinting, input_dir)
 	_update_hint()
 
-func _update_camera_feedback(delta: float, sprinting: bool) -> void:
+func _update_camera_feedback(delta: float, sprinting: bool, input_dir: Vector2) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var moving := is_on_floor() and horizontal_speed > 0.12
 	var target_y := camera_rest_position.y
