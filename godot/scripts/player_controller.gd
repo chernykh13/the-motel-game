@@ -272,6 +272,11 @@ func set_motel_status(message: String) -> void:
 		status_panel.text = message
 
 
+func show_ledger(title: String, contents: String) -> void:
+	if is_instance_valid(pause_menu) and pause_menu.has_method("show_ledger"):
+		pause_menu.call("show_ledger", title, contents)
+
+
 func _interact() -> void:
 	ray.force_raycast_update()
 	if not ray.is_colliding():

@@ -12,6 +12,9 @@ var sensitivity_label: Label
 var fov_label: Label
 var fullscreen_button: Button
 var is_open: bool = false
+var ledger_panel: PanelContainer
+var ledger_title: Label
+var ledger_content: Label
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -193,6 +196,62 @@ func _update_fullscreen_button() -> void:
 	var fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	fullscreen_button.text = "РЕЖИМ ЭКРАНА: " + ("ПОЛНЫЙ ЭКРАН" if fullscreen else "ОКОННЫЙ")
 
+func show_ledger(title: String, contents: String) -> void:
+	if not is_instance_valid(player) or bool(player.get("is_dead")):
+		return
+	if ledger_panel == null:
+		ledger_panel = PanelContainer.new()
+		ledger_panel.name = "LedgerPanel"
+		ledger_panel.anchor_left = 0.5
+		ledger_panel.anchor_top = 0.5
+		ledger_panel.anchor_right = 0.5
+		ledger_panel.anchor_bottom = 0.5
+		ledger_panel.offset_left = -290.0
+		ledger_panel.offset_top = -255.0
+		ledger_panel.offset_right = 290.0
+		ledger_panel.offset_bottom = 255.0
+		var ledger_style := StyleBoxFlat.new()
+		ledger_style.bg_color = Color(0.035, 0.038, 0.035, 0.99)
+		ledger_style.border_color = Color(0.42, 0.33, 0.21, 0.95)
+		ledger_style.set_border_width_all(1)
+		ledger_style.set_corner_radius_all(3)
+		ledger_style.content_margin_left = 28.0
+		ledger_style.content_margin_right = 28.0
+		ledger_style.content_margin_top = 22.0
+		ledger_style.content_margin_bottom = 22.0
+		ledger_panel.add_theme_stylebox_override("panel", ledger_style)
+		overlay.add_child(ledger_panel)
+
+		var layout := VBoxContainer.new()
+		layout.add_theme_constant_override("separation", 14)
+		ledger_panel.add_child(layout)
+
+		ledger_title = Label.new()
+		ledger_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ledger_title.add_theme_font_size_override("font_size", 22)
+		ledger_title.add_theme_color_override("font_color", Color(0.82, 0.72, 0.54))
+		layout.add_child(ledger_title)
+
+		ledger_content = Label.new()
+		ledger_content.custom_minimum_size = Vector2(510, 300)
+		ledger_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ledger_content.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		ledger_content.add_theme_font_size_override("font_size", 15)
+		ledger_content.add_theme_color_override("font_color", Color(0.78, 0.73, 0.63))
+		layout.add_child(ledger_content)
+
+		var close_button := _make_button("ЗАКРЫТЬ ЖУРНАЛ", layout)
+		close_button.pressed.connect(close_pause)
+
+	ledger_title.text = title
+	ledger_content.text = contents
+	pause_panel.visible = false
+	ledger_panel.visible = true
+	overlay.visible = true
+	is_open = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 func toggle_pause() -> void:
 	if not is_instance_valid(player) or bool(player.get("is_dead")):
 		return
@@ -215,6 +274,9 @@ func close_pause() -> void:
 	_save_settings()
 	get_tree().paused = false
 	is_open = false
+	if is_instance_valid(ledger_panel):
+		ledger_panel.visible = false
+	pause_panel.visible = true
 	overlay.visible = false
 	if is_instance_valid(player) and player.has_method("set_mouse_captured"):
 		player.call("set_mouse_captured", true)

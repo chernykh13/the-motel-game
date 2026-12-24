@@ -15,6 +15,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Cleaning and repair use limited supplies; completing a task makes a room ready for booking.
 - Visitors are assigned to a specific available room; successful check-ins add to the cash balance.
 - The HUD shows cash, ready rooms, occupancy and remaining supplies.
+- An interactive reception desk opens a ledger with room occupancy, guest assignments, room condition and supply counts.
 - Motel management state is automatically saved to the user's Godot data folder after room service and booking.
 - A first daytime shift loop with three visitors arriving at intervals. Choose a ready room for a visitor or refuse the booking.
 - Visitors have distinct dialogue and suspicious clues; accepting suspicious visitors increases the night danger level.
@@ -27,7 +28,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - WASD — движение
 - Мышь — осмотр
 - Shift — бег
-- E — взаимодействие / открыть или закрыть дверь
+- E — взаимодействие / открыть или закрыть дверь / открыть журнал ресепшена
 - 1–5 — выбрать готовый номер для посетителя
 - 0 — отказать посетителю
 - F — включить или выключить фонарик

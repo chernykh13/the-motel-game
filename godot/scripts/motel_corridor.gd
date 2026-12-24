@@ -6,6 +6,7 @@ const ENTITY_SCRIPT := preload("res://scripts/corridor_entity.gd")
 const GUEST_SCRIPT := preload("res://scripts/guest_visitor.gd")
 const NIGHT_INCIDENT_SCRIPT := preload("res://scripts/night_incident.gd")
 const ROOM_SERVICE_SCRIPT := preload("res://scripts/room_service_task.gd")
+const RECEPTION_SCRIPT := preload("res://scripts/reception_desk.gd")
 const VISUAL_OVERHAUL_SCRIPT := preload("res://scripts/horror_visual_overhaul.gd")
 const SAVE_PATH := "user://motel_save.json"
 const SAVE_VERSION := 1
@@ -43,6 +44,7 @@ func _ready() -> void:
 	_build_corridor()
 	_build_rooms()
 	_build_doors()
+	_build_reception_desk()
 	_build_room_service_tasks()
 	_setup_first_encounter()
 	_spawn_player()
@@ -337,6 +339,31 @@ func _build_doors() -> void:
 		number_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		number_label.modulate = Color(0.88, 0.76, 0.55)
 		add_child(number_label)
+
+func get_guest_ledger() -> String:
+	var report := "КАССА: " + str(cash_balance) + " ₽\n"
+	report += "СРЕДСТВА ДЛЯ УБОРКИ: " + str(cleaning_supplies) + "\n"
+	report += "ЗАПАСНЫЕ ДЕТАЛИ: " + str(spare_parts) + "\n\n"
+	report += "СОСТОЯНИЕ НОМЕРОВ\n"
+	for door_data in DOORS:
+		var room_number := str(door_data["number"])
+		var room: Dictionary = room_states[room_number]
+		report += "НОМЕР " + room_number + "  —  " + get_room_status(room_number) + "\n"
+		if bool(room["occupied"]):
+			report += "   ГОСТЬ: " + str(room.get("guest", "—")) + "\n"
+		else:
+			report += "   ГОСТЬ: —\n"
+	return report
+
+
+func _build_reception_desk() -> void:
+	var desk := StaticBody3D.new()
+	desk.name = "Ресепшен"
+	desk.set_script(RECEPTION_SCRIPT)
+	desk.call("setup", self)
+	desk.position = Vector3(1.12, 0.0, 9.55)
+	add_child(desk)
+
 
 func _build_room_service_tasks() -> void:
 	for room_number in room_states.keys():
