@@ -18,6 +18,7 @@ extends CharacterBody3D
 @onready var reticle: Label = $HUD/Reticle
 @onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
 @onready var status_label: Label = $HUD/Status
+@onready var patrol_label: Label = $HUD/PatrolStatus
 @onready var inspection_label: Label = $HUD/Inspection
 @onready var room_report_label: Label = $HUD/RoomReport
 @onready var room_journal_label: Label = $HUD/RoomJournal
@@ -54,6 +55,7 @@ func _ready() -> void:
 	MotelState.status_changed.connect(_on_motel_status_changed)
 	MotelState.room_state_changed.connect(_on_room_state_changed)
 	room_journal_label.visible = false
+	_update_patrol_ui()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -78,6 +80,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J:
 		_toggle_room_journal()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
+		_register_patrol_checkpoint()
 		get_viewport().set_input_as_handled()
 		return
 
@@ -185,6 +191,8 @@ func _update_hint(delta: float) -> void:
 	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")   •   J — журнал"
 	if not current_room_number.is_empty():
 		hint.text += "   •   R — отчёт комнаты"
+	if not MotelState.patrol_finished:
+		hint.text += "   •   P — отметка обхода"
 
 func _animate_interaction_focus(focused: bool) -> void:
 	if is_instance_valid(reticle_tween):
@@ -210,6 +218,47 @@ func _interact() -> void:
 
 func _on_motel_status_changed(summary: String) -> void:
 	status_label.text = summary
+
+func _get_patrol_zone() -> String:
+	var px := global_position.x
+	var pz := global_position.z
+	if absf(px) <= 7.0 and pz >= 11.0 and pz <= 18.2:
+		return "lobby"
+	for room_data in ROOM_LAYOUT:
+		var room_x := float(room_data["x"])
+		var room_z := float(room_data["z"])
+		var side := float(room_data["side"])
+		if absf(px - room_x) <= 2.25 and absf(pz - room_z) <= 2.25 and px * side > 2.45:
+			return "room_" + str(room_data["number"])
+	if absf(px) <= 3.7 and pz >= -17.0 and pz <= -11.3:
+		return "service"
+	if absf(px) <= 17.5 and pz >= 21.0 and pz <= 40.0:
+		return "parking"
+	return ""
+
+func _register_patrol_checkpoint() -> void:
+	var zone := _get_patrol_zone()
+	if not MotelState.patrol_started and not MotelState.patrol_finished:
+		if zone != "lobby":
+			return
+		MotelState.start_patrol()
+	var stop := MotelState.get_patrol_current_stop()
+	if stop.is_empty() or zone != str(stop.get("id", "")):
+		return
+	if zone.begins_with("room_"):
+		MotelState.mark_room_inspected(zone.trim_prefix("room_"))
+	MotelState.complete_patrol_stop(zone)
+	_update_patrol_ui()
+
+func _update_patrol_ui() -> void:
+	patrol_label.text = MotelState.get_patrol_summary()
+	if MotelState.patrol_finished:
+		objective_label.text = "ОБХОД ЗАВЕРШЁН  •  МОТЕЛЬ ПРОВЕРЕН"
+	elif MotelState.patrol_started:
+		var stop := MotelState.get_patrol_current_stop()
+		objective_label.text = "НОЧНОЕ ДЕЖУРСТВО  •  " + str(stop.get("name", "ОБХОД"))
+	else:
+		objective_label.text = "НОЧНОЕ ДЕЖУРСТВО  •  НАЧАТЬ У РЕСЕПШЕНА"
 
 func _update_room_report_context() -> void:
 	var detected_room := ""
