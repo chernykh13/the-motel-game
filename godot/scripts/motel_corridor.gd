@@ -28,6 +28,7 @@ func _ready() -> void:
 	_build_lobby()
 	_build_parking_and_exterior()
 	_spawn_player()
+	_start_ambient_animations()
 
 func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -108,6 +109,7 @@ func _build_corridor() -> void:
 		lamp.omni_attenuation = 2.0
 		lamp.shadow_enabled = false
 		add_child(lamp)
+		lamp.add_to_group("ambient_flicker")
 		_box(self, Vector3(0.48, 0.06, 0.22), Vector3(0.0, 2.94, z), trim_mat, "Плафон")
 
 func _build_corridor_details() -> void:
@@ -360,6 +362,7 @@ func _build_room_light_switch(side: float, room_z: float, number: String, room_l
 	switch.set("room_light", room_light)
 	switch.add_to_group("interactable")
 	add_child(switch)
+	room_light.add_to_group("room_toggle_light")
 
 	var plate_mesh := BoxMesh.new()
 	plate_mesh.size = Vector3(0.07, 0.26, 0.18)
@@ -375,6 +378,7 @@ func _build_room_light_switch(side: float, room_z: float, number: String, room_l
 	button_visual.position = Vector3(-side * 0.045, 0.0, 0.0)
 	button_visual.material_override = _material(Color(0.62, 0.52, 0.36), 0.4)
 	switch.add_child(button_visual)
+	switch.set("button_visual", button_visual)
 
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -788,3 +792,28 @@ func _build_potted_plant(position: Vector3, plant_name: String) -> void:
         leaf_instance.position = position + offset
         leaf_instance.scale = Vector3(0.82, 1.0, 0.72)
         add_child(leaf_instance)
+
+func _start_ambient_animations() -> void:
+	# Subtle, irregular light fluctuations give the motel a lived-in night atmosphere.
+	for node in get_tree().get_nodes_in_group("ambient_flicker"):
+		if node is Light3D:
+			var light := node as Light3D
+			var original_energy := light.light_energy
+			var tween := create_tween()
+			tween.set_loops()
+			tween.tween_interval(randf_range(3.0, 8.0))
+			tween.tween_property(light, "light_energy", original_energy * randf_range(0.90, 0.97), 0.07)
+			tween.tween_property(light, "light_energy", original_energy, randf_range(0.12, 0.24))
+	# Plants and curtains move only slightly, as if air is circulating through the building.
+	for node in get_tree().get_nodes_in_group("ambient_sway"):
+		if node is Node3D:
+			var visual := node as Node3D
+			var start_rotation := visual.rotation
+			var sway := create_tween()
+			sway.set_loops()
+			sway.set_trans(Tween.TRANS_SINE)
+			sway.set_ease(Tween.EASE_IN_OUT)
+			sway.tween_property(visual, "rotation:z", start_rotation.z + randf_range(0.012, 0.028), randf_range(2.2, 3.8))
+			sway.tween_property(visual, "rotation:z", start_rotation.z - randf_range(0.012, 0.028), randf_range(2.2, 3.8))
+			sway.tween_property(visual, "rotation:z", start_rotation.z, randf_range(2.2, 3.8))
+
