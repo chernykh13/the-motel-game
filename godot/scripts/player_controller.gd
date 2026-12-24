@@ -14,6 +14,7 @@ extends CharacterBody3D
 var mouse_captured: bool = false
 
 func _ready() -> void:
+	add_to_group("player")
 	_set_mouse_captured(true)
 	flashlight.visible = true
 
