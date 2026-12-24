@@ -8,6 +8,10 @@ const { spawn } = require('node:child_process');
 const extractZip = require('extract-zip');
 const GAME_CATALOG = require('./games.json');
 
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.themotel.launcher');
+}
+
 const userData = app.getPath('userData');
 const gamesRoot = path.join(userData, 'games');
 const downloadsRoot = path.join(userData, 'downloads');
@@ -182,6 +186,9 @@ async function fetchLatestRelease(game) {
 function showDesktopNotification(title, body, action = null) {
   if (!Notification.isSupported()) return;
   const notification = new Notification({ title, body, silent: false });
+  notification.on('failed', (_event, error) => {
+    status('Системное уведомление не удалось показать: ' + (error && error.message ? error.message : 'неизвестная ошибка'), 'error');
+  });
   if (action) {
     notification.on('click', () => {
       if (!mainWindow || mainWindow.isDestroyed()) return;
