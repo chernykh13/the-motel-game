@@ -1041,7 +1041,6 @@ func _build_wet_puddles() -> void:
 	puddle_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	puddle_material.roughness = 0.16
 	puddle_material.metallic = 0.12
-	puddle_material.specular = 0.72
 
 	var puddle_specs: Array[Dictionary] = [
 		{"position": Vector3(-13.0, -0.012, 28.5), "scale": Vector3(1.8, 0.006, 0.58), "rotation": 0.24},
