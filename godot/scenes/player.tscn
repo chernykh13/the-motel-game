@@ -71,3 +71,11 @@ offset_right = 520.0
 offset_bottom = 56.0
 text = "СМЕНА 01  •  ОСМОТРЕТЬ МОТЕЛЬ"
 theme_override_font_sizes/font_size = 14
+
+[node name="Status" type="Label" parent="HUD"]
+offset_left = 28.0
+offset_top = 58.0
+offset_right = 720.0
+offset_bottom = 84.0
+text = "ОБСТАНОВКА МОТЕЛЯ"
+theme_override_font_sizes/font_size = 13
