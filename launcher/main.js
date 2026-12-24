@@ -130,6 +130,7 @@ async function downloadArchive(url, destination, expectedSize, expectedSha256) {
     }
     output.end();
     await finished;
+    reportProgress('verify', 0, 'Проверяем целостность загруженного архива…');
     if (expectedSize && received !== expectedSize) {
       throw new Error('Размер загруженного архива не совпадает с опубликованным. Попробуй скачать игру ещё раз.');
     }
@@ -137,6 +138,7 @@ async function downloadArchive(url, destination, expectedSize, expectedSha256) {
     if (actualSha256.toLowerCase() !== expectedSha256.toLowerCase()) {
       throw new Error('Проверка целостности архива не пройдена. Файл удалён, попробуй повторить загрузку.');
     }
+    reportProgress('verify', 100, 'Архив проверен. Начинаем установку…');
   } catch (error) {
     output.destroy();
     throw error;
