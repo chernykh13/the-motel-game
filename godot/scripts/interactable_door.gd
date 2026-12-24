@@ -37,3 +37,7 @@ func interact() -> void:
 
 func _on_tween_finished() -> void:
 	is_animating = false
+
+func get_inspection_text() -> String:
+	var state := "открыта" if is_open else "закрыта"
+	return "ДВЕРЬ НОМЕРА " + room_number + "\nСостояние: " + state + ". Механизм двери и ручка доступны для взаимодействия."
