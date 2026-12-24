@@ -66,6 +66,8 @@ var flashlight_charge: float = 100.0
 const FLASHLIGHT_DRAIN_PER_SECOND: float = 0.30
 const SETTINGS_PATH := "user://motel_settings.cfg"
 
+var main_menu_open: bool = false
+var main_menu_panel: PanelContainer
 var pause_menu_open: bool = false
 var pause_settings_open: bool = false
 var pause_menu_panel: PanelContainer
@@ -96,6 +98,7 @@ func _ready() -> void:
 	MotelState.room_state_changed.connect(_on_room_state_changed)
 	room_journal_label.visible = false
 	_update_patrol_ui()
+	_open_main_menu()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -103,6 +106,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_supply_shop()
 		elif patrol_map_open:
 			_toggle_patrol_map()
+		elif main_menu_open:
+			if pause_settings_open:
+				_show_pause_settings(false)
 		elif pause_menu_open:
 			if pause_settings_open:
 				_show_pause_settings(false)
@@ -113,7 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if event is InputEventMouseButton and event.pressed and not mouse_captured and not patrol_map_open and not supply_shop_open:
+	if event is InputEventMouseButton and event.pressed and not mouse_captured and not patrol_map_open and not supply_shop_open and not main_menu_open:
 		_set_mouse_captured(true)
 		get_viewport().set_input_as_handled()
 		return
@@ -391,6 +397,56 @@ func _create_pause_menu_ui() -> void:
 	settings_layout.add_child(back_button)
 	$HUD.add_child(pause_settings_panel)
 
+	main_menu_panel = PanelContainer.new()
+	main_menu_panel.name = "MainMenu"
+	main_menu_panel.visible = false
+	main_menu_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	main_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+	main_menu_panel.position = Vector2(-240.0, -225.0)
+	main_menu_panel.size = Vector2(480.0, 450.0)
+	main_menu_panel.add_theme_stylebox_override("panel", style.duplicate())
+	var main_layout := VBoxContainer.new()
+	main_layout.add_theme_constant_override("separation", 14)
+	main_menu_panel.add_child(main_layout)
+	var main_title := Label.new()
+	main_title.text = "THE MOTEL"
+	main_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	main_title.add_theme_font_size_override("font_size", 34)
+	main_title.add_theme_color_override("font_color", Color(0.88, 0.75, 0.55))
+	main_layout.add_child(main_title)
+	var main_subtitle := Label.new()
+	main_subtitle.text = "НОЧНАЯ СМЕНА"
+	main_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	main_subtitle.add_theme_font_size_override("font_size", 12)
+	main_subtitle.add_theme_color_override("font_color", Color(0.58, 0.68, 0.63))
+	main_layout.add_child(main_subtitle)
+	var main_separator := HSeparator.new()
+	main_layout.add_child(main_separator)
+	var enter_button := Button.new()
+	enter_button.text = "ВОЙТИ В МОТЕЛЬ"
+	enter_button.custom_minimum_size = Vector2(0.0, 52.0)
+	enter_button.pressed.connect(_start_game)
+	main_layout.add_child(enter_button)
+	var main_settings_button := Button.new()
+	main_settings_button.text = "НАСТРОЙКИ"
+	main_settings_button.custom_minimum_size = Vector2(0.0, 48.0)
+	main_settings_button.pressed.connect(func() -> void: _show_pause_settings(true))
+	main_layout.add_child(main_settings_button)
+	var main_quit_button := Button.new()
+	main_quit_button.text = "ВЫХОД"
+	main_quit_button.custom_minimum_size = Vector2(0.0, 48.0)
+	main_quit_button.pressed.connect(_quit_to_desktop)
+	main_layout.add_child(main_quit_button)
+	var controls := Label.new()
+	controls.text = "WASD — движение   •   SHIFT — бег\nE — взаимодействие   •   F — фонарь\nQ — осмотр   •   M — карта обхода   •   ESC — пауза"
+	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	controls.add_theme_font_size_override("font_size", 11)
+	controls.add_theme_color_override("font_color", Color(0.52, 0.61, 0.58))
+	main_layout.add_child(controls)
+	$HUD.add_child(main_menu_panel)
+
 
 func _load_game_settings() -> void:
 	var config := ConfigFile.new()
@@ -453,10 +509,42 @@ func _open_pause_menu() -> void:
 
 func _show_pause_settings(show: bool) -> void:
 	pause_settings_open = show
-	pause_menu_panel.visible = not show
+	if main_menu_open:
+		main_menu_panel.visible = not show
+	else:
+		pause_menu_panel.visible = not show
 	pause_settings_panel.visible = show
 	if not show:
 		_save_game_settings()
+
+
+func _open_main_menu() -> void:
+	main_menu_open = true
+	pause_menu_open = false
+	pause_settings_open = false
+	get_tree().paused = true
+	mouse_captured = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	pause_backdrop.visible = true
+	pause_menu_panel.visible = false
+	pause_settings_panel.visible = false
+	main_menu_panel.visible = true
+	main_menu_panel.modulate.a = 0.0
+	main_menu_panel.scale = Vector2(0.96, 0.96)
+	pause_tween = create_tween()
+	pause_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pause_tween.tween_property(main_menu_panel, "modulate:a", 1.0, 0.24)
+	pause_tween.parallel().tween_property(main_menu_panel, "scale", Vector2.ONE, 0.28)
+
+
+func _start_game() -> void:
+	main_menu_open = false
+	pause_settings_open = false
+	get_tree().paused = false
+	main_menu_panel.visible = false
+	pause_settings_panel.visible = false
+	pause_backdrop.visible = false
+	_set_mouse_captured(true)
 
 
 func _resume_game() -> void:
