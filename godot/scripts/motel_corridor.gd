@@ -7,6 +7,7 @@ const DRAWER_SCRIPT := preload("res://scripts/room_drawer.gd")
 const SUPPLY_TERMINAL_SCRIPT := preload("res://scripts/supply_shop_terminal.gd")
 const SUPPLY_TASK_SCRIPT := preload("res://scripts/supply_maintenance_task.gd")
 const WEATHERED_SURFACE_SHADER := preload("res://shaders/weathered_surface.gdshader")
+const WALLPAPER_TEXTURE := preload("res://textures/faded_wallpaper.svg")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -43,7 +44,7 @@ func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
 	material.roughness = roughness
 	return material
 
-func _weathered_material(color: Color, roughness: float = 0.92, stain_scale: float = 0.42, wear_strength: float = 0.20, wetness: float = 0.0) -> ShaderMaterial:
+func _weathered_material(color: Color, roughness: float = 0.92, stain_scale: float = 0.42, wear_strength: float = 0.20, wetness: float = 0.0, pattern_strength: float = 0.0, pattern_scale: float = 12.0) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = WEATHERED_SURFACE_SHADER
 	material.set_shader_parameter("base_color", color)
@@ -51,6 +52,9 @@ func _weathered_material(color: Color, roughness: float = 0.92, stain_scale: flo
 	material.set_shader_parameter("stain_scale", stain_scale)
 	material.set_shader_parameter("wear_strength", wear_strength)
 	material.set_shader_parameter("wetness", wetness)
+	material.set_shader_parameter("surface_pattern", WALLPAPER_TEXTURE)
+	material.set_shader_parameter("pattern_strength", pattern_strength)
+	material.set_shader_parameter("pattern_scale", pattern_scale)
 	return material
 
 
@@ -122,7 +126,7 @@ func _build_environment() -> void:
 
 func _build_corridor() -> void:
 	var floor_mat := _weathered_material(Color(0.105, 0.095, 0.083), 0.94, 0.48, 0.25)
-	var wall_mat := _weathered_material(Color(0.19, 0.17, 0.145), 0.96, 0.30, 0.22)
+	var wall_mat := _weathered_material(Color(0.19, 0.17, 0.145), 0.96, 0.30, 0.22, 0.0, 0.28, 12.0)
 	var ceiling_mat := _weathered_material(Color(0.075, 0.073, 0.068), 0.98, 0.36, 0.16)
 	var trim_mat := _material(Color(0.29, 0.19, 0.105))
 
@@ -200,7 +204,7 @@ func _build_side_wall(side: float, material: Material) -> void:
 
 func _build_rooms() -> void:
     var room_floor := _weathered_material(Color(0.13, 0.115, 0.095), 0.94, 0.52, 0.22)
-    var room_wall := _weathered_material(Color(0.22, 0.19, 0.155), 0.96, 0.34, 0.19)
+    var room_wall := _weathered_material(Color(0.22, 0.19, 0.155), 0.96, 0.34, 0.19, 0.0, 0.32, 12.0)
     var room_ceiling := _weathered_material(Color(0.09, 0.085, 0.075), 0.98, 0.40, 0.14)
     var bed_base := _material(Color(0.16, 0.12, 0.10))
     var wood := _material(Color(0.20, 0.12, 0.075))
@@ -678,7 +682,7 @@ func _build_service_maintenance_tasks(service_light: OmniLight3D) -> void:
 
 func _build_lobby() -> void:
     var floor_mat := _weathered_material(Color(0.20, 0.19, 0.17), 0.92, 0.46, 0.20)
-    var wall_mat := _weathered_material(Color(0.24, 0.22, 0.19), 0.95, 0.32, 0.16)
+    var wall_mat := _weathered_material(Color(0.24, 0.22, 0.19), 0.95, 0.32, 0.16, 0.0, 0.18, 12.0)
     var trim := _material(Color(0.34, 0.22, 0.12))
     var wood := _material(Color(0.16, 0.105, 0.07))
     var upholstery := _material(Color(0.23, 0.12, 0.11))
