@@ -5,7 +5,25 @@ signal room_state_changed(room_number: String, property_name: String, value: boo
 
 var rooms: Dictionary = {}
 
+const PATROL_STOPS: Array[Dictionary] = [
+	{"id": "room_01", "name": "Номер 01"},
+	{"id": "room_02", "name": "Номер 02"},
+	{"id": "room_03", "name": "Номер 03"},
+	{"id": "room_04", "name": "Номер 04"},
+	{"id": "room_05", "name": "Номер 05"},
+	{"id": "service", "name": "Служебное помещение"},
+	{"id": "parking", "name": "Парковка"},
+	{"id": "lobby_return", "name": "Ресепшен — завершение обхода"}
+]
+
+var patrol_started: bool = false
+var patrol_finished: bool = false
+var patrol_index: int = 0
+
 func initialize_rooms(room_numbers: Array[String]) -> void:
+	patrol_started = false
+	patrol_finished = false
+	patrol_index = 0
 	rooms.clear()
 	for room_number in room_numbers:
 		rooms[room_number] = {
@@ -90,6 +108,38 @@ func get_status_summary() -> String:
 		lights_on,
 		rooms.size()
 	]
+
+func get_patrol_current_stop() -> Dictionary:
+	if not patrol_started or patrol_finished or patrol_index >= PATROL_STOPS.size():
+		return {}
+	return PATROL_STOPS[patrol_index].duplicate(true)
+
+func start_patrol() -> bool:
+	if patrol_started or patrol_finished:
+		return false
+	patrol_started = true
+	patrol_index = 0
+	return true
+
+func complete_patrol_stop(stop_id: String) -> bool:
+	if not patrol_started or patrol_finished or patrol_index >= PATROL_STOPS.size():
+		return false
+	if str(PATROL_STOPS[patrol_index]["id"]) != stop_id:
+		return false
+	patrol_index += 1
+	if patrol_index >= PATROL_STOPS.size():
+		patrol_finished = true
+	patrol_started = false
+	return true
+
+func get_patrol_summary() -> String:
+	if patrol_finished:
+		return "НОЧНОЙ ОБХОД ЗАВЕРШЁН  •  %d/%d ТОЧЕК" % [PATROL_STOPS.size(), PATROL_STOPS.size()]
+	if not patrol_started:
+		return "ОБХОД НЕ НАЧАТ  •  ПОДОЙДИ К РЕСЕПШЕНУ И НАЖМИ P"
+	var current_stop := get_patrol_current_stop()
+	var stop_name := str(current_stop.get("name", ""))
+	return "НОЧНОЙ ОБХОД  •  %d/%d  •  СЛЕДУЮЩАЯ ТОЧКА: %s" % [patrol_index, PATROL_STOPS.size(), stop_name]
 
 func _emit_status() -> void:
 	status_changed.emit(get_status_summary())
