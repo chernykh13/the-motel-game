@@ -82,7 +82,7 @@ void fragment() {
 		col *= 1.0 - stain * 0.20;
 	} else if (surface_type == 3) {
 		// Ceiling: old paint with water damage and fine plaster grain.
-		float crack = smoothstep(0.018, 0.0, abs(fbm(uv * 31.0) - 0.49));
+		float crack = 1.0 - smoothstep(0.0, 0.018, abs(fbm(uv * 31.0) - 0.49));
 		col *= 0.70 + broad * 0.45 + grain * 0.04;
 		col *= 1.0 - stain * 0.38;
 		col *= 1.0 - crack * 0.13;
@@ -196,7 +196,7 @@ func _style_existing_geometry(root: Node) -> void:
 		var current := nodes.pop_back()
 		for child in current.get_children():
 			nodes.append(child)
-		if current is not MeshInstance3D:
+		if not current is MeshInstance3D:
 			continue
 		var mesh_instance := current as MeshInstance3D
 		var object_name := str(mesh_instance.name)
