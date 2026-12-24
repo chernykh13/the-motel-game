@@ -12,6 +12,10 @@ var ceiling_material: ShaderMaterial
 var trim_material: StandardMaterial3D
 var brass_material: StandardMaterial3D
 var glass_material: StandardMaterial3D
+var window_glass_material: StandardMaterial3D
+var night_sky_material: StandardMaterial3D
+var night_silhouette_material: StandardMaterial3D
+var night_window_light_material: StandardMaterial3D
 var lamp_material: StandardMaterial3D
 var flicker_lights: Array[OmniLight3D] = []
 var flicker_time: float = 0.0
@@ -229,6 +233,34 @@ func _create_materials() -> void:
 	glass_material.emission_enabled = true
 	glass_material.emission = Color(0.018, 0.035, 0.052)
 	glass_material.emission_energy_multiplier = 0.32
+
+	window_glass_material = StandardMaterial3D.new()
+	window_glass_material.albedo_color = Color(0.38, 0.48, 0.52, 0.19)
+	window_glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	window_glass_material.roughness = 0.16
+	window_glass_material.metallic = 0.04
+	window_glass_material.emission_enabled = true
+	window_glass_material.emission = Color(0.018, 0.036, 0.05)
+	window_glass_material.emission_energy_multiplier = 0.24
+
+	night_sky_material = StandardMaterial3D.new()
+	night_sky_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	night_sky_material.albedo_color = Color(0.012, 0.022, 0.036)
+	night_sky_material.emission_enabled = true
+	night_sky_material.emission = Color(0.018, 0.034, 0.058)
+	night_sky_material.emission_energy_multiplier = 0.34
+
+	night_silhouette_material = StandardMaterial3D.new()
+	night_silhouette_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	night_silhouette_material.albedo_color = Color(0.006, 0.009, 0.013)
+	night_silhouette_material.roughness = 1.0
+
+	night_window_light_material = StandardMaterial3D.new()
+	night_window_light_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	night_window_light_material.albedo_color = Color(0.30, 0.23, 0.12)
+	night_window_light_material.emission_enabled = true
+	night_window_light_material.emission = Color(0.26, 0.15, 0.055)
+	night_window_light_material.emission_energy_multiplier = 0.6
 
 	lamp_material = StandardMaterial3D.new()
 	lamp_material.albedo_color = Color(0.94, 0.70, 0.39)
@@ -455,15 +487,47 @@ func _add_room_details(root: Node3D) -> void:
 				_add_box(root, "Ножка_стула", Vector3(0.055, 0.50, 0.055),
 					Vector3(side * 4.15 + leg_x, 0.25, z - 1.75 + leg_z), trim_material)
 
-		# Fake window assembly on the back wall, with a cold night tint.
+		# A real window opening looks onto a quiet, abstract night skyline.
 		var window_x := side * 6.10
 		var window_z := z + 2.43
-		_add_box(root, "Оконное_стекло_" + number, Vector3(1.35, 1.02, 0.035), Vector3(window_x, 1.92, window_z), glass_material)
-		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10), Vector3(window_x - 0.70, 1.92, window_z - 0.025), wood_material)
-		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10), Vector3(window_x + 0.70, 1.92, window_z - 0.025), wood_material)
-		_add_box(root, "Оконная_рама_" + number, Vector3(1.42, 0.10, 0.10), Vector3(window_x, 2.48, window_z - 0.025), wood_material)
-		_add_box(root, "Оконная_рама_" + number, Vector3(1.42, 0.10, 0.10), Vector3(window_x, 1.36, window_z - 0.025), wood_material)
-		_add_box(root, "Перекладина_окна_" + number, Vector3(0.06, 1.0, 0.05), Vector3(window_x, 1.92, window_z - 0.05), brass_material)
+		var exterior_z := z + 2.55 + 0.20
+		_add_box(root, "Ночная_панорама_" + number, Vector3(1.32, 0.98, 0.025),
+			Vector3(window_x, 1.92, exterior_z), night_sky_material)
+
+		# Distant low-rise silhouettes and a few warm windows; purely environmental dressing.
+		var skyline: Array[Dictionary] = [
+			{"offset": -0.49, "width": 0.30, "height": 0.42},
+			{"offset": -0.18, "width": 0.22, "height": 0.30},
+			{"offset": 0.16, "width": 0.25, "height": 0.48},
+			{"offset": 0.47, "width": 0.28, "height": 0.34}
+		]
+		for building in skyline:
+			var building_height := float(building["height"])
+			_add_box(root, "Ночной_силуэт_" + number, Vector3(float(building["width"]), building_height, 0.035),
+				Vector3(window_x + float(building["offset"]), 1.41 + building_height * 0.5, exterior_z - 0.03),
+				night_silhouette_material)
+
+		_add_cone(root, "Ночное_дерево_" + number, 0.15, 0.58, night_silhouette_material,
+			Vector3(window_x - 0.46, 1.70, exterior_z - 0.06))
+		_add_sphere(root, "Лунный_свет_" + number, 0.075, night_window_light_material,
+			Vector3(window_x + 0.36, 2.23, exterior_z - 0.075))
+		_add_box(root, "Дальний_огонёк_" + number, Vector3(0.055, 0.07, 0.012),
+			Vector3(window_x - 0.16, 1.67, exterior_z - 0.075), night_window_light_material)
+		_add_box(root, "Дальний_огонёк_" + number, Vector3(0.045, 0.055, 0.012),
+			Vector3(window_x + 0.17, 1.73, exterior_z - 0.075), night_window_light_material)
+
+		_add_box(root, "Оконное_стекло_" + number, Vector3(1.35, 1.02, 0.035),
+			Vector3(window_x, 1.92, window_z), window_glass_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10),
+			Vector3(window_x - 0.70, 1.92, window_z - 0.025), wood_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10),
+			Vector3(window_x + 0.70, 1.92, window_z - 0.025), wood_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(1.42, 0.10, 0.10),
+			Vector3(window_x, 2.48, window_z - 0.025), wood_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(1.42, 0.10, 0.10),
+			Vector3(window_x, 1.36, window_z - 0.025), wood_material)
+		_add_box(root, "Перекладина_окна_" + number, Vector3(0.06, 1.0, 0.05),
+			Vector3(window_x, 1.92, window_z - 0.05), brass_material)
 
 		# Bedside lamp is decorative; it adds a visible practical light source.
 		_add_cylinder(root, "Основание_настольной_лампы", 0.15, 0.045, brass_material,
@@ -530,6 +594,20 @@ func _add_cylinder(root: Node3D, node_name: String, radius: float, height: float
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius * 1.12
 	mesh.height = height
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = pos
+	root.add_child(instance)
+	return instance
+
+func _add_cone(root: Node3D, node_name: String, radius: float, height: float, material: Material, pos: Vector3) -> MeshInstance3D:
+	var mesh := ConeMesh.new()
+	mesh.top_radius = 0.008
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 5
 	var instance := MeshInstance3D.new()
 	instance.name = node_name
 	instance.mesh = mesh
