@@ -1056,14 +1056,48 @@ func _build_parked_car(center: Vector3, body_color: Color, car_name: String) -> 
     headlight.emission_enabled = true
     headlight.emission = Color(0.45, 0.30, 0.12)
     var tail := _material(Color(0.42, 0.045, 0.03))
+    var dark_trim := _material(Color(0.035, 0.041, 0.043), 0.48)
+    var rubber_trim := _material(Color(0.055, 0.061, 0.061), 0.72)
+    var plate_mat := _material(Color(0.58, 0.57, 0.51), 0.68)
+    var rear_lamp := _material(Color(0.36, 0.035, 0.025))
+    rear_lamp.emission_enabled = true
+    rear_lamp.emission = Color(0.16, 0.012, 0.008)
     _visual_box(car, Vector3(1.88, 0.62, 4.05), Vector3(0.0, 0.72, 0.0), body_mat, "Кузов")
     _visual_box(car, Vector3(1.42, 0.66, 2.08), Vector3(0.0, 1.30, 0.02), body_mat, "Крыша")
     _visual_box(car, Vector3(1.30, 0.42, 1.82), Vector3(0.0, 1.34, 0.02), glass, "Остекление")
+
+    # Separate windscreens and side windows break up the large glass block.
+    _visual_box(car, Vector3(1.18, 0.39, 0.035), Vector3(0.0, 1.34, -1.055), glass, "Лобовое_Стекло")
+    _visual_box(car, Vector3(1.16, 0.34, 0.035), Vector3(0.0, 1.34, 1.095), glass, "Заднее_Стекло")
+    for side in [-1.0, 1.0]:
+        _visual_box(car, Vector3(0.035, 0.34, 0.78), Vector3(side * 0.724, 1.34, -0.48), glass, "Боковое_Стекло_Переднее")
+        _visual_box(car, Vector3(0.035, 0.34, 0.70), Vector3(side * 0.724, 1.34, 0.55), glass, "Боковое_Стекло_Заднее")
+        # Window pillars, lower sills and door outlines.
+        for pillar_z in [-0.94, -0.02, 1.00]:
+            _visual_box(car, Vector3(0.055, 0.52, 0.075), Vector3(side * 0.735, 1.34, pillar_z), dark_trim, "Стойка_Окна")
+        _visual_box(car, Vector3(0.055, 0.13, 2.45), Vector3(side * 0.948, 0.48, 0.0), rubber_trim, "Боковой_Порог")
+        for seam_z in [-0.82, 0.98]:
+            _visual_box(car, Vector3(0.018, 0.48, 0.018), Vector3(side * 0.951, 0.79, seam_z), dark_trim, "Шов_Двери")
+        for handle_z in [-0.48, 0.58]:
+            _visual_box(car, Vector3(0.035, 0.045, 0.22), Vector3(side * 0.972, 0.98, handle_z), chrome, "Ручка_Двери")
+        _visual_box(car, Vector3(0.16, 0.12, 0.22), Vector3(side * 1.025, 1.23, -0.78), dark_trim, "Корпус_Зеркала")
+        _visual_box(car, Vector3(0.035, 0.095, 0.17), Vector3(side * 1.105, 1.24, -0.78), chrome, "Стекло_Зеркала")
+
+    # Front and rear detailing: grille, plates, lamps and a subtle maker badge.
+    _visual_box(car, Vector3(0.82, 0.19, 0.035), Vector3(0.0, 0.61, -2.065), dark_trim, "Решётка_Радиатора")
+    for grille_bar in range(5):
+        _visual_box(car, Vector3(0.025, 0.13, 0.012), Vector3(-0.30 + float(grille_bar) * 0.15, 0.61, -2.09), chrome, "Планка_Решётки")
+    _visual_box(car, Vector3(0.42, 0.10, 0.025), Vector3(0.0, 0.43, -2.115), plate_mat, "Передний_Номер")
+    _visual_box(car, Vector3(0.42, 0.10, 0.025), Vector3(0.0, 0.48, 2.115), plate_mat, "Задний_Номер")
+    _visual_box(car, Vector3(0.24, 0.07, 0.025), Vector3(0.0, 0.90, -2.065), chrome, "Эмблема")
+    _visual_box(car, Vector3(0.54, 0.10, 0.035), Vector3(0.0, 0.83, 2.065), dark_trim, "Накладка_Багажника")
+    _visual_box(car, Vector3(0.54, 0.13, 0.045), Vector3(0.0, 0.82, 2.095), rear_lamp, "Стоп_Сигнал")
     _visual_box(car, Vector3(1.86, 0.15, 0.16), Vector3(0.0, 0.39, -2.02), chrome, "Передний_Бампер")
     _visual_box(car, Vector3(1.86, 0.15, 0.16), Vector3(0.0, 0.39, 2.02), chrome, "Задний_Бампер")
     for x in [-0.58, 0.58]:
         _visual_box(car, Vector3(0.34, 0.18, 0.06), Vector3(x, 0.82, -2.055), headlight, "Фара")
         _visual_box(car, Vector3(0.34, 0.18, 0.06), Vector3(x, 0.82, 2.055), tail, "Задний_Фонарь")
+        _visual_box(car, Vector3(0.11, 0.10, 0.04), Vector3(x, 0.59, -2.065), dark_trim, "Противотуманка")
     for x in [-1.0, 1.0]:
         for z in [-1.28, 1.28]:
             var wheel_mesh := CylinderMesh.new()
