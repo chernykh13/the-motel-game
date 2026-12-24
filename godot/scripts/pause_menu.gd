@@ -447,7 +447,13 @@ func _set_camera_feed(index: int) -> void:
 	monitor_camera.look_at(camera_target, Vector3.UP)
 	monitor_camera.make_current()
 	camera_label.text = str(feed["title"])
-	camera_counter.text = "КАНАЛ  " + str(camera_feed_index + 1).pad_zeros(2) + " / " + str(CAMERA_FEEDS.size()).pad_zeros(2)
+	var channel_number := str(camera_feed_index + 1)
+	var channel_total := str(CAMERA_FEEDS.size())
+	if channel_number.length() < 2:
+		channel_number = "0" + channel_number
+	if channel_total.length() < 2:
+		channel_total = "0" + channel_total
+	camera_counter.text = "КАНАЛ  " + channel_number + " / " + channel_total
 
 
 func _change_camera(direction: int) -> void:
