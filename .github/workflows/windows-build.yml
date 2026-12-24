@@ -1,4 +1,5 @@
 name: Windows playable build
+run-name: THE MOTEL Windows x64 export
 
 on:
   push:
@@ -10,6 +11,12 @@ on:
 
 permissions:
   contents: read
+
+# Godot can cross-export Windows from Linux with the official Windows templates.
+# A Linux runner avoids requiring a Windows-hosted runner for this build.
+concurrency:
+  group: the-motel-windows-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   export-windows:
@@ -79,6 +86,7 @@ jobs:
           Мышь — осмотр
           Shift — бег
           E — взаимодействие
+          F — фонарик
           Esc — освободить или захватить курсор
 
           Это ранняя техническая сборка. Содержимое игры ещё находится в разработке.
