@@ -24,6 +24,9 @@ func _ready() -> void:
 	_build_rooms()
 	_build_doors()
 	_build_door_details()
+	_build_service_room()
+	_build_lobby()
+	_build_parking_and_exterior()
 	_spawn_player()
 
 func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
@@ -92,8 +95,6 @@ func _build_corridor() -> void:
 
 	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, -0.1, 0.0), floor_mat, "Коридор_Пол")
 	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, 3.2, 0.0), ceiling_mat, "Коридор_Потолок")
-	_box(self, Vector3(4.4, 3.2, 0.2), Vector3(0.0, 1.5, -CORRIDOR_HALF_LENGTH), wall_mat, "Дальняя_Стена")
-	_box(self, Vector3(4.4, 3.2, 0.2), Vector3(0.0, 1.5, CORRIDOR_HALF_LENGTH), wall_mat, "Входная_Стена")
 
 	_build_side_wall(-1.0, wall_mat)
 	_build_side_wall(1.0, wall_mat)
@@ -164,46 +165,163 @@ func _build_side_wall(side: float, material: Material) -> void:
 		)
 
 func _build_rooms() -> void:
-	var room_floor := _material(Color(0.13, 0.115, 0.095))
-	var room_wall := _material(Color(0.22, 0.19, 0.155))
-	var room_ceiling := _material(Color(0.09, 0.085, 0.075))
-	var bed_base := _material(Color(0.16, 0.12, 0.10))
-	var bed_cover := _material(Color(0.28, 0.25, 0.21))
-	var wood := _material(Color(0.20, 0.12, 0.075))
-	var mirror := _material(Color(0.09, 0.12, 0.14), 0.35)
+    var room_floor := _material(Color(0.13, 0.115, 0.095))
+    var room_wall := _material(Color(0.22, 0.19, 0.155))
+    var room_ceiling := _material(Color(0.09, 0.085, 0.075))
+    var bed_base := _material(Color(0.16, 0.12, 0.10))
+    var wood := _material(Color(0.20, 0.12, 0.075))
+    var mirror := _material(Color(0.08, 0.11, 0.13), 0.28)
+    var accents: Array[Color] = [
+        Color(0.31, 0.16, 0.14),
+        Color(0.18, 0.24, 0.22),
+        Color(0.27, 0.22, 0.14),
+        Color(0.20, 0.19, 0.27),
+        Color(0.30, 0.23, 0.18)
+    ]
 
-	for door_data in DOORS:
-		var side := float(door_data["side"])
-		var room_z := float(door_data["z"])
-		var number := str(door_data["number"])
-		var center_x := side * 4.75
+    for door_data in DOORS:
+        var side := float(door_data["side"])
+        var room_z := float(door_data["z"])
+        var number := str(door_data["number"])
+        var center_x := side * 4.75
+        var accent := _material(accents[(int(number) - 1) % accents.size()])
 
-		_box(self, Vector3(5.1, 0.2, 5.1), Vector3(center_x, -0.1, room_z), room_floor, "Номер_" + number + "_Пол")
-		_box(self, Vector3(5.1, 0.2, 5.1), Vector3(center_x, 3.2, room_z), room_ceiling, "Номер_" + number + "_Потолок")
-		_box(self, Vector3(0.2, 3.2, 5.1), Vector3(side * 7.35, 1.5, room_z), room_wall, "Номер_" + number + "_Внешняя_Стена")
-		_box(self, Vector3(5.1, 3.2, 0.2), Vector3(center_x, 1.5, room_z - ROOM_HALF_DEPTH), room_wall, "Номер_" + number + "_Стена_A")
-		_box(self, Vector3(5.1, 3.2, 0.2), Vector3(center_x, 1.5, room_z + ROOM_HALF_DEPTH), room_wall, "Номер_" + number + "_Стена_B")
+        _box(self, Vector3(5.1, 0.2, 5.1), Vector3(center_x, -0.1, room_z), room_floor, "Номер_" + number + "_Пол")
+        _box(self, Vector3(5.1, 0.2, 5.1), Vector3(center_x, 3.2, room_z), room_ceiling, "Номер_" + number + "_Потолок")
+        _build_room_exterior_wall(side, room_z, number, room_wall)
+        _box(self, Vector3(5.1, 3.2, 0.2), Vector3(center_x, 1.5, room_z - ROOM_HALF_DEPTH), room_wall, "Номер_" + number + "_Стена_A")
+        _box(self, Vector3(5.1, 3.2, 0.2), Vector3(center_x, 1.5, room_z + ROOM_HALF_DEPTH), room_wall, "Номер_" + number + "_Стена_B")
 
-		_box(self, Vector3(2.0, 0.45, 1.35), Vector3(side * 5.55, 0.23, room_z - 0.55), bed_base, "Кровать_" + number)
-		_box(self, Vector3(1.92, 0.16, 1.28), Vector3(side * 5.55, 0.53, room_z - 0.55), bed_cover, "Покрывало_" + number)
-		_box(self, Vector3(0.9, 0.82, 0.48), Vector3(side * 6.62, 0.41, room_z + 1.45), wood, "Тумба_" + number)
-		_build_room_drawer(side, room_z, number)
-		_box(self, Vector3(0.72, 0.95, 0.07), Vector3(side * 7.23, 1.8, room_z - 0.75), mirror, "Зеркало_" + number)
+        # Bed zone: layered frame, mattress, pillows, headboard and a proper rug.
+        _visual_box(self, Vector3(2.55, 0.025, 2.05), Vector3(side * 5.50, 0.018, room_z + 0.15), accent, "Ковёр_Номера_" + number)
+        _box(self, Vector3(2.08, 0.45, 1.48), Vector3(side * 5.55, 0.23, room_z + 0.18), bed_base, "Кровать_" + number)
+        _box(self, Vector3(2.00, 0.16, 1.40), Vector3(side * 5.55, 0.53, room_z + 0.18), _material(Color(0.33, 0.30, 0.26)), "Матрас_" + number)
+        _visual_box(self, Vector3(0.95, 0.13, 0.44), Vector3(side * 5.97, 0.64, room_z - 0.24), _material(Color(0.78, 0.72, 0.62)), "Подушка_1_" + number)
+        _visual_box(self, Vector3(0.95, 0.13, 0.44), Vector3(side * 5.13, 0.64, room_z - 0.24), _material(Color(0.72, 0.67, 0.58)), "Подушка_2_" + number)
+        _visual_box(self, Vector3(0.88, 0.05, 0.72), Vector3(side * 5.55, 0.66, room_z + 0.60), accent, "Плед_" + number)
+        _visual_box(self, Vector3(0.14, 1.05, 1.66), Vector3(side * 6.62, 0.94, room_z + 0.18), wood, "Изголовье_" + number)
 
-		var lamp := OmniLight3D.new()
-		lamp.position = Vector3(center_x, 2.55, room_z + 1.2)
-		lamp.light_color = Color(1.0, 0.62, 0.36)
-		lamp.light_energy = 0.52
-		lamp.omni_range = 4.4
-		lamp.shadow_enabled = false
-		add_child(lamp)
-		_build_room_light_switch(side, room_z, number, lamp)
+        # Bedside furniture and working drawer.
+        _box(self, Vector3(0.72, 0.82, 0.72), Vector3(side * 6.93, 0.41, room_z + 0.18), wood, "Тумба_" + number)
+        _build_room_drawer(side, room_z, number)
+        _visual_box(self, Vector3(0.34, 0.035, 0.34), Vector3(side * 6.92, 0.84, room_z + 0.18), _material(Color(0.28, 0.21, 0.15)), "Книга_На_Тумбе_" + number)
+        var bedside_light := OmniLight3D.new()
+        bedside_light.position = Vector3(side * 6.90, 1.18, room_z + 0.18)
+        bedside_light.light_color = Color(1.0, 0.66, 0.37)
+        bedside_light.light_energy = 0.22
+        bedside_light.omni_range = 1.8
+        bedside_light.shadow_enabled = false
+        add_child(bedside_light)
+        _visual_box(self, Vector3(0.18, 0.26, 0.18), Vector3(side * 6.90, 1.04, room_z + 0.18), _material(Color(0.25, 0.17, 0.10)), "Основание_Лампы_" + number)
+
+        # Window opening in the outer wall, curtains and radiator below it.
+        _build_room_window(side, room_z, number)
+        _box(self, Vector3(0.25, 0.48, 1.22), Vector3(side * 6.99, 0.40, room_z - 0.70), _material(Color(0.31, 0.32, 0.31)), "Радиатор_" + number)
+        for vent in range(5):
+            _visual_box(self, Vector3(0.015, 0.34, 0.035), Vector3(side * 6.85, 0.40, room_z - 1.16 + float(vent) * 0.22), _material(Color(0.16, 0.17, 0.17)), "Ребро_Радиатора_" + number)
+
+        # TV, luggage stand and a compact work surface by the entry end.
+        _visual_box(self, Vector3(0.07, 0.62, 1.05), Vector3(side * 2.32, 1.88, room_z + 0.20), _material(Color(0.025, 0.03, 0.035), 0.22), "Телевизор_" + number)
+        _visual_box(self, Vector3(0.025, 0.53, 0.93), Vector3(side * 2.275, 1.88, room_z + 0.20), _material(Color(0.10, 0.14, 0.16), 0.16), "Экран_Телевизора_" + number)
+        _visual_box(self, Vector3(1.12, 0.10, 0.58), Vector3(side * 3.55, 0.70, room_z - 1.72), wood, "Письменный_Стол_" + number)
+        for leg_x in [-0.47, 0.47]:
+            for leg_z in [-0.21, 0.21]:
+                _visual_box(self, Vector3(0.07, 0.66, 0.07), Vector3(side * 3.55 + leg_x, 0.34, room_z - 1.72 + leg_z), wood, "Ножка_Стола_" + number)
+        _visual_box(self, Vector3(0.48, 0.07, 0.38), Vector3(side * 3.55, 0.80, room_z - 1.72), _material(Color(0.08, 0.085, 0.09), 0.35), "Папка_На_Столе_" + number)
+        _visual_box(self, Vector3(0.68, 0.10, 0.60), Vector3(side * 3.55, 0.52, room_z - 0.95), wood, "Сиденье_Стула_" + number)
+        _visual_box(self, Vector3(0.68, 0.72, 0.10), Vector3(side * 3.55, 0.87, room_z - 0.67), wood, "Спинка_Ст chair_" + number)
+
+        # En-suite bathroom separated from the sleeping area by a half-height wall.
+        _build_room_bathroom(side, room_z, number)
+
+        # A wall mirror and an air-conditioning unit finish the room silhouette.
+        _visual_box(self, Vector3(0.055, 0.90, 0.58), Vector3(side * 2.34, 1.78, room_z - 1.82), mirror, "Зеркало_" + number)
+        _visual_box(self, Vector3(0.86, 0.30, 0.34), Vector3(center_x, 2.72, room_z - 2.30), _material(Color(0.72, 0.70, 0.65)), "Кондиционер_" + number)
+        _visual_box(self, Vector3(0.72, 0.025, 0.08), Vector3(center_x, 2.62, room_z - 2.30), _material(Color(0.23, 0.24, 0.24)), "Решётка_Кондиционера_" + number)
+
+        var lamp := OmniLight3D.new()
+        lamp.position = Vector3(center_x, 2.55, room_z + 0.70)
+        lamp.light_color = Color(1.0, 0.62, 0.36)
+        lamp.light_energy = 0.56
+        lamp.omni_range = 4.8
+        lamp.shadow_enabled = false
+        add_child(lamp)
+        _build_room_light_switch(side, room_z, number, lamp)
+
+
+func _build_room_exterior_wall(side: float, room_z: float, number: String, wall_material: Material) -> void:
+    var window_width := 1.55
+    var window_center_z := room_z - 0.70
+    var left_edge := window_center_z - window_width * 0.5
+    var right_edge := window_center_z + window_width * 0.5
+    var left_length := left_edge - (room_z - ROOM_HALF_DEPTH)
+    var right_length := (room_z + ROOM_HALF_DEPTH) - right_edge
+
+    _box(self, Vector3(0.2, 3.2, left_length), Vector3(side * 7.35, 1.5, room_z - ROOM_HALF_DEPTH + left_length * 0.5), wall_material, "Номер_" + number + "_Наружная_Стена_Л")
+    _box(self, Vector3(0.2, 3.2, right_length), Vector3(side * 7.35, 1.5, right_edge + right_length * 0.5), wall_material, "Номер_" + number + "_Наружная_Стена_П")
+    _box(self, Vector3(0.2, 1.28, window_width), Vector3(side * 7.35, 0.64, window_center_z), wall_material, "Подоконная_Стена_" + number)
+    _box(self, Vector3(0.2, 0.76, window_width), Vector3(side * 7.35, 2.82, window_center_z), wall_material, "Верхняя_Стена_Окна_" + number)
+
+
+func _build_room_window(side: float, room_z: float, number: String) -> void:
+    var window_z := room_z - 0.70
+    var glass := StandardMaterial3D.new()
+    glass.albedo_color = Color(0.12, 0.18, 0.22, 0.40)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.roughness = 0.18
+    glass.metallic = 0.12
+    var frame := _material(Color(0.12, 0.085, 0.055), 0.52)
+    var curtain := _material(Color(0.24, 0.19, 0.16))
+    var inside_x := side * 7.22
+
+    _visual_box(self, Vector3(0.045, 1.08, 1.42), Vector3(inside_x, 1.86, window_z), glass, "Стекло_Окна_" + number)
+    _visual_box(self, Vector3(0.10, 0.09, 1.72), Vector3(inside_x - side * 0.025, 2.42, window_z), frame, "Верхняя_Рама_Окна_" + number)
+    _visual_box(self, Vector3(0.10, 0.10, 1.72), Vector3(inside_x - side * 0.025, 1.30, window_z), frame, "Подоконник_" + number)
+    for offset in [-0.82, 0.82]:
+        _visual_box(self, Vector3(0.10, 1.22, 0.10), Vector3(inside_x - side * 0.025, 1.86, window_z + offset), frame, "Боковая_Рама_Окна_" + number)
+        _visual_box(self, Vector3(0.12, 1.38, 0.22), Vector3(inside_x - side * 0.12, 1.88, window_z + offset * 0.72), curtain, "Штора_" + number)
+    _visual_box(self, Vector3(0.06, 0.07, 1.58), Vector3(inside_x - side * 0.08, 2.51, window_z), frame, "Карниз_" + number)
+    _visual_box(self, Vector3(0.035, 1.05, 0.04), Vector3(inside_x - side * 0.06, 1.85, window_z), frame, "Перемычка_Окна_" + number)
+
+
+func _build_room_bathroom(side: float, room_z: float, number: String) -> void:
+    var tile := _material(Color(0.36, 0.35, 0.31))
+    var porcelain := _material(Color(0.76, 0.75, 0.69), 0.28)
+    var chrome := _material(Color(0.42, 0.46, 0.46), 0.24)
+    var glass := StandardMaterial3D.new()
+    glass.albedo_color = Color(0.48, 0.61, 0.63, 0.23)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.roughness = 0.12
+
+    # Tile floor and partition leave a clear doorway on the corridor-facing side.
+    _visual_box(self, Vector3(2.15, 0.025, 1.78), Vector3(side * 6.20, 0.018, room_z + 1.64), tile, "Плитка_Санузла_" + number)
+    _box(self, Vector3(2.32, 2.15, 0.12), Vector3(side * 6.18, 1.075, room_z + 0.78), _material(Color(0.29, 0.27, 0.23)), "Перегородка_Санузла_" + number)
+    _visual_box(self, Vector3(0.035, 2.12, 0.12), Vector3(side * 5.00, 1.06, room_z + 0.78), chrome, "Профиль_Санузла_" + number)
+
+    # Shower tray, translucent screen and fixtures along the outer wall.
+    _box(self, Vector3(1.55, 0.14, 0.78), Vector3(side * 5.95, 0.10, room_z + 2.12), porcelain, "Поддон_Душа_" + number)
+    _visual_box(self, Vector3(0.045, 1.78, 0.78), Vector3(side * 5.20, 1.03, room_z + 2.10), glass, "Стекло_Душа_" + number)
+    _visual_box(self, Vector3(0.07, 1.90, 0.07), Vector3(side * 5.18, 1.02, room_z + 2.10), chrome, "Стойка_Душа_" + number)
+    _visual_box(self, Vector3(0.22, 0.06, 0.22), Vector3(side * 5.18, 1.85, room_z + 2.10), chrome, "Лейка_Душа_" + number)
+
+    # Toilet with cistern.
+    _visual_box(self, Vector3(0.55, 0.38, 0.62), Vector3(side * 6.14, 0.24, room_z + 1.48), porcelain, "Основание_Унитаза_" + number)
+    _visual_box(self, Vector3(0.55, 0.54, 0.18), Vector3(side * 6.14, 0.68, room_z + 1.16), porcelain, "Бачок_Унитаза_" + number)
+    _visual_box(self, Vector3(0.58, 0.09, 0.64), Vector3(side * 6.14, 0.48, room_z + 1.50), chrome, "Сиденье_Унитаза_" + number)
+
+    # Vanity, basin, mirror and towel rail.
+    _box(self, Vector3(0.82, 0.75, 0.54), Vector3(side * 6.91, 0.38, room_z + 1.62), wood, "Тумба_Раковины_" + number)
+    _visual_box(self, Vector3(0.88, 0.10, 0.62), Vector3(side * 6.91, 0.80, room_z + 1.62), porcelain, "Раковина_" + number)
+    _visual_box(self, Vector3(0.52, 0.045, 0.44), Vector3(side * 6.91, 1.40, room_z + 1.15), glass, "Зеркало_Ванной_" + number)
+    _visual_box(self, Vector3(0.38, 0.035, 0.055), Vector3(side * 6.48, 1.30, room_z + 1.98), chrome, "Полотенцедержатель_" + number)
+    _visual_box(self, Vector3(0.34, 0.24, 0.045), Vector3(side * 6.48, 1.16, room_z + 1.98), _material(Color(0.77, 0.73, 0.65)), "Полотенце_" + number)
+    _visual_box(self, Vector3(0.08, 0.05, 0.08), Vector3(side * 6.78, 1.19, room_z + 1.62), chrome, "Кран_" + number)
 
 
 func _build_room_drawer(side: float, room_z: float, number: String) -> void:
 	var drawer := StaticBody3D.new()
 	drawer.name = "Ящик_Тумбы_Номера_" + number
-	drawer.position = Vector3(side * 6.14, 0.63, room_z + 1.45)
+	drawer.position = Vector3(side * 6.48, 0.63, room_z + 0.18)
 	drawer.set_script(DRAWER_SCRIPT)
 	drawer.set("room_number", number)
 	drawer.set("slide_direction", -side)
@@ -344,3 +462,317 @@ func _spawn_player() -> void:
 	var player := PLAYER_SCENE.instantiate()
 	player.position = Vector3(0.0, 0.1, 9.0)
 	add_child(player)
+
+
+func _build_service_room() -> void:
+    var floor_mat := _material(Color(0.105, 0.11, 0.105))
+    var wall_mat := _material(Color(0.16, 0.17, 0.16))
+    var metal := _material(Color(0.31, 0.33, 0.32), 0.48)
+    var dark_metal := _material(Color(0.09, 0.105, 0.105), 0.5)
+    var white := _material(Color(0.67, 0.66, 0.60))
+    var wood := _material(Color(0.20, 0.15, 0.10))
+
+    _box(self, Vector3(8.0, 0.2, 6.2), Vector3(0.0, -0.1, -14.1), floor_mat, "Служебное_Помещение_Пол")
+    _box(self, Vector3(8.0, 0.2, 6.2), Vector3(0.0, 3.2, -14.1), wall_mat, "Служебное_Помещение_Потолок")
+    _box(self, Vector3(0.2, 3.2, 6.2), Vector3(-4.0, 1.5, -14.1), wall_mat, "Служебная_Стена_Л")
+    _box(self, Vector3(0.2, 3.2, 6.2), Vector3(4.0, 1.5, -14.1), wall_mat, "Служебная_Стена_П")
+    _box(self, Vector3(8.0, 3.2, 0.2), Vector3(0.0, 1.5, -17.2), wall_mat, "Служебная_Задняя_Стена")
+    _box(self, Vector3(2.9, 3.2, 0.2), Vector3(-2.55, 1.5, -11.0), wall_mat, "Служебный_Проём_Л")
+    _box(self, Vector3(2.9, 3.2, 0.2), Vector3(2.55, 1.5, -11.0), wall_mat, "Служебный_Проём_П")
+    _box(self, Vector3(8.0, 0.52, 0.2), Vector3(0.0, 2.94, -11.0), wall_mat, "Служебный_Проём_Верх")
+    for x in [-1.12, 1.12]:
+        _visual_box(self, Vector3(0.12, 2.25, 0.12), Vector3(x, 1.12, -10.88), wood, "Обналичка_Служебной_Двери")
+    _visual_box(self, Vector3(2.35, 0.08, 0.28), Vector3(0.0, 2.35, -10.88), metal, "Табличка_Служебная")
+
+    # Shelving and labelled storage bins.
+    for shelf_y in [0.75, 1.55, 2.35]:
+        _visual_box(self, Vector3(3.0, 0.08, 0.42), Vector3(-2.35, shelf_y, -16.65), metal, "Полка_Склада")
+    for bin_x in [-3.35, -2.35, -1.35]:
+        for bin_y in [1.05, 1.85]:
+            _visual_box(self, Vector3(0.66, 0.42, 0.36), Vector3(bin_x, bin_y, -16.55), _material(Color(0.34, 0.36, 0.33)), "Контейнер_Склада")
+            _visual_box(self, Vector3(0.42, 0.035, 0.018), Vector3(bin_x, bin_y + 0.02, -16.35), white, "Этикетка_Контейнера")
+
+    # Laundry machines with doors and control panels.
+    for x in [0.0, 1.35]:
+        _box(self, Vector3(1.05, 1.35, 0.85), Vector3(x, 0.68, -16.45), white, "Стиральная_Машина")
+        _visual_box(self, Vector3(0.66, 0.66, 0.06), Vector3(x, 0.62, -15.99), dark_metal, "Люк_Стиральной_Машины")
+        _visual_box(self, Vector3(0.72, 0.10, 0.06), Vector3(x, 1.20, -15.98), metal, "Панель_Стиральной_Машины")
+        _visual_box(self, Vector3(0.10, 0.10, 0.07), Vector3(x + 0.34, 1.20, -15.93), _material(Color(0.65, 0.40, 0.17)), "Индикатор_Машины")
+    _visual_box(self, Vector3(1.1, 0.28, 0.9), Vector3(2.65, 1.95, -16.4), metal, "Водонагреватель")
+    _visual_box(self, Vector3(0.08, 1.65, 0.08), Vector3(3.12, 1.10, -16.4), dark_metal, "Труба_Водонагревателя")
+    _visual_box(self, Vector3(0.08, 1.65, 0.08), Vector3(2.18, 1.10, -16.4), dark_metal, "Труба_Водонагревателя")
+
+    # Cleaning trolley, mop and buckets.
+    _visual_box(self, Vector3(1.10, 0.12, 0.52), Vector3(-1.85, 0.72, -13.1), metal, "Тележка_Уборки")
+    for wheel_x in [-2.25, -1.45]:
+        for wheel_z in [-0.20, 0.20]:
+            var wheel := CylinderMesh.new()
+            wheel.top_radius = 0.09
+            wheel.bottom_radius = 0.09
+            wheel.height = 0.07
+            var wheel_instance := MeshInstance3D.new()
+            wheel_instance.mesh = wheel
+            wheel_instance.material_override = dark_metal
+            wheel_instance.position = Vector3(wheel_x, 0.48, -13.1 + wheel_z)
+            wheel_instance.rotation_degrees.z = 90.0
+            add_child(wheel_instance)
+    _visual_box(self, Vector3(0.62, 0.70, 0.42), Vector3(-1.85, 1.12, -13.1), _material(Color(0.42, 0.39, 0.30)), "Корзина_Тележки")
+    _visual_box(self, Vector3(0.45, 0.58, 0.42), Vector3(-3.1, 0.30, -12.55), _material(Color(0.22, 0.31, 0.34)), "Ведро")
+    _visual_box(self, Vector3(0.06, 1.70, 0.06), Vector3(-3.1, 1.12, -12.55), wood, "Швабра")
+    var service_light := OmniLight3D.new()
+    service_light.position = Vector3(0.0, 2.75, -14.2)
+    service_light.light_color = Color(0.78, 0.84, 0.78)
+    service_light.light_energy = 0.42
+    service_light.omni_range = 7.0
+    add_child(service_light)
+    _visual_box(self, Vector3(1.3, 0.08, 0.32), Vector3(0.0, 2.90, -14.2), white, "Светильник_Служебный")
+
+
+func _build_lobby() -> void:
+    var floor_mat := _material(Color(0.20, 0.19, 0.17))
+    var wall_mat := _material(Color(0.24, 0.22, 0.19))
+    var trim := _material(Color(0.34, 0.22, 0.12))
+    var wood := _material(Color(0.16, 0.105, 0.07))
+    var upholstery := _material(Color(0.23, 0.12, 0.11))
+    var brass := _material(Color(0.62, 0.43, 0.20), 0.4)
+    var screen := _material(Color(0.035, 0.055, 0.065), 0.25)
+
+    _box(self, Vector3(15.0, 0.2, 7.6), Vector3(0.0, -0.1, 14.8), floor_mat, "Холл_Пол")
+    _box(self, Vector3(15.0, 0.2, 7.6), Vector3(0.0, 3.2, 14.8), _material(Color(0.10, 0.095, 0.085)), "Холл_Потолок")
+    _box(self, Vector3(0.2, 3.2, 7.6), Vector3(-7.5, 1.5, 14.8), wall_mat, "Холл_Стена_Л")
+    _box(self, Vector3(0.2, 3.2, 7.6), Vector3(7.5, 1.5, 14.8), wall_mat, "Холл_Стена_П")
+    # Front wall is split around the main entrance; the player can walk through to the lot.
+    _box(self, Vector3(5.7, 3.2, 0.2), Vector3(-4.65, 1.5, 18.6), wall_mat, "Фасад_Л")
+    _box(self, Vector3(5.7, 3.2, 0.2), Vector3(4.65, 1.5, 18.6), wall_mat, "Фасад_П")
+    _box(self, Vector3(15.0, 0.52, 0.2), Vector3(0.0, 2.94, 18.6), wall_mat, "Фасадный_Козырёк")
+    for x in [-1.92, 1.92]:
+        _visual_box(self, Vector3(0.16, 2.5, 0.18), Vector3(x, 1.25, 18.48), trim, "Колонна_Входа")
+    _visual_box(self, Vector3(4.1, 0.16, 1.25), Vector3(0.0, 2.85, 18.0), trim, "Козырёк_Входа")
+    _visual_box(self, Vector3(4.15, 0.08, 0.18), Vector3(0.0, 2.74, 17.91), brass, "Полоса_Козырька")
+
+    # Floor zoning and reception counter.
+    _visual_box(self, Vector3(7.6, 0.025, 3.25), Vector3(0.0, 0.018, 13.0), _material(Color(0.13, 0.11, 0.095)), "Ковёр_Холла")
+    for x in [-3.2, -1.6, 0.0, 1.6, 3.2]:
+        _visual_box(self, Vector3(0.025, 0.012, 6.7), Vector3(x, 0.018, 14.8), trim, "Шов_Плитки_Холла")
+    _visual_box(self, Vector3(4.1, 1.02, 0.34), Vector3(0.0, 0.54, 15.05), wood, "Стойка_Регистрации")
+    _visual_box(self, Vector3(4.35, 0.13, 1.08), Vector3(0.0, 1.10, 14.95), trim, "Столешница_Регистрации")
+    _visual_box(self, Vector3(0.18, 0.18, 0.06), Vector3(0.0, 1.20, 14.36), brass, "Эмблема_Стойки")
+    _visual_box(self, Vector3(0.72, 0.48, 0.10), Vector3(-0.88, 1.48, 15.10), screen, "Монитор_Регистрации")
+    _visual_box(self, Vector3(0.56, 0.04, 0.38), Vector3(-0.88, 1.22, 15.13), screen, "Подставка_Монитора")
+    _visual_box(self, Vector3(0.38, 0.07, 0.28), Vector3(0.15, 1.20, 15.15), screen, "Клавиатура_Регистрации")
+    _visual_box(self, Vector3(0.30, 0.05, 0.22), Vector3(1.10, 1.20, 15.12), brass, "Подставка_Телефона")
+    _visual_box(self, Vector3(0.28, 0.22, 0.20), Vector3(1.10, 1.34, 15.12), wood, "Телефон_Регистрации")
+
+    # Backdrop and reception signage.
+    _visual_box(self, Vector3(5.0, 1.20, 0.12), Vector3(0.0, 2.15, 17.20), wood, "Панель_За_Стойкой")
+    var reception_label := Label3D.new()
+    reception_label.text = "RECEPTION"
+    reception_label.font_size = 56
+    reception_label.modulate = Color(0.82, 0.68, 0.48)
+    reception_label.outline_size = 8
+    reception_label.outline_modulate = Color(0.035, 0.025, 0.018)
+    reception_label.position = Vector3(0.0, 2.10, 17.11)
+    add_child(reception_label)
+
+    # Waiting area with two sofas, tables, wall lights and plants.
+    for side in [-1.0, 1.0]:
+        var sofa_x := side * 5.0
+        _visual_box(self, Vector3(2.25, 0.44, 0.92), Vector3(sofa_x, 0.45, 13.65), upholstery, "Диван_Холла")
+        _visual_box(self, Vector3(2.25, 0.62, 0.22), Vector3(sofa_x, 0.86, 14.02), upholstery, "Спинка_Дивана")
+        for arm_x in [-1.05, 1.05]:
+            _visual_box(self, Vector3(0.20, 0.65, 0.92), Vector3(sofa_x + arm_x, 0.60, 13.65), wood, "Подлокотник_Дивана")
+        _visual_box(self, Vector3(1.25, 0.38, 0.75), Vector3(sofa_x, 0.30, 15.45), wood, "Журнальный_Столик")
+        _visual_box(self, Vector3(1.17, 0.035, 0.67), Vector3(sofa_x, 0.52, 15.45), trim, "Столешница_Журнального_Столика")
+        _build_potted_plant(Vector3(side * 6.55, 0.0, 12.2), "Растение_Холла")
+        _visual_box(self, Vector3(0.68, 1.32, 0.42), Vector3(side * 6.95, 0.68, 16.65), _material(Color(0.12, 0.14, 0.15)), "Автомат_Напитков")
+        _visual_box(self, Vector3(0.48, 0.74, 0.035), Vector3(side * 6.95, 0.86, 16.42), _material(Color(0.10, 0.21, 0.23), 0.2), "Стекло_Автомата")
+        for shelf_y in [0.68, 0.96, 1.24]:
+            _visual_box(self, Vector3(0.38, 0.025, 0.08), Vector3(side * 6.95, shelf_y, 16.38), brass, "Полка_Автомата")
+
+    # Small office storage behind the desk, with an open route behind reception.
+    _visual_box(self, Vector3(0.12, 2.15, 3.1), Vector3(-3.15, 1.07, 17.0), trim, "Перегородка_Офиса_Л")
+    _visual_box(self, Vector3(0.12, 2.15, 3.1), Vector3(3.15, 1.07, 17.0), trim, "Перегородка_Офиса_П")
+    _visual_box(self, Vector3(1.45, 0.85, 0.55), Vector3(4.9, 0.43, 17.4), wood, "Шкаф_Ресепшена")
+    _visual_box(self, Vector3(0.045, 0.58, 0.50), Vector3(4.55, 1.25, 17.4), brass, "Ручка_Шкафа")
+
+    # Warm ceiling fixtures and entrance lighting.
+    for x in [-4.7, 0.0, 4.7]:
+        var lobby_light := OmniLight3D.new()
+        lobby_light.position = Vector3(x, 2.75, 14.65)
+        lobby_light.light_color = Color(1.0, 0.70, 0.43)
+        lobby_light.light_energy = 0.56
+        lobby_light.omni_range = 5.5
+        lobby_light.shadow_enabled = false
+        add_child(lobby_light)
+        _visual_box(self, Vector3(0.62, 0.07, 0.28), Vector3(x, 2.94, 14.65), _material(Color(0.78, 0.62, 0.40)), "Плафон_Холла")
+    for x in [-1.5, 1.5]:
+        var entrance_light := OmniLight3D.new()
+        entrance_light.position = Vector3(x, 2.5, 18.0)
+        entrance_light.light_color = Color(1.0, 0.72, 0.45)
+        entrance_light.light_energy = 0.7
+        entrance_light.omni_range = 4.0
+        add_child(entrance_light)
+
+
+func _build_parking_and_exterior() -> void:
+    var asphalt := _material(Color(0.075, 0.082, 0.087))
+    var concrete := _material(Color(0.29, 0.29, 0.27))
+    var line_mat := _material(Color(0.72, 0.68, 0.54))
+    var grass := _material(Color(0.055, 0.095, 0.07))
+    var dark_metal := _material(Color(0.075, 0.085, 0.09), 0.45)
+
+    _box(self, Vector3(36.0, 0.2, 22.0), Vector3(0.0, -0.12, 30.0), asphalt, "Парковка_Асфальт")
+    _box(self, Vector3(15.0, 0.16, 1.15), Vector3(0.0, -0.01, 19.15), concrete, "Тротуар_Перед_Мотелем")
+    _box(self, Vector3(42.0, 0.25, 6.5), Vector3(0.0, -0.20, 43.8), asphalt, "Подъездная_Дорога")
+    _box(self, Vector3(36.0, 0.16, 1.0), Vector3(0.0, -0.02, 41.0), concrete, "Бордюр_Дороги")
+    _box(self, Vector3(2.5, 0.12, 22.0), Vector3(-19.0, -0.10, 30.0), grass, "Газон_Л")
+    _box(self, Vector3(2.5, 0.12, 22.0), Vector3(19.0, -0.10, 30.0), grass, "Газон_П")
+
+    # Painted parking bays and the access lane.
+    for index in range(11):
+        var x := -15.5 + float(index) * 3.1
+        _visual_box(self, Vector3(0.055, 0.014, 5.8), Vector3(x, -0.012, 25.0), line_mat, "Разметка_Парковки")
+    _visual_box(self, Vector3(31.0, 0.014, 0.055), Vector3(0.0, -0.012, 27.9), line_mat, "Линия_Парковки")
+    _visual_box(self, Vector3(31.0, 0.014, 0.055), Vector3(0.0, -0.012, 22.1), line_mat, "Линия_Парковки")
+
+    # Parked vehicles are intentionally low-poly and non-blocking for exploration.
+    _build_parked_car(Vector3(-10.0, 0.0, 25.0), Color(0.19, 0.23, 0.27), "Седан_Л")
+    _build_parked_car(Vector3(-3.3, 0.0, 25.0), Color(0.33, 0.12, 0.10), "Седан_Красный")
+    _build_parked_car(Vector3(4.0, 0.0, 25.0), Color(0.31, 0.30, 0.26), "Седан_Светлый")
+    _build_parked_car(Vector3(11.0, 0.0, 25.0), Color(0.12, 0.15, 0.14), "Универсал")
+
+    # Lamp posts illuminate both the parking row and the walkway.
+    _build_lamp_post(Vector3(-15.5, 0.0, 25.5), "Фонарь_Л")
+    _build_lamp_post(Vector3(15.5, 0.0, 25.5), "Фонарь_П")
+    _build_lamp_post(Vector3(0.0, 0.0, 35.5), "Фонарь_Дальний")
+
+    # Entrance sign and exterior service corner.
+    _visual_box(self, Vector3(2.55, 1.55, 0.18), Vector3(-12.8, 3.0, 17.4), dark_metal, "Щит_Вывески_Мотеля")
+    var sign_label := Label3D.new()
+    sign_label.text = "MOTEL"
+    sign_label.font_size = 72
+    sign_label.modulate = Color(0.86, 0.69, 0.46)
+    sign_label.outline_size = 9
+    sign_label.outline_modulate = Color(0.02, 0.025, 0.025)
+    sign_label.position = Vector3(-12.8, 3.05, 17.28)
+    add_child(sign_label)
+    _visual_box(self, Vector3(0.18, 3.6, 0.18), Vector3(-12.8, 1.8, 17.4), dark_metal, "Стойка_Вывески")
+    _visual_box(self, Vector3(2.1, 0.45, 0.08), Vector3(-12.8, 2.05, 17.27), _material(Color(0.19, 0.26, 0.23)), "Нижняя_Плашка_Вывески")
+
+    _box(self, Vector3(2.5, 1.35, 1.25), Vector3(-9.4, 0.68, 15.2), dark_metal, "Контейнер_Для_Мусора")
+    _visual_box(self, Vector3(2.58, 0.10, 1.32), Vector3(-9.4, 1.38, 15.2), _material(Color(0.13, 0.15, 0.15)), "Крышка_Контейнера")
+    _visual_box(self, Vector3(1.65, 0.78, 0.06), Vector3(-9.4, 0.77, 14.55), _material(Color(0.16, 0.19, 0.19)), "Дверца_Контейнера")
+    _visual_box(self, Vector3(0.08, 0.45, 0.07), Vector3(-8.72, 0.78, 14.49), concrete, "Ручка_Контейнера")
+
+    # Low landscaping frames the entrance and side edges.
+    for x in [-6.6, 6.6]:
+        _box(self, Vector3(1.7, 0.34, 0.8), Vector3(x, 0.07, 19.55), concrete, "Клумба_Входа")
+        _build_potted_plant(Vector3(x, 0.24, 19.55), "Куст_У_Входа")
+    for x in [-17.2, 17.2]:
+        for z in [22.0, 31.0, 38.0]:
+            _visual_box(self, Vector3(0.42, 0.30, 0.42), Vector3(x, 0.04, z), grass, "Куст_По_Краю")
+
+
+func _build_parked_car(center: Vector3, body_color: Color, car_name: String) -> void:
+    var car := Node3D.new()
+    car.name = car_name
+    car.position = center
+    add_child(car)
+    var body_mat := _material(body_color, 0.36)
+    var glass := StandardMaterial3D.new()
+    glass.albedo_color = Color(0.045, 0.075, 0.085, 0.82)
+    glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.roughness = 0.16
+    var rubber := _material(Color(0.025, 0.028, 0.03))
+    var chrome := _material(Color(0.42, 0.43, 0.42), 0.25)
+    var headlight := _material(Color(0.82, 0.73, 0.51))
+    headlight.emission_enabled = true
+    headlight.emission = Color(0.45, 0.30, 0.12)
+    var tail := _material(Color(0.42, 0.045, 0.03))
+    _visual_box(car, Vector3(1.88, 0.62, 4.05), Vector3(0.0, 0.72, 0.0), body_mat, "Кузов")
+    _visual_box(car, Vector3(1.42, 0.66, 2.08), Vector3(0.0, 1.30, 0.02), body_mat, "Крыша")
+    _visual_box(car, Vector3(1.30, 0.42, 1.82), Vector3(0.0, 1.34, 0.02), glass, "Остекление")
+    _visual_box(car, Vector3(1.86, 0.15, 0.16), Vector3(0.0, 0.39, -2.02), chrome, "Передний_Бампер")
+    _visual_box(car, Vector3(1.86, 0.15, 0.16), Vector3(0.0, 0.39, 2.02), chrome, "Задний_Бампер")
+    for x in [-0.58, 0.58]:
+        _visual_box(car, Vector3(0.34, 0.18, 0.06), Vector3(x, 0.82, -2.055), headlight, "Фара")
+        _visual_box(car, Vector3(0.34, 0.18, 0.06), Vector3(x, 0.82, 2.055), tail, "Задний_Фонарь")
+    for x in [-1.0, 1.0]:
+        for z in [-1.28, 1.28]:
+            var wheel_mesh := CylinderMesh.new()
+            wheel_mesh.top_radius = 0.34
+            wheel_mesh.bottom_radius = 0.34
+            wheel_mesh.height = 0.22
+            wheel_mesh.radial_segments = 12
+            var wheel := MeshInstance3D.new()
+            wheel.mesh = wheel_mesh
+            wheel.material_override = rubber
+            wheel.position = Vector3(x, 0.40, z)
+            wheel.rotation_degrees.z = 90.0
+            car.add_child(wheel)
+            var hub := CylinderMesh.new()
+            hub.top_radius = 0.16
+            hub.bottom_radius = 0.16
+            hub.height = 0.23
+            hub.radial_segments = 12
+            var hub_instance := MeshInstance3D.new()
+            hub_instance.mesh = hub
+            hub_instance.material_override = chrome
+            hub_instance.position = Vector3(x * 1.008, 0.40, z)
+            hub_instance.rotation_degrees.z = 90.0
+            car.add_child(hub_instance)
+
+
+func _build_lamp_post(position: Vector3, post_name: String) -> void:
+    var metal := _material(Color(0.075, 0.085, 0.085), 0.52)
+    var lamp_mat := _material(Color(0.85, 0.66, 0.38))
+    lamp_mat.emission_enabled = true
+    lamp_mat.emission = Color(0.68, 0.40, 0.16)
+    var base := CylinderMesh.new()
+    base.top_radius = 0.28
+    base.bottom_radius = 0.34
+    base.height = 0.25
+    var base_instance := MeshInstance3D.new()
+    base_instance.mesh = base
+    base_instance.material_override = metal
+    base_instance.position = position + Vector3(0.0, 0.12, 0.0)
+    add_child(base_instance)
+    var pole := CylinderMesh.new()
+    pole.top_radius = 0.075
+    pole.bottom_radius = 0.12
+    pole.height = 5.3
+    var pole_instance := MeshInstance3D.new()
+    pole_instance.mesh = pole
+    pole_instance.material_override = metal
+    pole_instance.position = position + Vector3(0.0, 2.8, 0.0)
+    add_child(pole_instance)
+    _visual_box(self, Vector3(0.80, 0.12, 0.48), position + Vector3(0.0, 5.5, 0.0), metal, "Корпус_Фонаря")
+    _visual_box(self, Vector3(0.62, 0.045, 0.30), position + Vector3(0.0, 5.42, 0.0), lamp_mat, "Плафон_Фонаря")
+    var light := OmniLight3D.new()
+    light.position = position + Vector3(0.0, 5.25, 0.0)
+    light.light_color = Color(1.0, 0.70, 0.42)
+    light.light_energy = 1.15
+    light.omni_range = 11.0
+    light.omni_attenuation = 1.7
+    light.shadow_enabled = false
+    add_child(light)
+
+
+func _build_potted_plant(position: Vector3, plant_name: String) -> void:
+    var pot := _material(Color(0.18, 0.12, 0.085))
+    var soil := _material(Color(0.07, 0.055, 0.035))
+    var leaves := _material(Color(0.10, 0.20, 0.12))
+    _visual_box(self, Vector3(0.48, 0.42, 0.48), position + Vector3(0.0, 0.21, 0.0), pot, plant_name + "_Кашпо")
+    _visual_box(self, Vector3(0.42, 0.035, 0.42), position + Vector3(0.0, 0.43, 0.0), soil, plant_name + "_Земля")
+    for offset in [Vector3(0.0, 0.78, 0.0), Vector3(0.18, 0.70, 0.08), Vector3(-0.18, 0.70, -0.08), Vector3(0.08, 0.88, -0.14), Vector3(-0.12, 0.86, 0.14)]:
+        var leaf := SphereMesh.new()
+        leaf.radius = 0.24
+        leaf.height = 0.72
+        leaf.radial_segments = 8
+        leaf.rings = 5
+        var leaf_instance := MeshInstance3D.new()
+        leaf_instance.mesh = leaf
+        leaf_instance.material_override = leaves
+        leaf_instance.position = position + offset
+        leaf_instance.scale = Vector3(0.82, 1.0, 0.72)
+        add_child(leaf_instance)
