@@ -305,8 +305,8 @@ func _add_corridor_details(root: Node3D) -> void:
 		_add_wall_lamp(root, Vector3(side * 2.0, 2.15, 5.6 - side * 0.4))
 
 func _add_wall_lamp(root: Node3D, pos: Vector3) -> void:
-	_add_box(root, "Бра_основание", Vector3(0.10, 0.34, 0.24), trim_material, pos + Vector3(-signf(pos.x) * 0.03, 0.0, 0.0))
-	_add_box(root, "Бра_свет", Vector3(0.14, 0.22, 0.34), lamp_material, pos + Vector3(-signf(pos.x) * 0.11, 0.0, 0.0))
+	_add_box(root, "Бра_основание", Vector3(0.10, 0.34, 0.24), pos + Vector3(-signf(pos.x) * 0.03, 0.0, 0.0), trim_material)
+	_add_box(root, "Бра_свет", Vector3(0.14, 0.22, 0.34), pos + Vector3(-signf(pos.x) * 0.11, 0.0, 0.0), lamp_material)
 	var light := OmniLight3D.new()
 	light.name = "Тёплый_свет_бра"
 	light.position = pos + Vector3(-signf(pos.x) * 0.22, 0.0, 0.0)
@@ -377,9 +377,6 @@ func _add_room_details(root: Node3D) -> void:
 
 func _add_box(root: Node3D, node_name: String, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
 	return _make_box(root, node_name, size, pos, material)
-
-func _add_box(root: Node3D, node_name: String, size: Vector3, pos: Vector3, material: Material, unused_position: Vector3) -> MeshInstance3D:
-	return _make_box(root, node_name, size, unused_position, material)
 
 func _make_box(root: Node3D, node_name: String, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
