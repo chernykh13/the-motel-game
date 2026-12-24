@@ -204,7 +204,7 @@ func _style_existing_geometry(root: Node) -> void:
 		var parent_name := str(mesh_instance.get_parent().name) if mesh_instance.get_parent() else ""
 		var key := (object_name + " " + parent_name).to_lower()
 
-		if "ковров" in key:
+		if "ковров" in key or "ковёр" in key:
 			mesh_instance.material_override = carpet_material
 		elif "покрывал" in key or "матрас" in key:
 			mesh_instance.material_override = fabric_material
