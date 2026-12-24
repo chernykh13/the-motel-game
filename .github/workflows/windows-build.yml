@@ -54,7 +54,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_EXE" --headless --path godot --editor --quit
+          "$GODOT_EXE" --headless --path godot --editor --quit 2>&1 | tee godot-validation.log
+          if grep -E "SCRIPT ERROR:|ERROR:" godot-validation.log; then
+            echo "Godot reported script or project errors."
+            exit 1
+          fi
 
       - name: Test patrol progression and save persistence
         shell: bash
@@ -67,7 +71,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_EXE" --headless --path godot --quit-after 5
+          "$GODOT_EXE" --headless --path godot --quit-after 5 2>&1 | tee godot-smoke.log
+          if grep -E "SCRIPT ERROR:|ERROR:" godot-smoke.log; then
+            echo "Playable scene reported runtime errors."
+            exit 1
+          fi
 
       - name: Export standalone Windows game
         shell: bash
