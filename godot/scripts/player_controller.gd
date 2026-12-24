@@ -64,8 +64,18 @@ var supply_shop_items: VBoxContainer
 var flashlight_battery_label: Label
 var flashlight_charge: float = 100.0
 const FLASHLIGHT_DRAIN_PER_SECOND: float = 0.30
+const SETTINGS_PATH := "user://motel_settings.cfg"
+
+var pause_menu_open: bool = false
+var pause_settings_open: bool = false
+var pause_menu_panel: PanelContainer
+var pause_settings_panel: PanelContainer
+var pause_tween: Tween
+var master_volume_value: float = 1.0
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_load_game_settings()
 	camera_rest_position = camera.position
 	camera.fov = base_fov
 	# Keep basic controls quietly visible; interaction prompts brighten on focus.
@@ -76,6 +86,7 @@ func _ready() -> void:
 	_create_patrol_map_ui()
 	_create_patrol_feedback_ui()
 	_create_supply_shop_ui()
+	_create_pause_menu_ui()
 	_create_flashlight_battery_hud()
 	_create_horror_post_process()
 	flashlight.visible = true
@@ -91,8 +102,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_supply_shop()
 		elif patrol_map_open:
 			_toggle_patrol_map()
+		elif pause_menu_open:
+			if pause_settings_open:
+				_show_pause_settings(false)
+			else:
+				_resume_game()
 		else:
-			_set_mouse_captured(not mouse_captured)
+			_open_pause_menu()
 		get_viewport().set_input_as_handled()
 		return
 
@@ -134,6 +150,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
+	if get_tree().paused:
+		return
 	_update_flashlight_battery(delta)
 	if patrol_map_open or supply_shop_open:
 		velocity.x = move_toward(velocity.x, 0.0, ground_deceleration * delta)
@@ -249,6 +267,203 @@ func _create_horror_post_process() -> void:
 	film_material.set_shader_parameter("chromatic_offset", 0.00045)
 	overlay.material = film_material
 	$HUD.add_child(overlay)
+
+
+func _create_pause_menu_ui() -> void:
+	pause_menu_panel = PanelContainer.new()
+	pause_menu_panel.name = "PauseMenu"
+	pause_menu_panel.visible = false
+	pause_menu_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+	pause_menu_panel.position = Vector2(-220.0, -205.0)
+	pause_menu_panel.size = Vector2(440.0, 410.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.025, 0.034, 0.038, 0.98)
+	style.border_color = Color(0.42, 0.34, 0.23, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 28.0
+	style.content_margin_right = 28.0
+	style.content_margin_top = 26.0
+	style.content_margin_bottom = 24.0
+	pause_menu_panel.add_theme_stylebox_override("panel", style)
+	var menu_layout := VBoxContainer.new()
+	menu_layout.add_theme_constant_override("separation", 13)
+	pause_menu_panel.add_child(menu_layout)
+	var title := Label.new()
+	title.text = "THE MOTEL"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color(0.84, 0.72, 0.53))
+	menu_layout.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "ПАУЗА  •  НОЧНАЯ СМЕНА"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 11)
+	subtitle.add_theme_color_override("font_color", Color(0.52, 0.62, 0.59))
+	menu_layout.add_child(subtitle)
+	var separator := HSeparator.new()
+	menu_layout.add_child(separator)
+	var resume_button := Button.new()
+	resume_button.text = "ПРОДОЛЖИТЬ"
+	resume_button.custom_minimum_size = Vector2(0.0, 48.0)
+	resume_button.pressed.connect(_resume_game)
+	menu_layout.add_child(resume_button)
+	var settings_button := Button.new()
+	settings_button.text = "НАСТРОЙКИ"
+	settings_button.custom_minimum_size = Vector2(0.0, 48.0)
+	settings_button.pressed.connect(func() -> void: _show_pause_settings(true))
+	menu_layout.add_child(settings_button)
+	var quit_button := Button.new()
+	quit_button.text = "СОХРАНИТЬ И ВЫЙТИ"
+	quit_button.custom_minimum_size = Vector2(0.0, 48.0)
+	quit_button.pressed.connect(_quit_to_desktop)
+	menu_layout.add_child(quit_button)
+	$HUD.add_child(pause_menu_panel)
+
+	pause_settings_panel = PanelContainer.new()
+	pause_settings_panel.name = "PauseSettings"
+	pause_settings_panel.visible = false
+	pause_settings_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_settings_panel.set_anchors_preset(Control.PRESET_CENTER)
+	pause_settings_panel.position = Vector2(-250.0, -220.0)
+	pause_settings_panel.size = Vector2(500.0, 440.0)
+	pause_settings_panel.add_theme_stylebox_override("panel", style.duplicate())
+	var settings_layout := VBoxContainer.new()
+	settings_layout.add_theme_constant_override("separation", 12)
+	pause_settings_panel.add_child(settings_layout)
+	var settings_title := Label.new()
+	settings_title.text = "НАСТРОЙКИ"
+	settings_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	settings_title.add_theme_font_size_override("font_size", 22)
+	settings_title.add_theme_color_override("font_color", Color(0.84, 0.72, 0.53))
+	settings_layout.add_child(settings_title)
+
+	var volume_label := Label.new()
+	volume_label.text = "ГРОМКОСТЬ"
+	volume_label.add_theme_font_size_override("font_size", 12)
+	volume_label.add_theme_color_override("font_color", Color(0.70, 0.76, 0.72))
+	settings_layout.add_child(volume_label)
+	var volume_slider := HSlider.new()
+	volume_slider.min_value = 0.0
+	volume_slider.max_value = 1.0
+	volume_slider.step = 0.01
+	volume_slider.value = master_volume_value
+	volume_slider.custom_minimum_size = Vector2(0.0, 28.0)
+	volume_slider.value_changed.connect(_on_master_volume_changed)
+	settings_layout.add_child(volume_slider)
+
+	var sensitivity_label := Label.new()
+	sensitivity_label.text = "ЧУВСТВИТЕЛЬНОСТЬ МЫШИ"
+	sensitivity_label.add_theme_font_size_override("font_size", 12)
+	sensitivity_label.add_theme_color_override("font_color", Color(0.70, 0.76, 0.72))
+	settings_layout.add_child(sensitivity_label)
+	var sensitivity_slider := HSlider.new()
+	sensitivity_slider.min_value = 0.0007
+	sensitivity_slider.max_value = 0.0035
+	sensitivity_slider.step = 0.0001
+	sensitivity_slider.value = mouse_sensitivity
+	sensitivity_slider.custom_minimum_size = Vector2(0.0, 28.0)
+	sensitivity_slider.value_changed.connect(_on_mouse_sensitivity_changed)
+	settings_layout.add_child(sensitivity_slider)
+
+	var fullscreen_toggle := CheckButton.new()
+	fullscreen_toggle.text = "Полноэкранный режим"
+	fullscreen_toggle.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	fullscreen_toggle.toggled.connect(_on_fullscreen_toggled)
+	settings_layout.add_child(fullscreen_toggle)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	settings_layout.add_child(spacer)
+	var back_button := Button.new()
+	back_button.text = "НАЗАД"
+	back_button.custom_minimum_size = Vector2(0.0, 46.0)
+	back_button.pressed.connect(func() -> void: _show_pause_settings(false))
+	settings_layout.add_child(back_button)
+	$HUD.add_child(pause_settings_panel)
+
+
+func _load_game_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) == OK:
+		mouse_sensitivity = clampf(float(config.get_value("settings", "mouse_sensitivity", mouse_sensitivity)), 0.0007, 0.0035)
+		master_volume_value = clampf(float(config.get_value("settings", "master_volume", master_volume_value)), 0.0, 1.0)
+		var fullscreen := bool(config.get_value("settings", "fullscreen", false))
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	_apply_master_volume()
+
+
+func _save_game_settings() -> void:
+	var config := ConfigFile.new()
+	config.set_value("settings", "mouse_sensitivity", mouse_sensitivity)
+	config.set_value("settings", "master_volume", master_volume_value)
+	config.set_value("settings", "fullscreen", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
+	var error := config.save(SETTINGS_PATH)
+	if error != OK:
+		push_warning("Не удалось сохранить настройки игры: %s" % error)
+
+
+func _apply_master_volume() -> void:
+	var master_bus := AudioServer.get_bus_index("Master")
+	if master_bus >= 0:
+		AudioServer.set_bus_volume_db(master_bus, linear_to_db(maxf(master_volume_value, 0.001)))
+
+
+func _on_master_volume_changed(value: float) -> void:
+	master_volume_value = clampf(value, 0.0, 1.0)
+	_apply_master_volume()
+
+
+func _on_mouse_sensitivity_changed(value: float) -> void:
+	mouse_sensitivity = clampf(value, 0.0007, 0.0035)
+
+
+func _on_fullscreen_toggled(enabled: bool) -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func _open_pause_menu() -> void:
+	if pause_menu_open:
+		return
+	pause_menu_open = true
+	pause_settings_open = false
+	MotelState.save_game()
+	get_tree().paused = true
+	mouse_captured = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	pause_settings_panel.visible = false
+	pause_menu_panel.visible = true
+	pause_menu_panel.modulate.a = 0.0
+	pause_menu_panel.scale = Vector2(0.96, 0.96)
+	pause_tween = create_tween()
+	pause_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pause_tween.tween_property(pause_menu_panel, "modulate:a", 1.0, 0.20)
+	pause_tween.parallel().tween_property(pause_menu_panel, "scale", Vector2.ONE, 0.24)
+
+
+func _show_pause_settings(show: bool) -> void:
+	pause_settings_open = show
+	pause_menu_panel.visible = not show
+	pause_settings_panel.visible = show
+	if not show:
+		_save_game_settings()
+
+
+func _resume_game() -> void:
+	if pause_settings_open:
+		_save_game_settings()
+	pause_menu_open = false
+	pause_settings_open = false
+	get_tree().paused = false
+	pause_menu_panel.visible = false
+	pause_settings_panel.visible = false
+	_set_mouse_captured(true)
+
+
+func _quit_to_desktop() -> void:
+	_save_game_settings()
+	MotelState.save_game()
+	get_tree().quit()
 
 
 func _create_flashlight_battery_hud() -> void:
