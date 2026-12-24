@@ -5,6 +5,7 @@ var floor_material: ShaderMaterial
 var carpet_material: ShaderMaterial
 var wood_material: ShaderMaterial
 var fabric_material: ShaderMaterial
+var curtain_material: ShaderMaterial
 var ceiling_material: ShaderMaterial
 var trim_material: StandardMaterial3D
 var brass_material: StandardMaterial3D
@@ -55,6 +56,8 @@ void fragment() {
 	float mid = fbm(uv * 19.0);
 	float grain = hash21(floor(uv * 420.0));
 	float stain = smoothstep(0.48, 0.82, fbm(uv * vec2(5.0, 8.0) + vec2(4.0, 1.0)));
+	float roughness_noise = fbm(uv * 43.0);
+	float bump_noise = fbm(uv * 67.0);
 	vec3 col = base_color.rgb;
 
 	if (surface_type == 0) {
@@ -95,7 +98,14 @@ void fragment() {
 
 	col *= 0.94 + grain * 0.075;
 	ALBEDO = clamp(col, vec3(0.006), vec3(0.88));
-	ROUGHNESS = 0.94;
+	NORMAL = normalize(NORMAL + vec3((mid - 0.5) * 0.035, (bump_noise - 0.5) * 0.03, (grain - 0.5) * 0.02));
+	ROUGHNESS = clamp(0.84 + roughness_noise * 0.13 + stain * 0.04, 0.72, 1.0);
+	if (surface_type == 1) {
+		ROUGHNESS = 0.99;
+	} else if (surface_type == 2) {
+		ROUGHNESS = clamp(0.73 + roughness_noise * 0.17, 0.68, 0.94);
+	}
+	SPECULAR = 0.18;
 }
 """
 
@@ -156,6 +166,7 @@ func _create_materials() -> void:
 	wood_material = _surface_material(Color(0.19, 0.105, 0.057), 2, 3.0)
 	ceiling_material = _surface_material(Color(0.19, 0.18, 0.145), 3, 3.0)
 	fabric_material = _surface_material(Color(0.31, 0.27, 0.21), 4, 3.0)
+	curtain_material = _surface_material(Color(0.105, 0.043, 0.038), 4, 2.4)
 
 	trim_material = StandardMaterial3D.new()
 	trim_material.albedo_color = Color(0.105, 0.069, 0.044)
@@ -232,6 +243,9 @@ func _style_environment(root: Node) -> void:
 		environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		environment.tonemap_exposure = 0.88
 		environment.tonemap_white = 1.18
+		environment.glow_enabled = true
+		environment.glow_intensity = 0.22
+		environment.glow_bloom = 0.035
 		environment.adjustment_enabled = true
 		environment.adjustment_brightness = 0.94
 		environment.adjustment_contrast = 1.14
@@ -374,6 +388,32 @@ func _add_room_details(root: Node3D) -> void:
 			Vector3(side * 7.22, 2.10, z + 0.80), trim_material)
 		_add_box(root, "Полотно_картины_" + number, Vector3(0.035, 0.58, 0.76),
 			Vector3(side * 7.175, 2.10, z + 0.80), fabric_material)
+
+		# Bedding, curtains and everyday room objects add scale and lived-in detail.
+		_add_box(root, "Изголовье_" + number, Vector3(0.18, 0.88, 1.52),
+			Vector3(side * 6.58, 0.78, z - 0.55), wood_material)
+		_add_box(root, "Подушка_" + number, Vector3(0.76, 0.14, 0.46),
+			Vector3(side * 5.55, 0.67, z - 1.0), fabric_material)
+		_add_box(root, "Шов_подушки_" + number, Vector3(0.56, 0.014, 0.014),
+			Vector3(side * 5.55, 0.744, z - 1.0), trim_material)
+		_add_box(root, "Сложенное_одеяло_" + number, Vector3(1.72, 0.09, 0.34),
+			Vector3(side * 5.55, 0.68, z - 0.02), curtain_material)
+
+		# A dark curtain frame breaks up the flat window opening.
+		_add_box(root, "Штора_Л_" + number, Vector3(0.34, 1.05, 0.09),
+			Vector3(window_x - 0.53, 1.91, window_z - 0.08), curtain_material)
+		_add_box(root, "Штора_П_" + number, Vector3(0.34, 1.05, 0.09),
+			Vector3(window_x + 0.53, 1.91, window_z - 0.08), curtain_material)
+		_add_box(root, "Карниз_штор_" + number, Vector3(1.62, 0.035, 0.035),
+			Vector3(window_x, 2.52, window_z - 0.08), brass_material)
+
+		# Simple telephone and waste bin are decorative, with no narrative interaction.
+		_add_box(root, "Телефон_" + number, Vector3(0.24, 0.075, 0.17),
+			Vector3(side * 4.30, 0.86, z + 1.69), trim_material)
+		_add_box(root, "Динамик_телефона_" + number, Vector3(0.16, 0.025, 0.10),
+			Vector3(side * 4.30, 0.908, z + 1.69), brass_material)
+		_add_cylinder(root, "Корзина_" + number, 0.16, 0.34, trim_material,
+			Vector3(side * 4.96, 0.18, z + 1.93))
 
 func _add_box(root: Node3D, node_name: String, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
 	return _make_box(root, node_name, size, pos, material)

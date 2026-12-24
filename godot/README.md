@@ -5,11 +5,11 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 ## Current prototype
 
 - First-person movement with WASD, mouse look and Shift sprint.
-- Mouse capture/release with Esc.
+- Pause menu on Esc; settings for mouse sensitivity, field of view and fullscreen mode are saved.
 - A toggleable flashlight on F.
 - Interaction ray and contextual Russian prompts on E.
 - A motel corridor with five room entrances.
-- Room interiors with basic furniture and warm practical lighting.
+- Room interiors with worn materials, bed dressing, curtains, bedside props and warm practical lighting.
 - Doors open and close on animated hinges; wall openings allow the player to enter rooms.
 - Five rooms track cleanliness, condition and occupancy.
 - Cleaning and repair use limited supplies; completing a task makes a room ready for booking.
@@ -20,7 +20,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Visitors have distinct dialogue and suspicious clues; accepting suspicious visitors increases the night danger level.
 - Night patrol: the corridor lighting changes, two strange incidents appear near room doors, and the player must inspect them with E. If the danger level is above zero, the second inspection triggers the shadow figure.
 - A first scripted corridor encounter: corridor lights flicker, a tall shadow-like figure appears at the far end, approaches briefly, then vanishes. It triggers once when the player explores the corridor.
-- Compatibility renderer and no real-time shadows to keep the first build suitable for older integrated GPUs.
+- Compatibility renderer, restrained glow and selective dynamic shadows to keep the game suitable for older integrated GPUs.
 
 ## Controls
 
@@ -31,7 +31,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - 1–5 — выбрать готовый номер для посетителя
 - 0 — отказать посетителю
 - F — включить или выключить фонарик
-- Esc — освободить или захватить курсор
+- Esc — открыть паузу / продолжить игру
 
 ## Run locally
 
