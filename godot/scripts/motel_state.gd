@@ -21,7 +21,8 @@ func set_room_property(room_number: String, property_name: String, value: bool) 
 		rooms[room_number] = {
 			"door_open": false,
 			"drawer_open": false,
-			"light_on": true
+			"light_on": true,
+			"inspected": false
 		}
 	if not rooms[room_number].has(property_name):
 		return
