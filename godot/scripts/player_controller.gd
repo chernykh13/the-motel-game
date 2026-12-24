@@ -17,6 +17,7 @@ extends CharacterBody3D
 @onready var hint: Label = $HUD/Hint
 @onready var reticle: Label = $HUD/Reticle
 @onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
+@onready var status_label: Label = $HUD/Status
 
 var mouse_captured: bool = false
 var camera_rest_position: Vector3
@@ -35,6 +36,8 @@ func _ready() -> void:
 	reticle.pivot_offset = reticle.size * 0.5
 	_set_mouse_captured(true)
 	flashlight.visible = true
+	status_label.text = MotelState.get_status_summary()
+	MotelState.status_changed.connect(_on_motel_status_changed)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -169,3 +172,6 @@ func _interact() -> void:
 	var target := ray.get_collider()
 	if target is Node and target.is_in_group("interactable") and target.has_method("interact"):
 		target.call("interact")
+
+func _on_motel_status_changed(summary: String) -> void:
+	status_label.text = summary
