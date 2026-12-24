@@ -64,7 +64,7 @@ void fragment() {
 	float roughness_noise = fbm(uv * 43.0);
 	float bump_noise = fbm(uv * 67.0);
 	vec3 col = base_color.rgb;
-	float surface_height = broad * 0.035 + mid * 0.02;
+	float surface_height = broad * 0.035 + mid * 0.02 + bump_noise * 0.008;
 	float bump_strength = 0.28;
 	float roughness_base = 0.93;
 	float roughness_span = 0.05;
@@ -84,7 +84,7 @@ void fragment() {
 		col *= 1.0 - stain * 0.34;
 		col += vec3(0.055, 0.043, 0.023) * motif * 0.23;
 		col *= 0.94 + vine * 0.045;
-		surface_height = broad * 0.075 + mid * 0.055 - stain * 0.045 + motif * 0.012;
+		surface_height = broad * 0.075 + mid * 0.055 + bump_noise * 0.012 - stain * 0.045 + motif * 0.012;
 		bump_strength = 0.34;
 		roughness_base = 0.945;
 		roughness_span = 0.045;
@@ -96,7 +96,7 @@ void fragment() {
 		col *= 0.66 + broad * 0.43 + weave * 0.12 + grain * 0.06;
 		col *= 0.78 + edge * 0.22;
 		col *= 1.0 - stain * 0.40;
-		surface_height = broad * 0.035 + mid * 0.026 + grain * 0.007;
+		surface_height = broad * 0.035 + mid * 0.026 + bump_noise * 0.009 + grain * 0.007;
 		bump_strength = 0.18;
 		roughness_base = 0.985;
 		roughness_span = 0.012;
@@ -107,7 +107,7 @@ void fragment() {
 		col *= 0.69 + broad * 0.35 + lines * 0.14;
 		col += vec3(0.065, 0.035, 0.014) * scratches;
 		col *= 1.0 - stain * 0.20;
-		surface_height = broad * 0.04 + lines * 0.02 + scratches * 0.045 - stain * 0.025;
+		surface_height = broad * 0.04 + lines * 0.02 + bump_noise * 0.016 + scratches * 0.045 - stain * 0.025;
 		bump_strength = 0.42;
 		roughness_base = 0.82;
 		roughness_span = 0.12;
@@ -117,7 +117,7 @@ void fragment() {
 		col *= 0.70 + broad * 0.45 + grain * 0.04;
 		col *= 1.0 - stain * 0.38;
 		col *= 1.0 - crack * 0.13;
-		surface_height = broad * 0.065 + mid * 0.02 + crack * 0.07 - stain * 0.04;
+		surface_height = broad * 0.065 + mid * 0.02 + bump_noise * 0.018 + crack * 0.07 - stain * 0.04;
 		bump_strength = 0.38;
 		roughness_base = 0.955;
 		roughness_span = 0.04;
@@ -126,7 +126,7 @@ void fragment() {
 		float thread = 0.5 + 0.5 * sin((uv.x + uv.y) * 280.0);
 		col *= 0.72 + broad * 0.38 + thread * 0.10 + grain * 0.035;
 		col *= 1.0 - stain * 0.22;
-		surface_height = broad * 0.03 + thread * 0.025 - stain * 0.02;
+		surface_height = broad * 0.03 + thread * 0.025 + bump_noise * 0.009 - stain * 0.02;
 		bump_strength = 0.20;
 		roughness_base = 0.94;
 		roughness_span = 0.04;
@@ -324,12 +324,15 @@ func _style_environment(root: Node) -> void:
 		environment.fog_sky_affect = 0.0
 
 	var lights := root.find_children("*", "OmniLight3D", true, false)
+	var shadow_slots := 0
 	for index in range(lights.size()):
 		var lamp := lights[index] as OmniLight3D
 		if not is_instance_valid(lamp):
 			continue
 		if lamp.omni_range >= 3.5:
-			lamp.shadow_enabled = index % 3 == 0
+			lamp.shadow_enabled = shadow_slots < 2
+			if lamp.shadow_enabled:
+				shadow_slots += 1
 			lamp.light_energy *= 0.86
 			lamp.light_color = Color(1.0, 0.67, 0.39)
 			lamp.set_meta("base_energy", lamp.light_energy)
