@@ -13,7 +13,12 @@ var supply_inventory: Dictionary = {
 }
 var completed_supply_tasks: Dictionary = {
 	"service_spill": false,
-	"service_light": false
+	"service_light": false,
+	"room_clean_01": false,
+	"room_clean_02": false,
+	"room_clean_03": false,
+	"room_clean_04": false,
+	"room_clean_05": false
 }
 
 const SUPPLY_CATALOG: Array[Dictionary] = [
@@ -286,9 +291,16 @@ func complete_supply_task(task_id: String, item_id: String) -> bool:
 	return true
 
 func get_maintenance_report() -> String:
-	var spill_status := "УБРАНО" if is_supply_task_completed("service_spill") else "ТРЕБУЕТ УБОРКИ"
+	var lines: Array[String] = ["ОБСЛУЖИВАНИЕ"]
+	var service_status := "УБРАНО" if is_supply_task_completed("service_spill") else "ТРЕБУЕТ УБОРКИ"
 	var light_status := "ИСПРАВНО" if is_supply_task_completed("service_light") else "ТРЕБУЕТ ЗАМЕНЫ ЛАМПЫ"
-	return "ОБСЛУЖИВАНИЕ\nСлужебное помещение: %s\nСвет служебной зоны: %s" % [spill_status, light_status]
+	lines.append("Служебное помещение: " + service_status)
+	lines.append("Свет служебной зоны: " + light_status)
+	for room_number in ["01", "02", "03", "04", "05"]:
+		var task_id := "room_clean_" + room_number
+		var status := "УБРАНО" if is_supply_task_completed(task_id) else "ТРЕБУЕТ УБОРКИ"
+		lines.append("Номер " + room_number + ": " + status)
+	return "\n".join(lines)
 
 func get_supply_inventory_report() -> String:
 	var lines: Array[String] = ["СКЛАД МОТЕЛЯ"]
