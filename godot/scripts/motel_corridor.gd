@@ -8,6 +8,8 @@ const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
 const DOOR_GAP_HALF: float = 0.82
 
+var corridor_lights: Array[OmniLight3D] = []
+
 const DOORS: Array[Dictionary] = [
 	{"number": "01", "side": -1.0, "z": 7.5},
 	{"number": "02", "side": 1.0, "z": 3.5},
@@ -94,6 +96,7 @@ func _build_corridor() -> void:
 		lamp.omni_attenuation = 2.0
 		lamp.shadow_enabled = false
 		add_child(lamp)
+		corridor_lights.append(lamp)
 		_box(self, Vector3(0.48, 0.06, 0.22), Vector3(0.0, 2.94, z), trim_mat, "Плафон")
 
 func _build_side_wall(side: float, material: Material) -> void:
@@ -237,6 +240,7 @@ func _on_first_encounter_triggered(body: Node3D, trigger: Area3D) -> void:
 	if not body.is_in_group("player"):
 		return
 	trigger.set_deferred("monitoring", false)
+	_flicker_corridor_lights()
 	var entity := Node3D.new()
 	entity.set_script(ENTITY_SCRIPT)
 	entity.position = Vector3(0.0, 0.0, -9.65)
@@ -244,3 +248,13 @@ func _on_first_encounter_triggered(body: Node3D, trigger: Area3D) -> void:
 	add_child(entity)
 	if body.has_method("show_horror_message"):
 		body.call("show_horror_message", "В КОНЦЕ КОРИДОРА КТО-ТО СТОИТ…")
+
+
+func _flicker_corridor_lights() -> void:
+	for pulse in range(9):
+		var dimmed := pulse % 2 == 0
+		for lamp in corridor_lights:
+			lamp.light_energy = 0.035 if dimmed else 0.58
+		await get_tree().create_timer(0.075 if dimmed else 0.12).timeout
+	for lamp in corridor_lights:
+		lamp.light_energy = 0.58
