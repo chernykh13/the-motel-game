@@ -819,6 +819,48 @@ func _build_parking_and_exterior() -> void:
     for x in [-17.2, 17.2]:
         for z in [22.0, 31.0, 38.0]:
             _visual_box(self, Vector3(0.42, 0.30, 0.42), Vector3(x, 0.04, z), grass, "Куст_По_Краю")
+    _build_parking_maintenance_task()
+
+
+
+func _build_parking_maintenance_task() -> void:
+    var task := StaticBody3D.new()
+    task.name = "Уборка_Парковки"
+    task.position = Vector3(-15.2, 0.10, 30.5)
+    task.set_script(SUPPLY_TASK_SCRIPT)
+    task.set("task_id", "parking_cleanup")
+    task.set("supply_id", "cleaning_kit")
+    task.set("task_title", "убрать мусор на парковке")
+    task.set("task_description", "МУСОР У КРАЯ ПАРКОВКИ\nНужно убрать загрязнённый участок и собрать оставленный мусор. Потребуется набор уборки.")
+    var stain_material := StandardMaterial3D.new()
+    stain_material.albedo_color = Color(0.095, 0.072, 0.048, 0.94)
+    stain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    stain_material.roughness = 1.0
+    var stain_mesh := CylinderMesh.new()
+    stain_mesh.top_radius = 0.43
+    stain_mesh.bottom_radius = 0.55
+    stain_mesh.height = 0.018
+    var stain := MeshInstance3D.new()
+    stain.name = "Загрязнение_Асфальта"
+    stain.mesh = stain_mesh
+    stain.material_override = stain_material
+    task.add_child(stain)
+    var litter_material := _material(Color(0.62, 0.59, 0.49))
+    for piece in range(3):
+        var litter_mesh := BoxMesh.new()
+        litter_mesh.size = Vector3(0.12, 0.018, 0.08)
+        var litter := MeshInstance3D.new()
+        litter.position = Vector3(-0.25 + float(piece) * 0.24, 0.018, 0.12 if piece % 2 == 0 else -0.13)
+        litter.rotation.y = float(piece) * 0.65
+        litter.mesh = litter_mesh
+        litter.material_override = litter_material
+        task.add_child(litter)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(1.05, 0.28, 1.05)
+    collision.shape = shape
+    task.add_child(collision)
+    add_child(task)
 
 
 func _build_parked_car(center: Vector3, body_color: Color, car_name: String) -> void:
