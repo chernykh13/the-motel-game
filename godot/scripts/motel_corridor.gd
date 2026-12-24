@@ -797,9 +797,9 @@ func _build_potted_plant(position: Vector3, plant_name: String) -> void:
 
 func _start_ambient_animations() -> void:
 	# Subtle, irregular light fluctuations give the motel a lived-in night atmosphere.
-	for node in get_tree().get_nodes_in_group("ambient_flicker"):
-		if node is Light3D:
-			var light := node as Light3D
+	for node in find_children("*", "OmniLight3D", true, false):
+		if node is OmniLight3D:
+			var light := node as OmniLight3D
 			var original_energy := light.light_energy
 			var tween := create_tween()
 			tween.set_loops()
