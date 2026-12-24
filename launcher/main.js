@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Notification } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
@@ -16,6 +16,10 @@ const legacyMotelInfoPath = path.join(userData, 'game-install.json');
 
 let mainWindow;
 const installingGames = new Set();
+const knownGameUpdates = new Map();
+let notifiedLauncherVersion = null;
+let gameUpdateTimer = null;
+let launcherUpdateTimer = null;
 
 function validateCatalog() {
   if (!Array.isArray(GAME_CATALOG) || GAME_CATALOG.length === 0) {
@@ -119,7 +123,7 @@ async function getGameLocalState(game) {
 }
 
 async function fetchLatestRelease(game) {
-  const releaseApi = 'https://api.github.com/repos/' + game.repository + '/releases/latest';
+  const releaseApi = 'https://api.github.com/repos/' + game.repository + '/releases?per_page=50';
   const response = await fetch(releaseApi, {
     headers: {
       Accept: 'application/vnd.github+json',
@@ -135,10 +139,27 @@ async function fetchLatestRelease(game) {
     throw new Error('Не удалось получить данные о версии игры. Код: ' + response.status);
   }
 
-  const release = await response.json();
-  const asset = (release.assets || []).find(item => item.name === game.archiveName);
-  if (!asset) throw new Error('В последнем релизе отсутствует архив ' + game.archiveName + '.');
+  const releases = await response.json();
+  const hasGameArchive = release =>
+    !release.draft &&
+    Array.isArray(release.assets) &&
+    release.assets.some(asset => asset.name === game.archiveName);
 
+  // Game builds use a dedicated prerelease channel (game-*).
+  // Launcher releases remain stable and are consumed only by electron-updater.
+  const gameRelease = releases
+    .filter(release => release.prerelease && /^game-/.test(release.tag_name || '') && hasGameArchive(release))
+    .sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0))[0];
+
+  // Backward-compatible fallback for installations made before the channels were split.
+  const legacyRelease = releases
+    .filter(release => !release.prerelease && hasGameArchive(release))
+    .sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0))[0];
+
+  const release = gameRelease || legacyRelease;
+  if (!release) throw new Error('Для этой игры пока нет опубликованной сборки.');
+
+  const asset = release.assets.find(item => item.name === game.archiveName);
   const versionMatch = String(release.body || '').match(/GAME_VERSION=([a-f0-9._-]+)/i);
   return {
     tag: release.tag_name,
@@ -156,6 +177,43 @@ async function fetchLatestRelease(game) {
     publishedAt: release.published_at,
     notes: release.body || ''
   };
+}
+
+function showDesktopNotification(title, body, action = null) {
+  if (!Notification.isSupported()) return;
+  const notification = new Notification({ title, body, silent: false });
+  if (action) {
+    notification.on('click', () => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+      send('launcher:open-game', action);
+    });
+  }
+  notification.show();
+}
+
+function notifyGameUpdates(entries) {
+  for (const game of entries) {
+    if (!game.installed || !game.online || !game.updateAvailable || !game.latestGameVersion) continue;
+    const version = String(game.latestGameVersion);
+    if (knownGameUpdates.get(game.id) === version) continue;
+    knownGameUpdates.set(game.id, version);
+
+    const payload = {
+      gameId: game.id,
+      title: game.title,
+      version,
+      release: game.latestRelease || version
+    };
+    send('launcher:game-update-found', payload);
+    showDesktopNotification(
+      'Доступно обновление игры',
+      game.title + ' — версия ' + payload.release + '. Игру можно обновить отдельно от PLAYDECK.',
+      { gameId: game.id }
+    );
+  }
 }
 
 async function getLauncherState() {
@@ -181,7 +239,8 @@ async function checkGameUpdates(gameId) {
     releaseNotes: release.notes,
     releasePublishedAt: release.publishedAt,
     downloadSize: release.asset.size,
-    updateAvailable: !localState.installed || localState.gameVersion !== release.gameVersion,
+    updateAvailable: localState.installed && localState.gameVersion !== release.gameVersion,
+    installAvailable: !localState.installed,
     canLaunch: localState.installed,
     online: true,
     error: null
@@ -219,6 +278,7 @@ async function getCatalog() {
       };
     }
   }));
+  notifyGameUpdates(entries);
   return entries;
 }
 
@@ -423,6 +483,13 @@ function configureAutoUpdater() {
   autoUpdater.on('update-available', info => {
     send('launcher:updater', { state: 'available', version: info.version });
     status('Доступно обновление PLAYDECK: ' + info.version, 'success');
+    if (notifiedLauncherVersion !== info.version) {
+      notifiedLauncherVersion = info.version;
+      showDesktopNotification(
+        'Доступно обновление PLAYDECK',
+        'Новая версия ' + info.version + ' готова. Игры и их сохранения останутся на месте.'
+      );
+    }
   });
   autoUpdater.on('update-not-available', () => {
     send('launcher:updater', { state: 'current' });
@@ -443,6 +510,33 @@ function configureAutoUpdater() {
     send('launcher:updater', { state: 'error', message: error.message });
     status('Ошибка обновления лаунчера: ' + error.message, 'error');
   });
+}
+
+
+function startUpdateMonitors() {
+  const checkGames = async () => {
+    try {
+      const entries = await getCatalog();
+      send('launcher:catalog-refresh', entries);
+    } catch (error) {
+      status('Не удалось проверить обновления игр: ' + error.message, 'error');
+    }
+  };
+
+  // The renderer performs the first check. This one refreshes the catalog
+  // after startup, then repeats while PLAYDECK is open.
+  setTimeout(checkGames, 12000);
+  gameUpdateTimer = setInterval(checkGames, 15 * 60 * 1000);
+  if (gameUpdateTimer.unref) gameUpdateTimer.unref();
+
+  if (app.isPackaged) {
+    launcherUpdateTimer = setInterval(() => {
+      autoUpdater.checkForUpdates().catch(error => {
+        send('launcher:updater', { state: 'error', message: error.message });
+      });
+    }, 30 * 60 * 1000);
+    if (launcherUpdateTimer.unref) launcherUpdateTimer.unref();
+  }
 }
 
 function createWindow() {
@@ -479,6 +573,7 @@ app.whenReady().then(async () => {
       });
     }, 3500);
   }
+  startUpdateMonitors();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

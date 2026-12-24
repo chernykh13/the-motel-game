@@ -20,5 +20,8 @@ contextBridge.exposeInMainWorld('launcher', {
   onProgress: callback => subscribe('launcher:progress', callback),
   onStatus: callback => subscribe('launcher:status', callback),
   onUpdater: callback => subscribe('launcher:updater', callback),
-  onUpdaterProgress: callback => subscribe('launcher:updater-progress', callback)
+  onUpdaterProgress: callback => subscribe('launcher:updater-progress', callback),
+  onGameUpdateFound: callback => subscribe('launcher:game-update-found', callback),
+  onCatalogRefresh: callback => subscribe('launcher:catalog-refresh', callback),
+  onOpenGame: callback => subscribe('launcher:open-game', callback)
 });

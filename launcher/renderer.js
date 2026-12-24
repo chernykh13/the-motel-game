@@ -12,7 +12,9 @@ let selectedGameId = null;
 let filter = 'all';
 let query = '';
 let updaterState = 'unknown';
+let updaterVersion = null;
 let refreshing = false;
+const announcedGameUpdates = new Map();
 const downloads = new Map();
 const recent = [];
 
@@ -21,6 +23,7 @@ const pageTitles = {
   catalog: 'Каталог',
   library: 'Библиотека',
   downloads: 'Загрузки',
+  updates: 'Обновления',
   settings: 'Настройки',
   detail: 'Об игре'
 };
@@ -210,6 +213,47 @@ function downloadRow(item, isRecent = false) {
     '</div></article>';
 }
 
+function updatesView() {
+  const pendingGames = games.filter(item => item.installed && item.online && item.updateAvailable);
+  const hasLauncherUpdate = updaterState === 'available' || updaterState === 'downloaded';
+  const gameRows = pendingGames.map(item => {
+    return '<article class="update-item"><div class="update-icon game">G</div><div class="update-main">' +
+      '<strong>' + esc(item.title) + '</strong><span>Установлена ' + esc(item.gameRelease || 'неизвестная версия') +
+      ' · Доступна ' + esc(item.latestRelease || item.latestGameVersion) + '</span>' +
+      '<small>Обновление игры — без переустановки PLAYDECK</small></div>' +
+      '<button class="primary-button update-action" data-game-action="' + esc(item.id) + '">' +
+      '<img src="assets/icons/download.svg" alt=""><span>Обновить игру</span></button></article>';
+  }).join('');
+
+  const launcherRow = hasLauncherUpdate
+    ? '<article class="update-item"><div class="update-icon launcher">P</div><div class="update-main">' +
+      '<strong>PLAYDECK</strong><span>' +
+      (updaterState === 'downloaded' ? 'Обновление ' + esc(updaterVersion || '') + ' уже скачано' :
+        'Доступна версия ' + esc(updaterVersion || '')) +
+      '</span><small>Для завершения установки потребуется перезапуск лаунчера</small></div>' +
+      '<button class="primary-button update-action" type="button" data-check-launcher-update">' +
+      '<img src="assets/icons/update-now.svg" alt=""><span>' +
+      (updaterState === 'downloaded' ? 'Перезапустить' : 'Скачать обновление') +
+      '</span></button></article>'
+    : '<article class="update-item launcher-current"><div class="update-icon launcher">P</div>' +
+      '<div class="update-main"><strong>PLAYDECK</strong><span>Лаунчер работает отдельно от обновлений игр</span>' +
+      '<small>' + (updaterState === 'current' ? 'Установлена актуальная версия' : 'Статус версии будет проверен автоматически') +
+      '</small></div><button class="secondary-button update-action" type="button" data-check-launcher-update>Проверить</button></article>';
+
+  const empty = pendingGames.length === 0 && !hasLauncherUpdate;
+  return '<div class="page-inner"><div class="page-intro"><div><h2>Обновления</h2>' +
+    '<p>Игры и PLAYDECK обновляются независимо друг от друга.</p></div>' +
+    '<button class="secondary-button" type="button" data-refresh>Проверить игры</button></div>' +
+    '<div class="updates-section"><div class="section-row"><div><h2>Игры</h2><p>Обновление игры не требует обновления лаунчера.</p></div>' +
+    '<span class="game-status ' + (pendingGames.length ? 'update' : 'installed') + '">' +
+    pendingGames.length + ' доступно</span></div>' +
+    (gameRows || '<div class="update-empty">Все установленные игры обновлены.</div>') +
+    '</div><div class="updates-section"><div class="section-row"><div><h2>Лаунчер</h2>' +
+    '<p>Обновление приложения устанавливается отдельно.</p></div></div>' + launcherRow + '</div>' +
+    (empty ? '<div class="updates-footnote">При появлении новой версии PLAYDECK покажет системное уведомление. Проверка выполняется автоматически.</div>' : '') +
+    '</div>';
+}
+
 function downloadView() {
   const active = Array.from(downloads.values());
   return '<div class="page-inner"><div class="page-intro"><div><h2>Загрузки и обновления</h2>' +
@@ -291,10 +335,17 @@ function render() {
   count.hidden = downloads.size === 0;
   count.textContent = String(downloads.size);
 
+  const updatesCount = games.filter(item => item.installed && item.online && item.updateAvailable).length +
+    ((updaterState === 'available' || updaterState === 'downloaded') ? 1 : 0);
+  const updateCount = document.getElementById('update-count');
+  updateCount.hidden = updatesCount === 0;
+  updateCount.textContent = String(updatesCount);
+
   if (view === 'home') page.innerHTML = home();
   else if (view === 'catalog') page.innerHTML = games.length ? catalog() : catalogUnavailable();
   else if (view === 'library') page.innerHTML = library();
   else if (view === 'downloads') page.innerHTML = downloadView();
+  else if (view === 'updates') page.innerHTML = updatesView();
   else if (view === 'settings') page.innerHTML = settings();
   else if (view === 'detail') page.innerHTML = detail();
   else page.innerHTML = home();
@@ -331,6 +382,7 @@ async function refresh() {
       games.length && games.every(item => !item.online)
         ? 'Офлайн — установленные игры доступны'
         : 'Библиотека синхронизирована';
+    announcePendingGameUpdates();
     render();
   } catch (error) {
     toast(error.message || 'Не удалось подключиться к библиотеке.', 'error');
@@ -407,10 +459,12 @@ function onProgress(payload) {
 
 function setUpdaterStatus(next, version) {
   updaterState = next;
+  updaterVersion = version || updaterVersion;
   updateDot.hidden = next !== 'available' && next !== 'downloaded';
   updateLabel.textContent = next === 'available'
     ? 'Скачать обновление ' + (version || '')
     : next === 'downloaded' ? 'Перезапустить' : 'Обновить лаунчер';
+  if (typeof render === 'function') render();
 }
 
 async function checkUpdater() {
@@ -532,6 +586,44 @@ window.addEventListener('keydown', event => {
 });
 
 updateButton.addEventListener('click', checkUpdater);
+function handleGameUpdateFound(payload, showMessage = true) {
+  if (!payload || !payload.gameId || !payload.version) return;
+  if (announcedGameUpdates.get(payload.gameId) === payload.version) return;
+  announcedGameUpdates.set(payload.gameId, payload.version);
+  if (showMessage) {
+    toast((payload.title || 'Игра') + ': доступно обновление ' + (payload.release || payload.version) +
+      '. Его можно установить без обновления PLAYDECK.', 'success');
+  }
+}
+
+function announcePendingGameUpdates() {
+  for (const item of games) {
+    if (item.installed && item.online && item.updateAvailable && item.latestGameVersion) {
+      handleGameUpdateFound({
+        gameId: item.id,
+        title: item.title,
+        version: String(item.latestGameVersion),
+        release: item.latestRelease || item.latestGameVersion
+      });
+    }
+  }
+}
+
+window.launcher.onGameUpdateFound(payload => handleGameUpdateFound(payload));
+window.launcher.onCatalogRefresh(payload => {
+  if (!Array.isArray(payload)) return;
+  games = payload;
+  document.getElementById('connection-label').textContent =
+    games.length && games.every(item => !item.online)
+      ? 'Офлайн — установленные игры доступны'
+      : 'Библиотека синхронизирована';
+  announcePendingGameUpdates();
+  render();
+});
+window.launcher.onOpenGame(payload => {
+  if (payload && payload.gameId) openDetail(payload.gameId);
+});
+
 window.launcher.onProgress(onProgress);
 window.launcher.onStatus(payload => {
   if (payload?.message && payload.kind === 'error') toast(payload.message, 'error');
@@ -539,7 +631,7 @@ window.launcher.onStatus(payload => {
 window.launcher.onUpdater(payload => {
   if (payload.state === 'available') {
     setUpdaterStatus('available', payload.version);
-    toast('Доступно обновление PLAYDECK: ' + payload.version, 'success');
+    toast('Доступно обновление PLAYDECK: ' + payload.version + '. Его установка не затрагивает игры.', 'success');
   } else if (payload.state === 'downloaded') {
     setUpdaterStatus('downloaded', payload.version);
     toast('Обновление скачано. Перезапусти PLAYDECK для установки.', 'success');
