@@ -774,6 +774,7 @@ func _build_lamp_post(position: Vector3, post_name: String) -> void:
     light.omni_attenuation = 1.7
     light.shadow_enabled = false
     add_child(light)
+    light.add_to_group("ambient_flicker")
 
 
 func _build_potted_plant(position: Vector3, plant_name: String) -> void:
