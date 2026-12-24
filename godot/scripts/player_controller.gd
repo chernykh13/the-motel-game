@@ -19,6 +19,15 @@ extends CharacterBody3D
 @onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
 @onready var status_label: Label = $HUD/Status
 @onready var inspection_label: Label = $HUD/Inspection
+@onready var room_report_label: Label = $HUD/RoomReport
+
+const ROOM_LAYOUT: Array[Dictionary] = [
+	{"number": "01", "side": -1.0, "x": -4.75, "z": 7.5},
+	{"number": "02", "side": 1.0, "x": 4.75, "z": 3.5},
+	{"number": "03", "side": -1.0, "x": -4.75, "z": -0.5},
+	{"number": "04", "side": 1.0, "x": 4.75, "z": -4.5},
+	{"number": "05", "side": -1.0, "x": -4.75, "z": -8.5}
+]
 
 var mouse_captured: bool = false
 var camera_rest_position: Vector3
@@ -28,6 +37,8 @@ var flashlight_tween: Tween
 var reticle_tween: Tween
 var hint_tween: Tween
 var current_interaction_id: int = 0
+var current_room_number: String = ""
+var room_report_open: bool = false
 
 func _ready() -> void:
 	camera_rest_position = camera.position
@@ -39,6 +50,7 @@ func _ready() -> void:
 	flashlight.visible = true
 	status_label.text = MotelState.get_status_summary()
 	MotelState.status_changed.connect(_on_motel_status_changed)
+	MotelState.room_state_changed.connect(_on_room_state_changed)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -55,6 +67,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		head.rotate_x(-event.relative.y * mouse_sensitivity)
 		head.rotation.x = clamp(head.rotation.x, deg_to_rad(-78.0), deg_to_rad(78.0))
+		return
+
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
+		_toggle_room_report()
+		get_viewport().set_input_as_handled()
 		return
 
 	if event.is_action_pressed("flashlight"):
@@ -84,6 +101,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 
 	move_and_slide()
+	_update_room_report_context()
 	_update_camera_feedback(delta, sprinting, input_dir)
 	_update_hint(delta)
 
@@ -146,6 +164,8 @@ func _update_hint(delta: float) -> void:
 				hint.text = str(target.call("get_interaction_prompt"))
 				if target.has_method("get_inspection_text"):
 					hint.text += "   •   Q — осмотреть"
+				if not current_room_number.is_empty():
+					hint.text += "   •   R — отчёт комнаты"
 			else:
 				hint.text = str(target.get_meta("prompt", "Нажми E для взаимодействия"))
 			return
@@ -156,6 +176,8 @@ func _update_hint(delta: float) -> void:
 	reticle.modulate = reticle.modulate.lerp(Color(0.78, 0.80, 0.82), reticle_smoothing)
 	var flashlight_state := "включён" if flashlight.visible else "выключен"
 	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")"
+	if not current_room_number.is_empty():
+		hint.text += "   •   R — отчёт комнаты"
 
 func _animate_interaction_focus(focused: bool) -> void:
 	if is_instance_valid(reticle_tween):
@@ -182,9 +204,49 @@ func _interact() -> void:
 func _on_motel_status_changed(summary: String) -> void:
 	status_label.text = summary
 
+func _update_room_report_context() -> void:
+	var detected_room := ""
+	for room_data in ROOM_LAYOUT:
+		var room_x := float(room_data["x"])
+		var room_z := float(room_data["z"])
+		var side := float(room_data["side"])
+		var within_room_x := absf(global_position.x - room_x) <= 2.25
+		var within_room_z := absf(global_position.z - room_z) <= 2.25
+		var on_correct_side := global_position.x * side > 2.45
+		if within_room_x and within_room_z and on_correct_side:
+			detected_room = str(room_data["number"])
+			break
+
+	if detected_room == current_room_number:
+		return
+	current_room_number = detected_room
+	if current_room_number.is_empty():
+		room_report_open = false
+		room_report_label.visible = false
+	elif room_report_open:
+		_refresh_room_report()
+
+func _toggle_room_report() -> void:
+	if current_room_number.is_empty():
+		return
+	room_report_open = not room_report_open
+	room_report_label.visible = room_report_open
+	if room_report_open:
+		_refresh_room_report()
+
+func _refresh_room_report() -> void:
+	if current_room_number.is_empty():
+		return
+	room_report_label.text = MotelState.get_room_report(current_room_number)
+
+func _on_room_state_changed(room_number: String, _property_name: String, _value: bool) -> void:
+	if room_report_open and room_number == current_room_number:
+		_refresh_room_report()
+
 func _inspect_target() -> void:
 	if inspection_label.visible:
 		inspection_label.visible = false
+	room_report_label.visible = false
 		return
 	ray.force_raycast_update()
 	if not ray.is_colliding():
