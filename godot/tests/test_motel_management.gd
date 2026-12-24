@@ -118,6 +118,13 @@ func _run_tests() -> void:
 			_expect(camera_viewport != null and camera_viewport.world_3d != null, "Security cameras should share the live motel world.")
 			_expect(not paused, "The game should continue while the live camera monitor is open.")
 			_expect(bool(player.get("camera_monitor_active")), "The player should be locked while using the camera monitor.")
+			var camera_label := pause_menu.get("camera_label") as Label
+			var initial_camera_label := camera_label.text if camera_label != null else ""
+			_expect(camera_label != null and initial_camera_label.contains("LIVE"), "Camera monitor should identify the live feed.")
+			pause_menu.call("_change_camera", 1)
+			_expect(camera_label != null and camera_label.text != initial_camera_label, "Switching channels should change the active camera feed.")
+			pause_menu.call("_change_camera", -1)
+			_expect(camera_label != null and camera_label.text == initial_camera_label, "Previous channel should restore the first camera feed.")
 			pause_menu.call("return_to_ledger")
 			await process_frame
 			_expect(paused, "Returning to the ledger should pause the game again.")
