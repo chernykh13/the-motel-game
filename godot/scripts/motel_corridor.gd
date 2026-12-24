@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
+const LIGHT_SWITCH_SCRIPT := preload("res://scripts/room_light_switch.gd")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -194,6 +195,38 @@ func _build_rooms() -> void:
 		lamp.omni_range = 4.4
 		lamp.shadow_enabled = false
 		add_child(lamp)
+		_build_room_light_switch(side, room_z, number, lamp)
+
+func _build_room_light_switch(side: float, room_z: float, number: String, room_light: OmniLight3D) -> void:
+	var switch := StaticBody3D.new()
+	switch.name = "Выключатель_Номера_" + number
+	switch.position = Vector3(side * 2.34, 1.35, room_z + 1.02)
+	switch.set_script(LIGHT_SWITCH_SCRIPT)
+	switch.set("room_number", number)
+	switch.set("room_light", room_light)
+	switch.add_to_group("interactable")
+	add_child(switch)
+
+	var plate_mesh := BoxMesh.new()
+	plate_mesh.size = Vector3(0.07, 0.26, 0.18)
+	var plate := MeshInstance3D.new()
+	plate.mesh = plate_mesh
+	plate.material_override = _material(Color(0.07, 0.075, 0.078), 0.45)
+	switch.add_child(plate)
+
+	var button_mesh := BoxMesh.new()
+	button_mesh.size = Vector3(0.035, 0.09, 0.055)
+	var button_visual := MeshInstance3D.new()
+	button_visual.mesh = button_mesh
+	button_visual.position = Vector3(-side * 0.045, 0.0, 0.0)
+	button_visual.material_override = _material(Color(0.62, 0.52, 0.36), 0.4)
+	switch.add_child(button_visual)
+
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.16, 0.32, 0.24)
+	collision.shape = shape
+	switch.add_child(collision)
 
 func _build_doors() -> void:
 	var door_material := _material(Color(0.105, 0.065, 0.04))
