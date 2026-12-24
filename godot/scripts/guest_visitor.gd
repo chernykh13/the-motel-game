@@ -8,6 +8,7 @@ var manager: Node
 var decided: bool = false
 var visual_root: Node3D
 var visual_time: float = 0.0
+var walking: bool = false
 
 func setup(data: Dictionary, motel_manager: Node) -> void:
 	guest_name = str(data.get("name", "Незнакомец"))
@@ -33,9 +34,16 @@ func _process(delta: float) -> void:
 	visual_time += delta
 	var breathing := sin(visual_time * 2.0) * 0.012
 	var sway := sin(visual_time * 0.72) * 0.018
-	visual_root.position.y = breathing
-	visual_root.rotation.y = sway
-	visual_root.rotation.z = sin(visual_time * 1.15) * 0.008
+	if walking:
+		var step_cycle := sin(visual_time * 9.0)
+		visual_root.position.y = absf(step_cycle) * 0.028
+		visual_root.rotation.x = step_cycle * 0.012
+		visual_root.rotation.z = cos(visual_time * 9.0) * 0.018
+	else:
+		visual_root.position.y = breathing
+		visual_root.rotation.x = 0.0
+		visual_root.rotation.y = sway
+		visual_root.rotation.z = sin(visual_time * 1.15) * 0.008
 
 func interact() -> void:
 	if decided:
@@ -54,6 +62,7 @@ func resolve_decision(accepted: bool, room_number: String = "") -> void:
 	if decided:
 		return
 	decided = true
+	walking = true
 	if manager and manager.has_method("on_guest_decision"):
 		manager.call("on_guest_decision", self, accepted, room_number)
 	var tween := create_tween()
