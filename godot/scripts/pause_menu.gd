@@ -15,6 +15,7 @@ var is_open: bool = false
 var ledger_panel: PanelContainer
 var ledger_title: Label
 var ledger_content: Label
+var ledger_status: Label
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -206,10 +207,10 @@ func show_ledger(title: String, contents: String) -> void:
 		ledger_panel.anchor_top = 0.5
 		ledger_panel.anchor_right = 0.5
 		ledger_panel.anchor_bottom = 0.5
-		ledger_panel.offset_left = -290.0
-		ledger_panel.offset_top = -255.0
-		ledger_panel.offset_right = 290.0
-		ledger_panel.offset_bottom = 255.0
+		ledger_panel.offset_left = -310.0
+		ledger_panel.offset_top = -320.0
+		ledger_panel.offset_right = 310.0
+		ledger_panel.offset_bottom = 320.0
 		var ledger_style := StyleBoxFlat.new()
 		ledger_style.bg_color = Color(0.035, 0.038, 0.035, 0.99)
 		ledger_style.border_color = Color(0.42, 0.33, 0.21, 0.95)
@@ -233,24 +234,53 @@ func show_ledger(title: String, contents: String) -> void:
 		layout.add_child(ledger_title)
 
 		ledger_content = Label.new()
-		ledger_content.custom_minimum_size = Vector2(510, 300)
+		ledger_content.custom_minimum_size = Vector2(560, 250)
 		ledger_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ledger_content.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		ledger_content.add_theme_font_size_override("font_size", 15)
 		ledger_content.add_theme_color_override("font_color", Color(0.78, 0.73, 0.63))
 		layout.add_child(ledger_content)
 
+		ledger_status = Label.new()
+		ledger_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ledger_status.add_theme_font_size_override("font_size", 11)
+		ledger_status.add_theme_color_override("font_color", Color(0.73, 0.63, 0.43))
+		layout.add_child(ledger_status)
+
+		var buy_cleaning_button := _make_button("ДОКУПИТЬ СРЕДСТВА ×2  —  45 ₽", layout)
+		buy_cleaning_button.pressed.connect(_purchase_supplies.bind("cleaning"))
+		var buy_parts_button := _make_button("ДОКУПИТЬ ДЕТАЛИ ×2  —  60 ₽", layout)
+		buy_parts_button.pressed.connect(_purchase_supplies.bind("parts"))
+
 		var close_button := _make_button("ЗАКРЫТЬ ЖУРНАЛ", layout)
 		close_button.pressed.connect(close_pause)
 
 	ledger_title.text = title
 	ledger_content.text = contents
+	if is_instance_valid(ledger_status):
+		ledger_status.text = ""
 	pause_panel.visible = false
 	ledger_panel.visible = true
 	overlay.visible = true
 	is_open = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _purchase_supplies(kind: String) -> void:
+	if not is_instance_valid(player):
+		return
+	var manager := player.get_parent()
+	if not is_instance_valid(manager):
+		return
+	var purchased := false
+	if kind == "cleaning" and manager.has_method("purchase_cleaning_supplies"):
+		purchased = bool(manager.call("purchase_cleaning_supplies"))
+	elif kind == "parts" and manager.has_method("purchase_spare_parts"):
+		purchased = bool(manager.call("purchase_spare_parts"))
+	if manager.has_method("get_guest_ledger"):
+		ledger_content.text = str(manager.call("get_guest_ledger"))
+	if is_instance_valid(ledger_status):
+		ledger_status.text = "ЗАПАСЫ ПОПОЛНЕНЫ" if purchased else "НЕДОСТАТОЧНО ДЕНЕГ ИЛИ НЕТ МЕСТА НА СКЛАДЕ"
 
 func toggle_pause() -> void:
 	if not is_instance_valid(player) or bool(player.get("is_dead")):

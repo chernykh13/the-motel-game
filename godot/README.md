@@ -16,6 +16,8 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Visitors are assigned to a specific available room; successful check-ins add to the cash balance.
 - The HUD shows cash, ready rooms, occupancy and remaining supplies.
 - An interactive reception desk opens a ledger with room occupancy, guest assignments, room condition and supply counts.
+- Cleaning supplies and spare parts can be replenished from the ledger using motel cash; each stock type has a capacity limit.
+- Rooms that need both cleaning and repair spawn two separate service tasks.
 - Motel management state is automatically saved to the user's Godot data folder after room service and booking.
 - A first daytime shift loop with three visitors arriving at intervals. Choose a ready room for a visitor or refuse the booking.
 - Visitors have distinct dialogue and suspicious clues; accepting suspicious visitors increases the night danger level.

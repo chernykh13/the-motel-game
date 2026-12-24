@@ -10,6 +10,10 @@ const RECEPTION_SCRIPT := preload("res://scripts/reception_desk.gd")
 const VISUAL_OVERHAUL_SCRIPT := preload("res://scripts/horror_visual_overhaul.gd")
 const SAVE_PATH := "user://motel_save.json"
 const SAVE_VERSION := 1
+const CLEANING_BUNDLE_PRICE: int = 45
+const PARTS_BUNDLE_PRICE: int = 60
+const SUPPLY_BUNDLE_SIZE: int = 2
+const MAX_SUPPLY_STOCK: int = 10
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -342,8 +346,9 @@ func _build_doors() -> void:
 
 func get_guest_ledger() -> String:
 	var report := "КАССА: " + str(cash_balance) + " ₽\n"
-	report += "СРЕДСТВА ДЛЯ УБОРКИ: " + str(cleaning_supplies) + "\n"
-	report += "ЗАПАСНЫЕ ДЕТАЛИ: " + str(spare_parts) + "\n\n"
+	report += "СРЕДСТВА ДЛЯ УБОРКИ: " + str(cleaning_supplies) + "/" + str(MAX_SUPPLY_STOCK) + "\n"
+	report += "ЗАПАСНЫЕ ДЕТАЛИ: " + str(spare_parts) + "/" + str(MAX_SUPPLY_STOCK) + "\n"
+	report += "ПОПОЛНЕНИЕ: уборка ×2 — " + str(CLEANING_BUNDLE_PRICE) + " ₽  •  детали ×2 — " + str(PARTS_BUNDLE_PRICE) + " ₽\n\n"
 	report += "СОСТОЯНИЕ НОМЕРОВ\n"
 	for door_data in DOORS:
 		var room_number := str(door_data["number"])
@@ -370,7 +375,7 @@ func _build_room_service_tasks() -> void:
 		var room: Dictionary = room_states[room_number]
 		if int(room["cleanliness"]) < 70:
 			_spawn_room_service_task(str(room_number), "clean")
-		elif int(room["condition"]) < 70:
+		if int(room["condition"]) < 70:
 			_spawn_room_service_task(str(room_number), "repair")
 
 
@@ -381,7 +386,9 @@ func _spawn_room_service_task(room_number: String, task_type: String) -> void:
 		var task := StaticBody3D.new()
 		task.set_script(ROOM_SERVICE_SCRIPT)
 		task.call("setup", room_number, task_type, self)
-		task.position = Vector3(float(door_data["side"]) * 3.15, 0.0, float(door_data["z"]) + 1.0)
+		var side := float(door_data["side"])
+		var task_x := 3.10 if task_type == "clean" else 3.82
+		task.position = Vector3(side * task_x, 0.0, float(door_data["z"]) + 1.0)
 		add_child(task)
 		return
 
@@ -439,6 +446,26 @@ func resolve_room_service_task(room_number: String, task_type: String) -> bool:
 	_save_motel_state()
 	if player_ref and player_ref.has_method("set_objective"):
 		player_ref.call("set_objective", "НОМЕР " + room_number + " ПОДГОТОВЛЕН")
+	return true
+
+
+func purchase_cleaning_supplies() -> bool:
+	if cash_balance < CLEANING_BUNDLE_PRICE or cleaning_supplies >= MAX_SUPPLY_STOCK:
+		return false
+	cash_balance -= CLEANING_BUNDLE_PRICE
+	cleaning_supplies = mini(cleaning_supplies + SUPPLY_BUNDLE_SIZE, MAX_SUPPLY_STOCK)
+	_refresh_motel_status()
+	_save_motel_state()
+	return true
+
+
+func purchase_spare_parts() -> bool:
+	if cash_balance < PARTS_BUNDLE_PRICE or spare_parts >= MAX_SUPPLY_STOCK:
+		return false
+	cash_balance -= PARTS_BUNDLE_PRICE
+	spare_parts = mini(spare_parts + SUPPLY_BUNDLE_SIZE, MAX_SUPPLY_STOCK)
+	_refresh_motel_status()
+	_save_motel_state()
 	return true
 
 
