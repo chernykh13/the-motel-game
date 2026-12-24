@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          latest_sha="$(git ls-remote origin "refs/heads/\${GITHUB_REF_NAME}" | cut -f1)"
+          latest_sha="$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)"
           if [[ "$latest_sha" != "$GITHUB_SHA" ]]; then
             echo "Skipping stale build $GITHUB_SHA; branch head is $latest_sha."
             exit 1
