@@ -333,14 +333,14 @@ func _add_room_details(root: Node3D) -> void:
 		var center_x := side * 4.75
 
 		# Aged wardrobe, low dresser and a simple chair: functional motel-room dressing.
-		_add_box(root, "Шкаф_" + number, Vector3(0.92, 2.10, 0.72), wood_material, Vector3(side * 6.55, 1.05, z + 1.78))
-		_add_box(root, "Дверца_шкафа_" + number, Vector3(0.055, 1.92, 0.31), trim_material, Vector3(side * 6.28, 1.05, z + 1.78))
-		_add_box(root, "Дверца_шкафа_" + number, Vector3(0.055, 1.92, 0.31), trim_material, Vector3(side * 6.81, 1.05, z + 1.78))
-		_add_box(root, "Ручка_шкафа_" + number, Vector3(0.035, 0.10, 0.035), brass_material, Vector3(side * 6.38, 1.0, z + 1.78))
-		_add_box(root, "Комод_" + number, Vector3(0.85, 0.72, 0.46), wood_material, Vector3(side * 4.30, 0.38, z + 1.72))
-		_add_box(root, "Столешница_комода_" + number, Vector3(0.93, 0.07, 0.53), trim_material, Vector3(side * 4.30, 0.78, z + 1.72))
-		_add_box(root, "Стул_сиденье_" + number, Vector3(0.52, 0.12, 0.52), wood_material, Vector3(side * 4.15, 0.52, z - 1.75))
-		_add_box(root, "Стул_спинка_" + number, Vector3(0.52, 0.62, 0.10), wood_material, Vector3(side * 4.15, 0.87, z - 2.0))
+		_add_box(root, "Шкаф_" + number, Vector3(0.92, 2.10, 0.72), Vector3(side * 6.55, 1.05, z + 1.78), wood_material)
+		_add_box(root, "Дверца_шкафа_" + number, Vector3(0.055, 1.92, 0.31), Vector3(side * 6.28, 1.05, z + 1.78), trim_material)
+		_add_box(root, "Дверца_шкафа_" + number, Vector3(0.055, 1.92, 0.31), Vector3(side * 6.81, 1.05, z + 1.78), trim_material)
+		_add_box(root, "Ручка_шкафа_" + number, Vector3(0.035, 0.10, 0.035), Vector3(side * 6.38, 1.0, z + 1.78), brass_material)
+		_add_box(root, "Комод_" + number, Vector3(0.85, 0.72, 0.46), Vector3(side * 4.30, 0.38, z + 1.72), wood_material)
+		_add_box(root, "Столешница_комода_" + number, Vector3(0.93, 0.07, 0.53), Vector3(side * 4.30, 0.78, z + 1.72), trim_material)
+		_add_box(root, "Стул_сиденье_" + number, Vector3(0.52, 0.12, 0.52), Vector3(side * 4.15, 0.52, z - 1.75), wood_material)
+		_add_box(root, "Стул_спинка_" + number, Vector3(0.52, 0.62, 0.10), Vector3(side * 4.15, 0.87, z - 2.0), wood_material)
 
 		for leg_x in [-0.20, 0.20]:
 			for leg_z in [-0.20, 0.20]:
