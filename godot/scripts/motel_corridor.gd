@@ -435,13 +435,14 @@ func _build_doors() -> void:
 			trim_material,
 			"Номерная_Табличка"
 		)
-		_visual_box(
-			self,
+		var handle := _visual_box(
+			door,
 			Vector3(0.04, 0.09, 0.10),
-			Vector3(side * 1.92, 1.1, room_z + 0.44),
+			Vector3(side * 0.058, 1.1, 0.44),
 			trim_material,
 			"Дверная_Ручка"
 		)
+		door.set("handle_visual", handle)
 
 func _build_door_details() -> void:
 	var frame_mat := _material(Color(0.30, 0.19, 0.105))
