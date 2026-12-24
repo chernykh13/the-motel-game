@@ -58,23 +58,63 @@ func resolve_decision(accepted: bool, room_number: String = "") -> void:
 
 func _build_visitor() -> void:
 	var coat := StandardMaterial3D.new()
-	coat.albedo_color = Color(0.12, 0.13, 0.15)
-	coat.roughness = 0.96
+	coat.albedo_color = Color(0.075, 0.084, 0.088)
+	coat.roughness = 0.98
+	var coat_edge := StandardMaterial3D.new()
+	coat_edge.albedo_color = Color(0.14, 0.135, 0.12)
+	coat_edge.roughness = 0.96
+	var shirt := StandardMaterial3D.new()
+	shirt.albedo_color = Color(0.34, 0.31, 0.25)
+	shirt.roughness = 0.96
 	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.47, 0.36, 0.29)
+	skin.albedo_color = Color(0.39, 0.31, 0.25)
 	skin.roughness = 1.0
-	var eyes := StandardMaterial3D.new()
-	eyes.albedo_color = Color(0.035, 0.018, 0.012)
-	eyes.roughness = 1.0
+	var hair := StandardMaterial3D.new()
+	hair.albedo_color = Color(0.025, 0.022, 0.019)
+	hair.roughness = 1.0
+	var eye_shadow := StandardMaterial3D.new()
+	eye_shadow.albedo_color = Color(0.035, 0.026, 0.022)
+	eye_shadow.roughness = 1.0
+	var eye_glint := StandardMaterial3D.new()
+	eye_glint.albedo_color = Color(0.42, 0.37, 0.29)
+	eye_glint.roughness = 0.6
+	var buttons := StandardMaterial3D.new()
+	buttons.albedo_color = Color(0.36, 0.27, 0.15)
+	buttons.metallic = 0.25
+	buttons.roughness = 0.64
+	var shoes := StandardMaterial3D.new()
+	shoes.albedo_color = Color(0.025, 0.025, 0.024)
+	shoes.roughness = 0.98
 
+	# A layered coat silhouette with separate trousers, collar and lapels.
 	_add_capsule(Vector3(0.0, 0.98, 0.0), 0.34, 1.35, coat)
-	_add_sphere(Vector3(0.0, 1.82, 0.0), 0.24, skin)
+	_add_sphere(Vector3(0.0, 1.82, 0.0), 0.24, skin, Vector3(0.95, 1.0, 0.88))
+	_add_capsule(Vector3(0.0, 1.65, 0.0), 0.105, 0.28, skin)
 	_add_capsule(Vector3(-0.43, 0.98, 0.0), 0.11, 0.95, coat, Vector3(0.0, 0.0, -0.08))
 	_add_capsule(Vector3(0.43, 0.98, 0.0), 0.11, 0.95, coat, Vector3(0.0, 0.0, 0.08))
-	_add_capsule(Vector3(-0.15, 0.30, 0.0), 0.13, 0.68, coat)
-	_add_capsule(Vector3(0.15, 0.30, 0.0), 0.13, 0.68, coat)
-	_add_sphere(Vector3(-0.085, 1.86, 0.215), 0.025, eyes)
-	_add_sphere(Vector3(0.085, 1.86, 0.215), 0.025, eyes)
+	_add_sphere(Vector3(-0.44, 0.48, 0.025), 0.095, skin)
+	_add_sphere(Vector3(0.44, 0.48, 0.025), 0.095, skin)
+	_add_capsule(Vector3(-0.15, 0.34, 0.0), 0.13, 0.74, coat_edge)
+	_add_capsule(Vector3(0.15, 0.34, 0.0), 0.13, 0.74, coat_edge)
+	_add_box(Vector3(-0.15, 0.075, 0.08), Vector3(0.28, 0.13, 0.40), shoes)
+	_add_box(Vector3(0.15, 0.075, 0.08), Vector3(0.28, 0.13, 0.40), shoes)
+
+	# Shirt front, coat lapels and small buttons add readable material layers.
+	_add_box(Vector3(0.0, 1.39, 0.30), Vector3(0.18, 0.54, 0.045), shirt)
+	_add_box(Vector3(-0.105, 1.52, 0.315), Vector3(0.15, 0.37, 0.055), coat_edge, Vector3(0.0, 0.0, -0.34))
+	_add_box(Vector3(0.105, 1.52, 0.315), Vector3(0.15, 0.37, 0.055), coat_edge, Vector3(0.0, 0.0, 0.34))
+	_add_box(Vector3(0.0, 1.35, 0.34), Vector3(0.055, 0.28, 0.035), coat_edge)
+	for button_y in [1.50, 1.36, 1.22]:
+		_add_sphere(Vector3(0.0, button_y, 0.355), 0.018, buttons)
+
+	# Hair cap, shadowed sockets, tiny pupils, nose and mouth.
+	_add_sphere(Vector3(0.0, 1.99, -0.005), 0.235, hair, Vector3(1.0, 0.47, 0.94))
+	_add_box(Vector3(0.0, 1.91, 0.198), Vector3(0.30, 0.075, 0.095), hair, Vector3(0.0, 0.0, 0.03))
+	for eye_x in [-0.085, 0.085]:
+		_add_sphere(Vector3(eye_x, 1.855, 0.216), 0.031, eye_shadow)
+		_add_sphere(Vector3(eye_x, 1.855, 0.239), 0.012, eye_glint)
+	_add_sphere(Vector3(0.0, 1.80, 0.245), 0.035, skin, Vector3(0.72, 1.0, 1.25))
+	_add_box(Vector3(0.0, 1.735, 0.239), Vector3(0.075, 0.012, 0.018), eye_shadow)
 
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -90,13 +130,12 @@ func _build_visitor() -> void:
 	nameplate.font_size = 30
 	nameplate.pixel_size = 0.004
 	nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	nameplate.modulate = Color(0.88, 0.82, 0.70)
+	nameplate.modulate = Color(0.80, 0.74, 0.62)
 	add_child(nameplate)
 
-func _add_capsule(pos: Vector3, radius: float, height: float, material: Material, tilt: Vector3 = Vector3.ZERO) -> void:
-	var mesh := CapsuleMesh.new()
-	mesh.radius = radius
-	mesh.height = height
+func _add_box(pos: Vector3, size: Vector3, material: Material, tilt: Vector3 = Vector3.ZERO) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = material
@@ -104,10 +143,24 @@ func _add_capsule(pos: Vector3, radius: float, height: float, material: Material
 	instance.rotation = tilt
 	add_child(instance)
 
-func _add_sphere(pos: Vector3, radius: float, material: Material) -> void:
+func _add_capsule(pos: Vector3, radius: float, height: float, material: Material, tilt: Vector3 = Vector3.ZERO) -> void:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	mesh.radial_segments = 8
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = pos
+	instance.rotation = tilt
+	add_child(instance)
+
+func _add_sphere(pos: Vector3, radius: float, material: Material, visual_scale: Vector3 = Vector3.ONE) -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
+	mesh.radial_segments = 10
+	mesh.rings = 6
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = material
