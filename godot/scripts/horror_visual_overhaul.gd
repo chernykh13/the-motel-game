@@ -616,6 +616,20 @@ func _add_cone(root: Node3D, node_name: String, radius: float, height: float, ma
 	root.add_child(instance)
 	return instance
 
+func _add_sphere(root: Node3D, node_name: String, radius: float, material: Material, pos: Vector3) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 12
+	mesh.rings = 8
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = pos
+	root.add_child(instance)
+	return instance
+
 func _add_post_processing(root: Node) -> void:
 	var player := root.get_node_or_null("Player")
 	if player == null:
