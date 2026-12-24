@@ -6,8 +6,12 @@ uniform float surface_roughness : hint_range(0.0, 1.0) = 0.92;
 uniform float stain_scale : hint_range(0.05, 4.0) = 0.42;
 uniform float wear_strength : hint_range(0.0, 0.6) = 0.20;
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2D surface_pattern : source_color, repeat_enable, filter_linear_mipmap;
+uniform float pattern_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float pattern_scale : hint_range(1.0, 32.0) = 12.0;
 
 varying vec3 world_position;
+varying vec2 wallpaper_uv;
 
 float hash_3d(vec3 p) {
 	p = fract(p * 0.1031);
@@ -40,6 +44,7 @@ float noise_3d(vec3 p) {
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wallpaper_uv = UV;
 }
 
 void fragment() {
@@ -53,7 +58,9 @@ void fragment() {
 	float variation = clamp(weathering + mottling + grain, 0.58, 1.22);
 
 	vec3 worn_color = base_color.rgb * variation;
-	ALBEDO = worn_color;
+	vec4 pattern_sample = texture(surface_pattern, wallpaper_uv * pattern_scale);
+	vec3 patterned_color = mix(worn_color, pattern_sample.rgb, pattern_sample.a * pattern_strength);
+	ALBEDO = patterned_color;
 	ROUGHNESS = clamp(surface_roughness - wetness * (0.25 + broad * 0.12) + (medium - 0.5) * 0.07, 0.08, 1.0);
 	METALLIC = wetness * 0.10;
 	SPECULAR = mix(0.12, 0.28, wetness);
