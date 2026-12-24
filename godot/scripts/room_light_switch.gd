@@ -31,3 +31,7 @@ func interact() -> void:
 	if not turning_on:
 		tween.tween_callback(func() -> void: room_light.visible = false)
 	tween.finished.connect(func() -> void: is_animating = false)
+
+func get_inspection_text() -> String:
+	var state := "включён" if room_light != null and room_light.visible else "выключен"
+	return "ВЫКЛЮЧАТЕЛЬ — НОМЕР " + room_number + "\nСвет сейчас " + state + ". Переключатель управляет освещением комнаты."
