@@ -60,16 +60,17 @@ func _build_dust_particles() -> void:
 		var particles := GPUParticles3D.new()
 		particles.name = str(zone["name"])
 		particles.position = zone["position"]
+		var extent: Vector3 = zone["extent"]
 		particles.amount = int(zone["amount"])
 		particles.lifetime = 13.0
 		particles.preprocess = 13.0
 		particles.speed_scale = 0.42
 		particles.local_coords = false
-		particles.visibility_aabb = AABB(-zone["extent"], zone["extent"] * 2.0)
+		particles.visibility_aabb = AABB(-extent, extent * 2.0)
 
 		var process := ParticleProcessMaterial.new()
 		process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-		process.emission_box_extents = zone["extent"]
+		process.emission_box_extents = extent
 		process.direction = Vector3(0.28, 0.08, 0.12)
 		process.spread = 180.0
 		process.initial_velocity_min = 0.012
