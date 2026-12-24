@@ -22,4 +22,7 @@ func interact() -> void:
 	tween.set_trans(Tween.TRANS_CUBIC)
 	tween.set_ease(Tween.EASE_OUT if is_open else Tween.EASE_IN_OUT)
 	tween.tween_property(drawer_visual, "position:x", target_x, 0.28)
-	tween.finished.connect(func() -> void: is_animating = false)
+	tween.finished.connect(_on_tween_finished)
+
+func _on_tween_finished() -> void:
+	is_animating = false
