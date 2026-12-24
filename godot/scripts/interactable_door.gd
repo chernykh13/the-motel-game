@@ -1,4 +1,4 @@
-extends StaticBody3D
+extends AnimatableBody3D
 
 @export var room_number: String = "01"
 @export var open_angle: float = 82.0
