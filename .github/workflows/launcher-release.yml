@@ -68,6 +68,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           & $env:GODOT_EXE --headless --path godot --editor --quit
 
+      - name: Smoke test motel scene
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & $env:GODOT_EXE --headless --path godot --quit-after 3
+          if ($LASTEXITCODE -ne 0) { throw "Godot scene smoke test failed with exit code $LASTEXITCODE." }
+
       - name: Export Windows game
         shell: pwsh
         run: |
