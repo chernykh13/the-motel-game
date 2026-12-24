@@ -281,7 +281,8 @@ func _build_room_window(side: float, room_z: float, number: String) -> void:
     _visual_box(self, Vector3(0.10, 0.10, 1.72), Vector3(inside_x - side * 0.025, 1.30, window_z), frame, "Подоконник_" + number)
     for offset in [-0.82, 0.82]:
         _visual_box(self, Vector3(0.10, 1.22, 0.10), Vector3(inside_x - side * 0.025, 1.86, window_z + offset), frame, "Боковая_Рама_Окна_" + number)
-        _visual_box(self, Vector3(0.12, 1.38, 0.22), Vector3(inside_x - side * 0.12, 1.88, window_z + offset * 0.72), curtain, "Штора_" + number)
+        var curtain_panel := _visual_box(self, Vector3(0.12, 1.38, 0.22), Vector3(inside_x - side * 0.12, 1.88, window_z + offset * 0.72), curtain, "Штора_" + number)
+        curtain_panel.add_to_group("ambient_sway")
     _visual_box(self, Vector3(0.06, 0.07, 1.58), Vector3(inside_x - side * 0.08, 2.51, window_z), frame, "Карниз_" + number)
     _visual_box(self, Vector3(0.035, 1.05, 0.04), Vector3(inside_x - side * 0.06, 1.85, window_z), frame, "Перемычка_Окна_" + number)
     var exterior_x := side * 7.47
@@ -792,6 +793,7 @@ func _build_potted_plant(position: Vector3, plant_name: String) -> void:
         leaf_instance.position = position + offset
         leaf_instance.scale = Vector3(0.82, 1.0, 0.72)
         add_child(leaf_instance)
+        leaf_instance.add_to_group("ambient_sway")
 
 func _start_ambient_animations() -> void:
 	# Subtle, irregular light fluctuations give the motel a lived-in night atmosphere.
