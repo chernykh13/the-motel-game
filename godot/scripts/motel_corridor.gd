@@ -881,6 +881,16 @@ func _build_parking_and_exterior() -> void:
     sign_label.position = Vector3(-12.8, 3.05, 17.28)
     sign_label.rotation_degrees.y = 180.0
     add_child(sign_label)
+    var sign_glow := OmniLight3D.new()
+    sign_glow.name = "Подсветка_Вывески"
+    sign_glow.position = Vector3(-12.8, 3.0, 16.65)
+    sign_glow.light_color = Color(0.88, 0.48, 0.24)
+    sign_glow.light_energy = 0.62
+    sign_glow.omni_range = 5.8
+    sign_glow.omni_attenuation = 1.8
+    sign_glow.shadow_enabled = false
+    add_child(sign_glow)
+    sign_glow.add_to_group("ambient_flicker")
     _visual_box(self, Vector3(0.18, 3.6, 0.18), Vector3(-12.8, 1.8, 17.4), dark_metal, "Стойка_Вывески")
     _visual_box(self, Vector3(2.1, 0.45, 0.08), Vector3(-12.8, 2.05, 17.27), _material(Color(0.19, 0.26, 0.23)), "Нижняя_Плашка_Вывески")
 
