@@ -18,7 +18,8 @@ var completed_supply_tasks: Dictionary = {
 	"room_clean_02": false,
 	"room_clean_03": false,
 	"room_clean_04": false,
-	"room_clean_05": false
+	"room_clean_05": false,
+	"parking_cleanup": false
 }
 
 const SUPPLY_CATALOG: Array[Dictionary] = [
@@ -291,15 +292,29 @@ func complete_supply_task(task_id: String, item_id: String) -> bool:
 	return true
 
 func get_maintenance_report() -> String:
-	var lines: Array[String] = ["ОБСЛУЖИВАНИЕ"]
-	var service_status := "УБРАНО" if is_supply_task_completed("service_spill") else "ТРЕБУЕТ УБОРКИ"
-	var light_status := "ИСПРАВНО" if is_supply_task_completed("service_light") else "ТРЕБУЕТ ЗАМЕНЫ ЛАМПЫ"
-	lines.append("Служебное помещение: " + service_status)
-	lines.append("Свет служебной зоны: " + light_status)
+	var lines: Array[String] = ["ЗАДАНИЯ СМЕНЫ"]
+	var completed := 0
+	var total := 8
+	var service_status := "ГОТОВО" if is_supply_task_completed("service_spill") else "НУЖНА УБОРКА"
+	var light_status := "ГОТОВО" if is_supply_task_completed("service_light") else "НУЖНА ЛАМПА"
+	lines.append("Служебная зона: " + service_status)
+	lines.append("Освещение: " + light_status)
+	if is_supply_task_completed("service_spill"):
+		completed += 1
+	if is_supply_task_completed("service_light"):
+		completed += 1
 	for room_number in ["01", "02", "03", "04", "05"]:
 		var task_id := "room_clean_" + room_number
-		var status := "УБРАНО" if is_supply_task_completed(task_id) else "ТРЕБУЕТ УБОРКИ"
-		lines.append("Номер " + room_number + ": " + status)
+		var is_done := is_supply_task_completed(task_id)
+		lines.append("Номер " + room_number + ": " + ("ГОТОВО" if is_done else "НУЖНА УБОРКА"))
+		if is_done:
+			completed += 1
+	var parking_done := is_supply_task_completed("parking_cleanup")
+	lines.append("Парковка: " + ("ГОТОВО" if parking_done else "НУЖНА УБОРКА"))
+	if parking_done:
+		completed += 1
+	lines.append("ВЫПОЛНЕНО: %d / %d" % [completed, total])
+	lines.append("НОЧНОЙ ОБХОД: " + ("ЗАВЕРШЁН" if patrol_finished else ("В ПРОЦЕССЕ" if patrol_started else "НЕ НАЧАТ")))
 	return "\n".join(lines)
 
 func get_supply_inventory_report() -> String:
