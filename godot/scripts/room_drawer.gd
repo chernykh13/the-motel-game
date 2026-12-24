@@ -17,6 +17,7 @@ func interact() -> void:
 		return
 	is_open = not is_open
 	is_animating = true
+	MotelState.set_room_property(room_number, "drawer_open", is_open)
 	var target_x := slide_direction * 0.24 if is_open else 0.0
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_CUBIC)
