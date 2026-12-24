@@ -378,6 +378,13 @@ async function installGame(gameId) {
   try {
     await fs.mkdir(downloadsRoot, { recursive: true });
     await fs.mkdir(gamesRoot, { recursive: true });
+
+    // Recover the previous installation if PLAYDECK was interrupted between
+    // moving the live folder to backup and promoting the staged update.
+    if (!(await exists(paths.directory)) && await exists(paths.backupDirectory)) {
+      await fs.rename(paths.backupDirectory, paths.directory);
+    }
+
     await fs.rm(paths.stagingDirectory, { recursive: true, force: true });
     await fs.rm(paths.backupDirectory, { recursive: true, force: true });
 
@@ -449,10 +456,13 @@ async function installGame(gameId) {
 function launchGame(gameId) {
   const game = getGameConfig(gameId);
   const paths = getGamePaths(game);
-  const executable = path.join(paths.directory, game.executable);
-  if (!fsSync.existsSync(executable)) {
-    throw new Error('Сначала установи игру из библиотеки PLAYDECK.');
+  const requiredFiles = [game.executable, ...(game.requiredFiles || [])];
+  for (const file of requiredFiles) {
+    if (!fsSync.existsSync(path.join(paths.directory, file))) {
+      throw new Error('Установка игры повреждена: отсутствует файл ' + file + '. Переустанови игру из библиотеки PLAYDECK.');
+    }
   }
+  const executable = path.join(paths.directory, game.executable);
 
   const child = spawn(executable, [], {
     cwd: paths.directory,
