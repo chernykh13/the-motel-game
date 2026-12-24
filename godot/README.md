@@ -47,7 +47,7 @@ The repository includes a Windows x64 export preset. Each successful export vali
 - Final environment art, materials and detailed room props.
 - Guest characters, dialogue, day/evening shift and motel economy.
 - Monster models, animations, AI and encounter logic.
-- Sound design, music, voice and full save system.
+- Sound design, music and voice; broader save slots and settings.
 - Performance profiling on low-end laptops and real Windows playtesting.
 
 This is an early greybox prototype, not a finished game or release candidate.
@@ -62,7 +62,7 @@ This is an early greybox prototype, not a finished game or release candidate.
 
 ### Обслуживание и расходники
 
-В служебном помещении есть две реальные задачи: убрать загрязнение набором уборки и восстановить потолочное освещение заменой лампы. Для каждой работы требуется соответствующий расходник со склада. При выполнении предмет списывается, объект обслуживания меняет состояние, а результат сохраняется между запусками. Если запаса нет, задача остаётся доступной после покупки материалов на компьютере ресепшена. Исправленное освещение восстанавливается и после загрузки сохранения.
+В служебном помещении есть две задачи: убрать загрязнение набором уборки и восстановить потолочное освещение заменой лампы. Во всех пяти гостевых номерах также появились отдельные участки загрязнения, которые можно очистить тем же набором. Для каждой работы требуется соответствующий расходник со склада. Состояние уборки каждого номера отдельно отображается в отчёте обслуживания на компьютере ресепшена. При выполнении предмет списывается, объект обслуживания меняет состояние, а результат сохраняется между запусками. Если запаса нет, задача остаётся доступной после покупки материалов на компьютере ресепшена. Исправленное освещение восстанавливается и после загрузки сохранения.
 
 ## Сохранение прогресса
 
