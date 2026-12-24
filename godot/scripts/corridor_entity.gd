@@ -19,6 +19,7 @@ func _ready() -> void:
 		player = players[0] as CharacterBody3D
 		flashlight = player.get_node_or_null("Head/Camera3D/Flashlight") as SpotLight3D
 		camera = player.get_node_or_null("Head/Camera3D") as Camera3D
+		look_at(Vector3(player.global_position.x, global_position.y, player.global_position.z), Vector3.UP)
 	if hunt_enabled:
 		state = "stalking"
 		state_timer = 3.5
@@ -33,6 +34,12 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	rotation.z = sin(elapsed * 2.2) * 0.025
 	position.y = sin(elapsed * 3.1) * 0.035
+	if is_instance_valid(body_root):
+		body_root.rotation.y = sin(elapsed * 0.68) * 0.018
+		body_root.rotation.z = sin(elapsed * 1.35) * 0.014
+		body_root.scale = Vector3(1.0, 1.0 + sin(elapsed * 1.9) * 0.012, 1.0)
+	if is_instance_valid(eye_material):
+		eye_material.emission_energy_multiplier = 1.25 + 0.25 * (0.5 + 0.5 * sin(elapsed * 1.7))
 	if not hunt_enabled or caught or not is_instance_valid(player):
 		return
 	state_timer -= delta
