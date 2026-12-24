@@ -57,7 +57,7 @@ jobs:
           Invoke-WebRequest -Uri "$releaseUrl/Godot_v$version-stable_export_templates.tpz" -OutFile (Join-Path $godotDir 'templates.zip')
           Expand-Archive -Path (Join-Path $godotDir 'templates.zip') -DestinationPath (Join-Path $godotDir 'templates') -Force
           Copy-Item -Path (Join-Path $godotDir 'templates\templates\*') -Destination $templatesDir -Recurse -Force
-          $godotExe = Get-ChildItem -Path $binDir -Filter 'Godot_v4.3-stable_win64.exe' -Recurse | Select-Object -First 1
+          $godotExe = Get-ChildItem -Path $binDir -Filter 'Godot_v4.3-stable_win64_console.exe' -Recurse | Select-Object -First 1
           if (-not $godotExe) { throw 'Godot console executable was not found.' }
           "GODOT_EXE=$($godotExe.FullName)" >> $env:GITHUB_ENV
           & $godotExe.FullName --version
