@@ -60,7 +60,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_EXE" --headless --path godot --script res://tests/test_motel_state.gd
+          timeout 60s "$GODOT_EXE" --headless --path godot --script res://tests/test_motel_state.gd
 
       - name: Smoke-test playable scene
         shell: bash
