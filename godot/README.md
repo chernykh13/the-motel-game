@@ -47,3 +47,11 @@ The repository includes a Windows x64 export preset. Each successful export vali
 - Performance profiling on low-end laptops and real Windows playtesting.
 
 This is an early greybox prototype, not a finished game or release candidate.
+
+
+### Night patrol tablet
+- The player takes a physical tablet from the reception counter with E.
+- Taking it starts the patrol and opens the motel floor plan.
+- Press M to open or close the map while carrying the tablet.
+- Patrol checkpoints are registered automatically when the player enters the required area in route order.
+- Return to reception to finish the route. The tablet remains visible in the player's hands.
