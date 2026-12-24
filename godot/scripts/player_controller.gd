@@ -98,6 +98,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_patrol_map()
 		get_viewport().set_input_as_handled()
 		return
+	if patrol_map_open:
+		get_viewport().set_input_as_handled()
+		return
 
 	if event.is_action_pressed("flashlight"):
 		_toggle_flashlight()
@@ -278,8 +281,12 @@ func _create_carried_tablet() -> void:
 	carried_tablet = Node3D.new()
 	carried_tablet.name = "Планшет_В_Руках"
 	camera.add_child(carried_tablet)
-	carried_tablet.position = Vector3(0.34, -0.30, -0.56)
-	carried_tablet.rotation_degrees = Vector3(-12.0, -8.0, -8.0)
+	carried_tablet.position = Vector3(0.34, -0.62, -0.46)
+	carried_tablet.rotation_degrees = Vector3(-28.0, -8.0, -8.0)
+	var pickup_tween := create_tween()
+	pickup_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pickup_tween.tween_property(carried_tablet, "position", Vector3(0.34, -0.30, -0.56), 0.42)
+	pickup_tween.parallel().tween_property(carried_tablet, "rotation_degrees", Vector3(-12.0, -8.0, -8.0), 0.42)
 	var body_mesh := BoxMesh.new()
 	body_mesh.size = Vector3(0.28, 0.018, 0.20)
 	var body_material := StandardMaterial3D.new()
