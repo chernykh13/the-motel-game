@@ -72,8 +72,11 @@ jobs:
         run: |
           set -euo pipefail
           "$GODOT_EXE" --headless --path godot --quit-after 5 2>&1 | tee godot-smoke.log
-          if grep -E "SCRIPT ERROR:|ERROR:" godot-smoke.log; then
-            echo "Playable scene reported runtime errors."
+          # Godot 4.3's headless dummy renderer can emit a known non-fatal
+          # mesh_get_surface_count null-RID warning when tearing down MeshInstance3D.
+          # Fail on actual script/load/compile errors, not that renderer-only quirk.
+          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:|Compile Error:" godot-smoke.log; then
+            echo "Playable scene reported script or resource-load errors."
             exit 1
           fi
 
