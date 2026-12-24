@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
+const ENTITY_SCRIPT := preload("res://scripts/corridor_entity.gd")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -20,6 +21,7 @@ func _ready() -> void:
 	_build_corridor()
 	_build_rooms()
 	_build_doors()
+	_setup_first_encounter()
 	_spawn_player()
 
 func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
@@ -213,3 +215,32 @@ func _spawn_player() -> void:
 	var player := PLAYER_SCENE.instantiate()
 	player.position = Vector3(0.0, 0.1, 9.0)
 	add_child(player)
+
+
+func _setup_first_encounter() -> void:
+	var trigger := Area3D.new()
+	trigger.name = "Событие_в_конце_коридора"
+	trigger.position = Vector3(0.0, 1.0, -6.8)
+	trigger.collision_layer = 0
+	trigger.collision_mask = 1
+	trigger.monitoring = true
+	var trigger_shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 1.35
+	trigger_shape.shape = sphere
+	trigger.add_child(trigger_shape)
+	trigger.body_entered.connect(_on_first_encounter_triggered.bind(trigger))
+	add_child(trigger)
+
+
+func _on_first_encounter_triggered(body: Node3D, trigger: Area3D) -> void:
+	if not body.is_in_group("player"):
+		return
+	trigger.set_deferred("monitoring", false)
+	var entity := Node3D.new()
+	entity.set_script(ENTITY_SCRIPT)
+	entity.position = Vector3(0.0, 0.0, -9.65)
+	entity.rotation.y = PI
+	add_child(entity)
+	if body.has_method("show_horror_message"):
+		body.call("show_horror_message", "В КОНЦЕ КОРИДОРА КТО-ТО СТОИТ…")
