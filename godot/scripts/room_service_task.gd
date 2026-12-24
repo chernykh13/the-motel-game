@@ -4,6 +4,10 @@ var room_number: String = "01"
 var task_type: String = "clean"
 var motel_manager: Node
 var completed: bool = false
+var is_working: bool = false
+var work_elapsed: float = 0.0
+var work_duration: float = 2.4
+var active_player: Node
 
 func setup(number: String, kind: String, manager: Node) -> void:
 	room_number = number
@@ -18,16 +22,48 @@ func _ready() -> void:
 	_build_service_prop()
 
 func get_interaction_prompt() -> String:
+	if is_working:
+		return "ОБСЛУЖИВАНИЕ НОМЕРА " + room_number + "..."
 	if task_type == "clean":
-		return "Убрать номер " + room_number + " (E)"
-	return "Починить номер " + room_number + " (E)"
+		return "УБОРКА НОМЕРА " + room_number + "  •  E — начать (2,4 сек.)"
+	return "РЕМОНТ НОМЕРА " + room_number + "  •  E — начать (3,6 сек.)"
 
 func interact() -> void:
-	if completed or not is_instance_valid(motel_manager):
+	if completed or is_working or not is_instance_valid(motel_manager):
 		return
 	if not motel_manager.has_method("resolve_room_service_task"):
 		return
+	var players := get_tree().get_nodes_in_group("player")
+	if players.is_empty():
+		return
+	active_player = players[0]
+	if not is_instance_valid(active_player) or not active_player.has_method("begin_service_action"):
+		active_player = null
+		return
+	work_elapsed = 0.0
+	work_duration = 2.4 if task_type == "clean" else 3.6
+	is_working = true
+	var action_title := "УБОРКА  •  НОМЕР " + room_number if task_type == "clean" else "РЕМОНТ  •  НОМЕР " + room_number
+	active_player.call("begin_service_action", action_title)
+
+
+func _process(delta: float) -> void:
+	if not is_working:
+		return
+	if not is_instance_valid(active_player) or bool(active_player.get("is_dead")):
+		_cancel_service_action()
+		return
+	work_elapsed += delta
+	if active_player.has_method("update_service_action"):
+		active_player.call("update_service_action", work_elapsed / work_duration)
+	if work_elapsed < work_duration:
+		return
+
+	is_working = false
 	var success := bool(motel_manager.call("resolve_room_service_task", room_number, task_type))
+	if active_player.has_method("finish_service_action"):
+		active_player.call("finish_service_action")
+	active_player = null
 	if not success:
 		return
 	completed = true
@@ -36,6 +72,17 @@ func interact() -> void:
 	tween.set_ease(Tween.EASE_IN)
 	tween.tween_property(self, "scale", Vector3(0.01, 0.01, 0.01), 0.2)
 	tween.tween_callback(queue_free)
+
+
+func _cancel_service_action() -> void:
+	is_working = false
+	if is_instance_valid(active_player) and active_player.has_method("finish_service_action"):
+		active_player.call("finish_service_action")
+	active_player = null
+
+
+func _exit_tree() -> void:
+	_cancel_service_action()
 
 func _build_service_prop() -> void:
 	var body_material := StandardMaterial3D.new()

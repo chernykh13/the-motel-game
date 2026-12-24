@@ -1,0 +1,59 @@
+name: THE MOTEL Room Service Tests
+
+on:
+  push:
+    branches:
+      - feat/timed-room-service
+    paths:
+      - 'godot/**'
+      - '.github/workflows/room-service-tests.yml'
+  pull_request:
+    paths:
+      - 'godot/**'
+      - '.github/workflows/room-service-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: motel-room-service-tests-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  godot-tests:
+    name: Godot validation and room service tests
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '4.3'
+          $godotDir = Join-Path $env:RUNNER_TEMP 'godot-room-service'
+          $binDir = Join-Path $godotDir 'bin'
+          New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+          $url = "https://github.com/godotengine/godot/releases/download/$version-stable/Godot_v$version-stable_win64.exe.zip"
+          Invoke-WebRequest -Uri $url -OutFile (Join-Path $godotDir 'godot.zip')
+          Expand-Archive -Path (Join-Path $godotDir 'godot.zip') -DestinationPath $binDir -Force
+          $godotExe = Get-ChildItem -Path $binDir -Filter 'Godot_v4.3-stable_win64_console.exe' -Recurse | Select-Object -First 1
+          if (-not $godotExe) { throw 'Godot console executable was not found.' }
+          "GODOT_EXE=$($godotExe.FullName)" >> $env:GITHUB_ENV
+          & $godotExe.FullName --version
+
+      - name: Validate Godot project
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & $env:GODOT_EXE --headless --path godot --editor --quit
+          if ($LASTEXITCODE -ne 0) { throw "Godot project validation failed with exit code $LASTEXITCODE." }
+
+      - name: Run motel management and timed room service tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & $env:GODOT_EXE --headless --path godot --script res://tests/test_motel_management.gd
+          if ($LASTEXITCODE -ne 0) { throw "Motel management tests failed with exit code $LASTEXITCODE." }
