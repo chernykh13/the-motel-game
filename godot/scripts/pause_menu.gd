@@ -11,6 +11,8 @@ var fov_slider: HSlider
 var sensitivity_label: Label
 var fov_label: Label
 var fullscreen_button: Button
+var graphics_option: OptionButton
+var graphics_quality: String = "medium"
 var is_open: bool = false
 var ledger_panel: PanelContainer
 var ledger_title: Label
@@ -32,6 +34,9 @@ func _load_settings() -> void:
 	if config.load(SETTINGS_PATH) != OK:
 		return
 	player.set("mouse_sensitivity", clampf(float(config.get_value("controls", "mouse_sensitivity", player.get("mouse_sensitivity"))), 0.0006, 0.0040))
+	graphics_quality = str(config.get_value("display", "graphics_quality", "medium"))
+	if not ["low", "medium", "high"].has(graphics_quality):
+		graphics_quality = "medium"
 	var saved_fov := clampf(float(config.get_value("display", "field_of_view", camera.fov)), 65.0, 90.0)
 	camera.fov = saved_fov
 	player.set("base_camera_fov", saved_fov)
@@ -45,6 +50,7 @@ func _save_settings() -> void:
 	config.set_value("controls", "mouse_sensitivity", player.get("mouse_sensitivity"))
 	config.set_value("display", "field_of_view", camera.fov)
 	config.set_value("display", "fullscreen", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
+	config.set_value("display", "graphics_quality", graphics_quality)
 	var error := config.save(SETTINGS_PATH)
 	if error != OK:
 		push_warning("Не удалось сохранить настройки игры.")
@@ -125,6 +131,16 @@ func _build_ui() -> void:
 	layout.add_child(fov_slider)
 	_update_fov_label(fov_slider.value)
 
+	_add_label(layout, "КАЧЕСТВО ГРАФИКИ")
+	graphics_option = OptionButton.new()
+	graphics_option.add_item("НИЗКОЕ — БЕЗ ДИНАМИЧЕСКИХ ТЕНЕЙ", 0)
+	graphics_option.add_item("СРЕДНЕЕ — БАЛАНС", 1)
+	graphics_option.add_item("ВЫСОКОЕ — БОЛЬШЕ ТЕНЕЙ", 2)
+	graphics_option.custom_minimum_size = Vector2(390, 34)
+	graphics_option.select(_graphics_quality_index())
+	graphics_option.item_selected.connect(_on_graphics_quality_selected)
+	layout.add_child(graphics_option)
+
 	fullscreen_button = _make_button("РЕЖИМ ЭКРАНА", layout)
 	fullscreen_button.pressed.connect(_toggle_fullscreen)
 	_update_fullscreen_button()
@@ -176,6 +192,35 @@ func _on_fov_changed(value: float) -> void:
 	camera.fov = value
 	player.set("base_camera_fov", value)
 	_update_fov_label(value)
+
+func _graphics_quality_index() -> int:
+	match graphics_quality:
+		"low":
+			return 0
+		"high":
+			return 2
+	return 1
+
+func _on_graphics_quality_selected(index: int) -> void:
+	match index:
+		0:
+			graphics_quality = "low"
+		1:
+			graphics_quality = "medium"
+		2:
+			graphics_quality = "high"
+	_apply_graphics_quality()
+	_save_settings()
+
+func _apply_graphics_quality() -> void:
+	if not is_instance_valid(player):
+		return
+	var motel := player.get_parent()
+	if not is_instance_valid(motel):
+		return
+	var overhaul := motel.get_node_or_null("HorrorVisualOverhaul")
+	if is_instance_valid(overhaul) and overhaul.has_method("set_graphics_quality"):
+		overhaul.call("set_graphics_quality", graphics_quality)
 
 func _update_sensitivity_label(value: float) -> void:
 	sensitivity_label.text = "ЧУВСТВИТЕЛЬНОСТЬ МЫШИ     " + str(snappedf(value, 0.0001))
