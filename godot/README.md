@@ -11,7 +11,9 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Focused inspection of room doors, drawers and light switches on Q, with a contextual description panel.
 - Room-by-room reports on R, available while standing inside a room.
 - A motel inspection journal on J: inspected rooms show their current door, drawer and lighting states; changing a room resets its inspection status.
-- A manual night-patrol route: start at reception with P, then confirm rooms 01–05, the service room, parking and the return to reception. Each checkpoint is recorded only when the player is physically in its area; room checkpoints also mark the room as inspected.
+- Night patrol starts by taking the physical tablet from reception; its map tracks the route and checkpoints automatically.
+- An interactive supply computer at reception opens the motel purchasing terminal. The motel has an in-game cash balance and an inventory of batteries, cleaning kits, light bulbs and first-aid kits.
+- Flashlight charge drains while it is on. Spare batteries purchased through the terminal are consumed automatically when the current charge runs out.
 - A motel corridor with five room entrances.
 - Room interiors with basic furniture and warm practical lighting.
 - Doors open and close on animated hinges; wall openings allow the player to enter rooms.
@@ -27,7 +29,9 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Q — осмотреть выбранный объект
 - R — открыть отчёт текущего номера (только внутри комнаты)
 - J — открыть общий журнал осмотра мотеля
-- P — начать ночной обход у ресепшена / отметить текущую контрольную точку
+- E на компьютере ресепшена — открыть магазин расходников
+- M — открыть или закрыть карту планшета ночного обхода
+- F — фонарик; заряд расходуется, запасные аккумуляторы автоматически устанавливаются из инвентаря
 - Esc — освободить или захватить курсор
 
 ## Run locally
@@ -48,6 +52,13 @@ The repository includes a Windows x64 export preset. Each successful export vali
 
 This is an early greybox prototype, not a finished game or release candidate.
 
+
+### Supply computer and purchases
+- Look at the computer monitor on the reception counter and press E.
+- Purchases use the motel's in-game balance only; there are no real-money payments.
+- Purchased items are added to the shared motel inventory and remain available to gameplay systems.
+- Flashlight batteries are already connected to gameplay: charge drains while the flashlight is on, and one spare battery is consumed automatically at 0%.
+- Cleaning kits, replacement bulbs and first-aid kits are tracked in inventory for the maintenance, room-cleaning and health systems as those gameplay loops are implemented.
 
 ### Night patrol tablet
 - The player takes a physical tablet from the reception counter with E.
