@@ -27,7 +27,7 @@ jobs:
       - name: Check website JavaScript
         run: node --check launcher-site/app.js
       - name: Test release channel selection
-        run: node --test launcher-site/app.test.cjs
+        run: node --test launcher-site/app-check.cjs
       - name: Verify page integration
         run: |
           node - <<'NODE'
