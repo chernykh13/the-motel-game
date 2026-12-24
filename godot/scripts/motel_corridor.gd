@@ -897,7 +897,79 @@ func _build_parking_and_exterior() -> void:
         for z in [22.0, 31.0, 38.0]:
             _visual_box(self, Vector3(0.42, 0.30, 0.42), Vector3(x, 0.04, z), grass, "Куст_По_Краю")
     _build_parking_maintenance_task()
+    _build_wet_puddles()
+    _build_parking_rain()
 
+
+func _build_wet_puddles() -> void:
+    var puddle_material := StandardMaterial3D.new()
+    puddle_material.albedo_color = Color(0.035, 0.052, 0.055, 0.82)
+    puddle_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    puddle_material.roughness = 0.16
+    puddle_material.metallic = 0.12
+    puddle_material.specular = 0.72
+
+    var puddle_specs: Array[Dictionary] = [
+        {"position": Vector3(-13.0, -0.012, 28.5), "scale": Vector3(1.8, 0.006, 0.58), "rotation": 0.24},
+        {"position": Vector3(-6.0, -0.012, 34.0), "scale": Vector3(1.15, 0.005, 0.42), "rotation": -0.36},
+        {"position": Vector3(2.5, -0.012, 29.0), "scale": Vector3(2.1, 0.006, 0.62), "rotation": 0.12},
+        {"position": Vector3(9.0, -0.012, 36.0), "scale": Vector3(1.45, 0.005, 0.48), "rotation": -0.18},
+        {"position": Vector3(14.0, -0.012, 27.0), "scale": Vector3(1.1, 0.005, 0.38), "rotation": 0.48},
+        {"position": Vector3(-1.5, -0.012, 39.0), "scale": Vector3(2.5, 0.006, 0.52), "rotation": -0.08}
+    ]
+    for spec in puddle_specs:
+        var puddle_mesh := SphereMesh.new()
+        puddle_mesh.radius = 1.0
+        puddle_mesh.height = 2.0
+        puddle_mesh.radial_segments = 20
+        puddle_mesh.rings = 8
+        var puddle := MeshInstance3D.new()
+        puddle.mesh = puddle_mesh
+        puddle.material_override = puddle_material
+        var puddle_position: Vector3 = spec["position"]
+        var puddle_scale: Vector3 = spec["scale"]
+        var puddle_rotation: float = spec["rotation"]
+        puddle.position = puddle_position
+        puddle.scale = puddle_scale
+        puddle.rotation.y = puddle_rotation
+        puddle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        add_child(puddle)
+
+
+func _build_parking_rain() -> void:
+    var rain_quad := QuadMesh.new()
+    rain_quad.size = Vector2(0.012, 0.22)
+    var rain_material := StandardMaterial3D.new()
+    rain_material.albedo_color = Color(0.58, 0.68, 0.70, 0.30)
+    rain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    rain_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    rain_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+    rain_quad.material = rain_material
+
+    var rain := GPUParticles3D.new()
+    rain.name = "Дождь_На_Парковке"
+    rain.position = Vector3(0.0, 6.8, 30.0)
+    rain.amount = 190
+    rain.lifetime = 1.65
+    rain.preprocess = 1.65
+    rain.speed_scale = 0.88
+    rain.local_coords = true
+    rain.visibility_aabb = AABB(Vector3(-20.0, -9.0, -14.0), Vector3(40.0, 18.0, 28.0))
+    var rain_process := ParticleProcessMaterial.new()
+    rain_process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+    rain_process.emission_box_extents = Vector3(17.0, 3.8, 10.5)
+    rain_process.direction = Vector3(-0.035, -1.0, 0.018)
+    rain_process.spread = 3.0
+    rain_process.initial_velocity_min = 3.8
+    rain_process.initial_velocity_max = 5.2
+    rain_process.gravity = Vector3(0.0, -0.45, 0.0)
+    rain_process.damping_min = 0.0
+    rain_process.damping_max = 0.08
+    rain_process.scale_min = 0.65
+    rain_process.scale_max = 1.0
+    rain.process_material = rain_process
+    rain.draw_pass_1 = rain_quad
+    add_child(rain)
 
 
 func _build_parking_maintenance_task() -> void:
