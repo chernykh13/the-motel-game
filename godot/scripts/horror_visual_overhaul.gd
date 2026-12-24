@@ -330,8 +330,6 @@ func _add_room_details(root: Node3D) -> void:
 		var number := str(data["number"])
 		var side := float(data["side"])
 		var z := float(data["z"])
-		var center_x := side * 4.75
-
 		# Aged wardrobe, low dresser and a simple chair: functional motel-room dressing.
 		_add_box(root, "Шкаф_" + number, Vector3(0.92, 2.10, 0.72), Vector3(side * 6.55, 1.05, z + 1.78), wood_material)
 		_add_box(root, "Дверца_шкафа_" + number, Vector3(0.055, 1.92, 0.31), Vector3(side * 6.28, 1.05, z + 1.78), trim_material)
@@ -344,8 +342,8 @@ func _add_room_details(root: Node3D) -> void:
 
 		for leg_x in [-0.20, 0.20]:
 			for leg_z in [-0.20, 0.20]:
-				_add_box(root, "Ножка_стула", Vector3(0.055, 0.50, 0.055), trim_material,
-					Vector3(side * 4.15 + leg_x, 0.25, z - 1.75 + leg_z))
+				_add_box(root, "Ножка_стула", Vector3(0.055, 0.50, 0.055),
+					Vector3(side * 4.15 + leg_x, 0.25, z - 1.75 + leg_z), trim_material)
 
 		# Fake window assembly on the outer wall, with a cold night tint.
 		var window_x := side * 7.235
@@ -370,10 +368,10 @@ func _add_room_details(root: Node3D) -> void:
 		root.add_child(bedside)
 
 		# Picture frames are abstract and contain no story or readable text.
-		_add_box(root, "Рамка_картины_" + number, Vector3(0.07, 0.72, 0.90), trim_material,
-			Vector3(side * 7.22, 2.10, z + 0.80))
-		_add_box(root, "Полотно_картины_" + number, Vector3(0.035, 0.58, 0.76), fabric_material,
-			Vector3(side * 7.175, 2.10, z + 0.80))
+		_add_box(root, "Рамка_картины_" + number, Vector3(0.07, 0.72, 0.90),
+			Vector3(side * 7.22, 2.10, z + 0.80), trim_material)
+		_add_box(root, "Полотно_картины_" + number, Vector3(0.035, 0.58, 0.76),
+			Vector3(side * 7.175, 2.10, z + 0.80), fabric_material)
 
 func _add_box(root: Node3D, node_name: String, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
 	return _make_box(root, node_name, size, pos, material)
