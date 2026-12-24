@@ -19,6 +19,7 @@ var ledger_title: Label
 var ledger_content: Label
 var ledger_status: Label
 var ledger_actions: VBoxContainer
+var next_shift_button: Button
 var camera_panel: PanelContainer
 var camera_viewport: SubViewport
 var camera_rig: Node3D
@@ -326,6 +327,8 @@ func show_ledger(title: String, contents: String) -> void:
 		var buy_parts_button := _make_button("ДОКУПИТЬ ДЕТАЛИ ×2  —  60 ₽", layout)
 		buy_parts_button.pressed.connect(_purchase_supplies.bind("parts"))
 
+		next_shift_button = _make_button("НАЧАТЬ СЛЕДУЮЩУЮ СМЕНУ", layout)
+		next_shift_button.pressed.connect(_start_next_shift)
 		var close_button := _make_button("ЗАКРЫТЬ ЖУРНАЛ", layout)
 		close_button.pressed.connect(close_pause)
 
@@ -333,6 +336,9 @@ func show_ledger(title: String, contents: String) -> void:
 		camera_panel.visible = false
 	ledger_title.text = title
 	ledger_content.text = contents
+	if is_instance_valid(next_shift_button):
+		var manager := player.get_parent()
+		next_shift_button.visible = is_instance_valid(manager) and str(manager.get("shift_phase")) == "morning"
 	_refresh_ledger_actions()
 	if is_instance_valid(ledger_status):
 		ledger_status.text = ""
@@ -513,6 +519,16 @@ func _refresh_ledger_actions() -> void:
 		var checkout_button := _make_button(caption, ledger_actions)
 		checkout_button.custom_minimum_size = Vector2(390, 32)
 		checkout_button.pressed.connect(_checkout_room.bind(room_number))
+
+
+func _start_next_shift() -> void:
+	if not is_instance_valid(player):
+		return
+	var manager := player.get_parent()
+	if not is_instance_valid(manager) or not manager.has_method("start_next_shift"):
+		return
+	if bool(manager.call("start_next_shift")):
+		close_pause()
 
 
 func _checkout_room(room_number: String) -> void:

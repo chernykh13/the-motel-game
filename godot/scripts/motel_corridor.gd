@@ -9,7 +9,7 @@ const ROOM_SERVICE_SCRIPT := preload("res://scripts/room_service_task.gd")
 const RECEPTION_SCRIPT := preload("res://scripts/reception_desk.gd")
 const VISUAL_OVERHAUL_SCRIPT := preload("res://scripts/horror_visual_overhaul.gd")
 const SAVE_PATH := "user://motel_save.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const CLEANING_BUNDLE_PRICE: int = 45
 const PARTS_BUNDLE_PRICE: int = 60
 const SUPPLY_BUNDLE_SIZE: int = 2
@@ -35,6 +35,8 @@ var spare_parts: int = 2
 var total_checkins: int = 0
 var total_checkouts: int = 0
 var total_revenue: int = 0
+var shift_number: int = 1
+var total_nights_survived: int = 0
 
 const DOORS: Array[Dictionary] = [
 	{"number": "01", "side": -1.0, "z": 7.5},
@@ -100,6 +102,8 @@ func _load_motel_state() -> void:
 	total_checkins = maxi(0, int(data.get("total_checkins", total_checkins)))
 	total_checkouts = maxi(0, int(data.get("total_checkouts", total_checkouts)))
 	total_revenue = maxi(0, int(data.get("total_revenue", total_revenue)))
+	shift_number = maxi(1, int(data.get("shift_number", shift_number)))
+	total_nights_survived = maxi(0, int(data.get("total_nights_survived", total_nights_survived)))
 	var saved_rooms: Dictionary = data.get("rooms", {})
 	for room_number in room_states.keys():
 		if not saved_rooms.has(room_number):
@@ -123,6 +127,8 @@ func _save_motel_state() -> bool:
 		"total_checkins": total_checkins,
 		"total_checkouts": total_checkouts,
 		"total_revenue": total_revenue,
+		"shift_number": shift_number,
+		"total_nights_survived": total_nights_survived,
 		"rooms": room_states
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -451,7 +457,8 @@ func get_guest_ledger() -> String:
 	report += "ЗАПАСНЫЕ ДЕТАЛИ: " + str(spare_parts) + "/" + str(MAX_SUPPLY_STOCK) + "\n"
 	report += "ПОПОЛНЕНИЕ: уборка ×2 — " + str(CLEANING_BUNDLE_PRICE) + " ₽  •  детали ×2 — " + str(PARTS_BUNDLE_PRICE) + " ₽\n"
 	report += "ЗАСЕЛЕНИЯ: " + str(total_checkins) + "  •  ВЫСЕЛЕНИЯ: " + str(total_checkouts) + "\n"
-	report += "ВЫРУЧКА ЗА ПРОЖИВАНИЕ: " + str(total_revenue) + " ₽\n\n"
+	report += "ВЫРУЧКА ЗА ПРОЖИВАНИЕ: " + str(total_revenue) + " ₽\n"
+	report += "СМЕНА: " + str(shift_number) + "  •  ПЕРЕЖИТО НОЧЕЙ: " + str(total_nights_survived) + "\n\n"
 	report += "СОСТОЯНИЕ НОМЕРОВ\n"
 	for door_data in DOORS:
 		var room_number := str(door_data["number"])
@@ -666,9 +673,10 @@ func _spawn_next_guest() -> void:
 	if guest_index >= guests.size():
 		_begin_night_shift()
 		return
+	var guest_slot := (guest_index + shift_number - 1) % guests.size()
 	var visitor := StaticBody3D.new()
 	visitor.set_script(GUEST_SCRIPT)
-	visitor.call("setup", guests[guest_index], self)
+	visitor.call("setup", guests[guest_slot], self)
 	visitor.position = Vector3(0.0, 0.0, -10.0)
 	add_child(visitor)
 	visitor.call("arrive_to", 6.65, 4.5)
@@ -764,6 +772,7 @@ func _spawn_night_figure() -> void:
 	_flicker_corridor_lights()
 	var entity := Node3D.new()
 	entity.set_script(ENTITY_SCRIPT)
+	entity.add_to_group("night_entity")
 	entity.position = Vector3(0.0, 0.0, -9.65)
 	entity.rotation.y = PI
 	entity.set("hunt_enabled", true)
@@ -773,11 +782,40 @@ func _spawn_night_figure() -> void:
 
 
 func _finish_night_shift() -> void:
+	if shift_phase != "night":
+		return
 	shift_phase = "morning"
+	total_nights_survived += 1
+	_save_motel_state()
 	if player_ref and player_ref.has_method("set_objective"):
-		player_ref.call("set_objective", "РАССВЕТ  •  ТЫ ПЕРЕЖИЛ ЭТУ НОЧЬ")
+		player_ref.call("set_objective", "РАССВЕТ  •  СМЕНА " + str(shift_number) + " ЗАВЕРШЕНА  •  ВЕРНИСЬ К РЕСЕПШЕНУ")
 	if player_ref and player_ref.has_method("show_horror_message"):
-		player_ref.call("show_horror_message", "СМЕНА ОКОНЧЕНА. НО В ЖУРНАЛЕ ПОЯВИЛАСЬ ЛИШНЯЯ ЗАПИСЬ…")
+		player_ref.call("show_horror_message", "НОЧНОЕ ДЕЖУРСТВО ЗАВЕРШЕНО. ЖУРНАЛ МОЖНО ОТКРЫТЬ НА РЕСЕПШЕНЕ.")
+
+
+func start_next_shift() -> bool:
+	if shift_phase != "morning":
+		return false
+	shift_number += 1
+	guest_index = 0
+	accepted_guests = 0
+	refused_guests = 0
+	night_incident_index = 0
+	night_incidents_inspected = 0
+	danger_level = 0
+	shift_phase = "day"
+	for lamp in corridor_lights:
+		lamp.light_energy = 0.58
+		lamp.light_color = Color(1.0, 0.56, 0.27)
+	for entity in get_tree().get_nodes_in_group("night_entity"):
+		if is_instance_valid(entity):
+			entity.queue_free()
+	_refresh_motel_status()
+	_save_motel_state()
+	if player_ref and player_ref.has_method("set_objective"):
+		player_ref.call("set_objective", "СМЕНА " + str(shift_number) + "  •  ОЖИДАНИЕ ПОСЕТИТЕЛЕЙ")
+	_start_guest_sequence()
+	return true
 
 
 func _setup_first_encounter() -> void:
@@ -803,6 +841,7 @@ func _on_first_encounter_triggered(body: Node3D, trigger: Area3D) -> void:
 	_flicker_corridor_lights()
 	var entity := Node3D.new()
 	entity.set_script(ENTITY_SCRIPT)
+	entity.add_to_group("night_entity")
 	entity.position = Vector3(0.0, 0.0, -9.65)
 	entity.rotation.y = PI
 	add_child(entity)

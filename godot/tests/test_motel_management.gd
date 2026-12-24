@@ -94,6 +94,16 @@ func _run_tests() -> void:
 			duplicate_room_three_clean_tasks += 1
 	_expect(duplicate_room_three_clean_tasks == 1, "Room service refresh must not create duplicate cleaning tasks.")
 
+	# The morning phase is an explicit handoff to the next playable day.
+	motel.call("_finish_night_shift")
+	_expect(str(motel.get("shift_phase")) == "morning", "Completing the night should enter the morning phase.")
+	_expect(int(motel.get("total_nights_survived")) == 1, "A completed night should be counted once.")
+	_expect(bool(motel.call("start_next_shift")), "The player should be able to start the next shift from morning.")
+	_expect(int(motel.get("shift_number")) == 2, "Starting the next shift should increment the shift number.")
+	_expect(str(motel.get("shift_phase")) == "day", "The next shift should return to daytime.")
+	_expect(int(motel.get("guest_index")) == 0, "The next shift should reset the visitor sequence.")
+	_expect(int(motel.get("night_incident_index")) == 0, "The next shift should reset night incident progression.")
+
 	var desk := motel.get_node_or_null("Ресепшен")
 	var player := motel.get_node_or_null("Player")
 	# Timed cleaning locks the player, shows progress and spends one supply only on completion.
@@ -187,6 +197,8 @@ func _run_tests() -> void:
 	motel.set("total_checkins", 0)
 	motel.set("total_checkouts", 0)
 	motel.set("total_revenue", 0)
+	motel.set("shift_number", 1)
+	motel.set("total_nights_survived", 0)
 	motel.call("_save_motel_state")
 	motel.queue_free()
 	await process_frame
