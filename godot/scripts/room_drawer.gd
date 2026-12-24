@@ -21,7 +21,9 @@ func interact() -> void:
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_CUBIC)
 	tween.set_ease(Tween.EASE_OUT if is_open else Tween.EASE_IN_OUT)
-	tween.tween_property(drawer_visual, "position:x", target_x, 0.28)
+	tween.tween_property(drawer_visual, "position:x", target_x + (0.025 * slide_direction if is_open else 0.0), 0.24)
+	if is_open:
+		tween.tween_property(drawer_visual, "position:x", target_x, 0.09)
 	tween.finished.connect(_on_tween_finished)
 
 func _on_tween_finished() -> void:
