@@ -69,6 +69,7 @@ const SETTINGS_PATH := "user://motel_settings.cfg"
 var pause_menu_open: bool = false
 var pause_settings_open: bool = false
 var pause_menu_panel: PanelContainer
+var pause_backdrop: ColorRect
 var pause_settings_panel: PanelContainer
 var pause_tween: Tween
 var master_volume_value: float = 1.0
@@ -270,6 +271,14 @@ func _create_horror_post_process() -> void:
 
 
 func _create_pause_menu_ui() -> void:
+	pause_backdrop = ColorRect.new()
+	pause_backdrop.name = "PauseBackdrop"
+	pause_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause_backdrop.color = Color(0.005, 0.008, 0.010, 0.72)
+	pause_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_backdrop.visible = false
+	$HUD.add_child(pause_backdrop)
+
 	pause_menu_panel = PanelContainer.new()
 	pause_menu_panel.name = "PauseMenu"
 	pause_menu_panel.visible = false
@@ -432,6 +441,7 @@ func _open_pause_menu() -> void:
 	mouse_captured = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	pause_settings_panel.visible = false
+	pause_backdrop.visible = true
 	pause_menu_panel.visible = true
 	pause_menu_panel.modulate.a = 0.0
 	pause_menu_panel.scale = Vector2(0.96, 0.96)
@@ -457,6 +467,7 @@ func _resume_game() -> void:
 	get_tree().paused = false
 	pause_menu_panel.visible = false
 	pause_settings_panel.visible = false
+	pause_backdrop.visible = false
 	_set_mouse_captured(true)
 
 
