@@ -35,8 +35,54 @@ func _ready() -> void:
 	_build_service_room()
 	_build_lobby()
 	_build_parking_and_exterior()
+	_build_dust_particles()
 	_spawn_player()
 	_start_ambient_animations()
+
+func _build_dust_particles() -> void:
+	var dust_mesh := SphereMesh.new()
+	dust_mesh.radius = 0.009
+	dust_mesh.height = 0.018
+	dust_mesh.radial_segments = 5
+	dust_mesh.rings = 3
+	var dust_material := StandardMaterial3D.new()
+	dust_material.albedo_color = Color(0.68, 0.72, 0.61, 0.34)
+	dust_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dust_material.roughness = 1.0
+	dust_mesh.material = dust_material
+
+	var zones: Array[Dictionary] = [
+		{"name": "Пыль_Коридора", "position": Vector3(0.0, 1.45, 0.0), "extent": Vector3(1.75, 1.05, 9.2), "amount": 28},
+		{"name": "Пыль_Холла", "position": Vector3(0.0, 1.45, 14.7), "extent": Vector3(6.6, 1.0, 3.2), "amount": 22}
+	]
+
+	for zone in zones:
+		var particles := GPUParticles3D.new()
+		particles.name = str(zone["name"])
+		particles.position = zone["position"]
+		particles.amount = int(zone["amount"])
+		particles.lifetime = 13.0
+		particles.preprocess = 13.0
+		particles.speed_scale = 0.42
+		particles.local_coords = false
+		particles.visibility_aabb = AABB(-zone["extent"], zone["extent"] * 2.0)
+
+		var process := ParticleProcessMaterial.new()
+		process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		process.emission_box_extents = zone["extent"]
+		process.direction = Vector3(0.28, 0.08, 0.12)
+		process.spread = 180.0
+		process.initial_velocity_min = 0.012
+		process.initial_velocity_max = 0.055
+		process.gravity = Vector3(0.0, 0.006, 0.0)
+		process.damping_min = 0.005
+		process.damping_max = 0.025
+		process.scale_min = 0.45
+		process.scale_max = 1.0
+		particles.process_material = process
+		particles.draw_pass_1 = dust_mesh
+		add_child(particles)
+
 
 func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
