@@ -147,8 +147,6 @@ func _emit_status() -> void:
 
 func get_patrol_tablet_report() -> String:
 	var lines: Array[String] = []
-	lines.append("СОСТОЯНИЕ МАРШРУТА")
-	lines.append("")
 	var next_name := "ОБХОД ЗАВЕРШЁН"
 	if not patrol_finished and patrol_started:
 		next_name = str(PATROL_STOPS[patrol_index].get("name", ""))
