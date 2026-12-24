@@ -15,7 +15,7 @@ func _check(condition: bool, message: String) -> bool:
 
 func _run_tests() -> void:
     var state: Node = load("res://scripts/motel_state.gd").new()
-    root.add_child(state)
+    state.call("load_game")
     state.set("patrol_started", false)
     state.set("patrol_finished", false)
     state.set("patrol_index", 0)
@@ -55,7 +55,7 @@ func _run_tests() -> void:
         return
 
     var reloaded_state: Node = load("res://scripts/motel_state.gd").new()
-    root.add_child(reloaded_state)
+    reloaded_state.call("load_game")
     if not _check(bool(reloaded_state.get("patrol_finished")), "Finished patrol state was not saved to disk."):
         return
     if not _check(int(reloaded_state.get("patrol_index")) == stop_ids.size(), "Saved patrol checkpoint count did not survive reload."):
