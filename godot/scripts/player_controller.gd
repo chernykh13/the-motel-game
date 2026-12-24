@@ -345,7 +345,7 @@ func _refresh_supply_shop() -> void:
 		buy_button.pressed.connect(func() -> void: _purchase_supply(item_id))
 		row.add_child(buy_button)
 		supply_shop_items.add_child(row)
-	supply_shop_inventory_label.text = MotelState.get_supply_inventory_report()
+	supply_shop_inventory_label.text = MotelState.get_supply_inventory_report() + "\n\n" + MotelState.get_maintenance_report()
 	_update_flashlight_battery_hud()
 
 func _purchase_supply(item_id: String) -> void:
