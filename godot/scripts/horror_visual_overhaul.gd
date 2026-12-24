@@ -345,14 +345,15 @@ func _add_room_details(root: Node3D) -> void:
 				_add_box(root, "Ножка_стула", Vector3(0.055, 0.50, 0.055),
 					Vector3(side * 4.15 + leg_x, 0.25, z - 1.75 + leg_z), trim_material)
 
-		# Fake window assembly on the outer wall, with a cold night tint.
-		var window_x := side * 7.235
-		_add_box(root, "Оконное_стекло_" + number, Vector3(0.035, 1.02, 1.35), Vector3(window_x, 1.92, z - 0.85), glass_material)
-		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10), Vector3(window_x - side * 0.025, 1.92, z - 1.52), wood_material)
-		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10), Vector3(window_x - side * 0.025, 1.92, z - 0.18), wood_material)
-		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 0.10, 1.42), Vector3(window_x - side * 0.025, 2.48, z - 0.85), wood_material)
-		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 0.10, 1.42), Vector3(window_x - side * 0.025, 1.36, z - 0.85), wood_material)
-		_add_box(root, "Перекладина_окна_" + number, Vector3(0.06, 1.0, 0.05), Vector3(window_x - side * 0.05, 1.92, z - 0.85), brass_material)
+		# Fake window assembly on the back wall, with a cold night tint.
+		var window_x := side * 6.10
+		var window_z := z + 2.43
+		_add_box(root, "Оконное_стекло_" + number, Vector3(1.35, 1.02, 0.035), Vector3(window_x, 1.92, window_z), glass_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10), Vector3(window_x - 0.70, 1.92, window_z - 0.025), wood_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10), Vector3(window_x + 0.70, 1.92, window_z - 0.025), wood_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(1.42, 0.10, 0.10), Vector3(window_x, 2.48, window_z - 0.025), wood_material)
+		_add_box(root, "Оконная_рама_" + number, Vector3(1.42, 0.10, 0.10), Vector3(window_x, 1.36, window_z - 0.025), wood_material)
+		_add_box(root, "Перекладина_окна_" + number, Vector3(0.06, 1.0, 0.05), Vector3(window_x, 1.92, window_z - 0.05), brass_material)
 
 		# Bedside lamp is decorative; it adds a visible practical light source.
 		_add_cylinder(root, "Основание_настольной_лампы", 0.15, 0.045, brass_material,
