@@ -2,7 +2,7 @@ extends SceneTree
 
 
 func _initialize() -> void:
-    call_deferred("_run_tests")
+    _run_tests()
 
 
 func _check(condition: bool, message: String) -> bool:
