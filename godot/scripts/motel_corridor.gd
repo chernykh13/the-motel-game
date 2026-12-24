@@ -13,6 +13,7 @@ var corridor_lights: Array[OmniLight3D] = []
 var guest_index: int = 0
 var accepted_guests: int = 0
 var refused_guests: int = 0
+var danger_level: int = 0
 var shift_phase: String = "day"
 var player_ref: Node
 
@@ -238,9 +239,9 @@ func _spawn_next_guest() -> void:
 	if shift_phase != "day":
 		return
 	var guests: Array[Dictionary] = [
-		{"name": "Илья", "detail": "Мне нужен номер на одну ночь. Заплачу наличными.", "clue": "Он нервно оглядывается на вход, но отвечает на вопросы."},
-		{"name": "Женщина в сером", "detail": "Я уже была здесь. Дайте мне тот же номер, что и в прошлый раз.", "clue": "Она называет номер комнаты, хотя ты ещё не спрашивал."},
-		{"name": "Мужчина без багажа", "detail": "Моя жена уже ждёт внутри. Просто откройте дверь.", "clue": "В журнале заселения нет его жены. Он смотрит не на тебя, а чуть левее."}
+		{"name": "Илья", "detail": "Мне нужен номер на одну ночь. Заплачу наличными.", "clue": "Он нервно оглядывается на вход, но отвечает на вопросы.", "suspicious": false},
+		{"name": "Женщина в сером", "detail": "Я уже была здесь. Дайте мне тот же номер, что и в прошлый раз.", "clue": "Она называет номер комнаты, хотя ты ещё не спрашивал.", "suspicious": true},
+		{"name": "Мужчина без багажа", "detail": "Моя жена уже ждёт внутри. Просто откройте дверь.", "clue": "В журнале заселения нет его жены. Он смотрит не на тебя, а чуть левее.", "suspicious": true}
 	]
 	if guest_index >= guests.size():
 		_begin_night_shift()
@@ -255,25 +256,35 @@ func _spawn_next_guest() -> void:
 
 
 func on_guest_decision(visitor: Node, accepted: bool) -> void:
+	var message := "ПОСЕТИТЕЛЬ УШЁЛ"
 	if accepted:
 		accepted_guests += 1
+		if bool(visitor.get("suspicious")):
+			danger_level += 1
+			message = "ТЫ ВПУСТИЛ КОГО-ТО ПОДОЗРИТЕЛЬНОГО…"
+		else:
+			message = "ГОСТЬ ЗАСЕЛЁН"
 	else:
 		refused_guests += 1
+		if not bool(visitor.get("suspicious")):
+			message = "ТЫ ОТКАЗАЛ ОБЫЧНОМУ ПОСЕТИТЕЛЮ"
+		else:
+			message = "ПОДОЗРИТЕЛЬНЫЙ ПОСЕТИТЕЛЬ УШЁЛ"
 	guest_index += 1
 	if player_ref and player_ref.has_method("set_objective"):
-		player_ref.call("set_objective", "РЕШЕНИЕ ПРИНЯТО  •  " + ("ГОСТЬ ЗАСЕЛЁН" if accepted else "В ПОСЕЛЕНИИ ОТКАЗАНО"))
+		player_ref.call("set_objective", message)
 	_continue_guest_sequence()
 
 
 func _continue_guest_sequence() -> void:
-	await get_tree().create_timer(7.0).timeout
+	await get_tree().create_timer(randf_range(7.0, 12.0)).timeout
 	_spawn_next_guest()
 
 
 func _begin_night_shift() -> void:
 	shift_phase = "night"
 	if player_ref and player_ref.has_method("set_objective"):
-		player_ref.call("set_objective", "НОЧНОЕ ДЕЖУРСТВО  •  ПРОВЕРЬ КОРИДОР И НОМЕРА")
+		player_ref.call("set_objective", "НОЧНОЕ ДЕЖУРСТВО  •  РИСК: " + str(danger_level) + "  •  ПРОВЕРЬ НОМЕРА")
 	if player_ref and player_ref.has_method("show_horror_message"):
 		player_ref.call("show_horror_message", "ГОСТИ РАЗМЕЩЕНЫ. НОЧЬЮ ЛУЧШЕ НЕ ОСТАВАТЬСЯ НА РЕСЕПШЕНЕ…")
 
