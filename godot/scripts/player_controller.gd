@@ -10,15 +10,52 @@ extends CharacterBody3D
 @onready var hint: Label = $HUD/Hint
 @onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
 @onready var objective: Label = $HUD/Objective
+@onready var hud: CanvasLayer = $HUD
 
 var mouse_captured: bool = false
+var active_guest: Node = null
+var decision_panel: Label
 
 func _ready() -> void:
 	add_to_group("player")
 	_set_mouse_captured(true)
 	flashlight.visible = true
+	decision_panel = Label.new()
+	decision_panel.name = "GuestDecision"
+	decision_panel.anchor_left = 0.5
+	decision_panel.anchor_top = 0.5
+	decision_panel.anchor_right = 0.5
+	decision_panel.anchor_bottom = 0.5
+	decision_panel.offset_left = -300.0
+	decision_panel.offset_top = -115.0
+	decision_panel.offset_right = 300.0
+	decision_panel.offset_bottom = 115.0
+	decision_panel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	decision_panel.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	decision_panel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	decision_panel.add_theme_font_size_override("font_size", 20)
+	decision_panel.add_theme_color_override("font_color", Color(0.94, 0.89, 0.78))
+	decision_panel.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
+	decision_panel.add_theme_constant_override("shadow_offset_x", 2)
+	decision_panel.add_theme_constant_override("shadow_offset_y", 2)
+	decision_panel.visible = false
+	hud.add_child(decision_panel)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if active_guest != null and event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_1:
+			_resolve_guest_decision(true)
+			get_viewport().set_input_as_handled()
+			return
+		elif event.keycode == KEY_2:
+			_resolve_guest_decision(false)
+			get_viewport().set_input_as_handled()
+			return
+		elif event.keycode == KEY_ESCAPE:
+			_resolve_guest_decision(false)
+			get_viewport().set_input_as_handled()
+			return
+
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		_set_mouse_captured(not mouse_captured)
 		get_viewport().set_input_as_handled()
@@ -43,6 +80,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
+	if active_guest != null:
+		velocity = Vector3.ZERO
+		return
+
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
@@ -63,6 +104,9 @@ func _set_mouse_captured(captured: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
 
 func _update_hint() -> void:
+	if active_guest != null:
+		hint.text = "1 — заселить   •   2 — отказать"
+		return
 	ray.force_raycast_update()
 	if ray.is_colliding():
 		var target := ray.get_collider()
@@ -76,14 +120,40 @@ func _update_hint() -> void:
 	var flashlight_state := "включён" if flashlight.visible else "выключен"
 	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")"
 
+func begin_guest_decision(guest: Node, guest_name: String, detail: String, clue: String) -> void:
+	if active_guest != null:
+		return
+	active_guest = guest
+	var text := guest_name + "\n\n«" + detail + "»"
+	if not clue.is_empty():
+		text += "\n\n" + clue
+	text += "\n\n1 — ЗАСЕЛИТЬ     2 — ОТКАЗАТЬ"
+	decision_panel.text = text
+	decision_panel.visible = true
+	hint.text = "Выбери решение: 1 или 2"
+	_set_mouse_captured(false)
+
+func _resolve_guest_decision(accepted: bool) -> void:
+	if active_guest == null:
+		return
+	var guest := active_guest
+	active_guest = null
+	decision_panel.visible = false
+	_set_mouse_captured(true)
+	if guest.has_method("resolve_decision"):
+		guest.call("resolve_decision", accepted)
+
 func show_horror_message(message: String) -> void:
 	objective.text = message
 	var tween := create_tween()
 	tween.tween_interval(4.0)
 	tween.tween_callback(func() -> void:
-		objective.text = "СМЕНА 01  •  ОСМОТРЕТЬ МОТЕЛЬ"
+		if is_instance_valid(objective):
+			objective.text = "СМЕНА 01  •  ПРИЁМ ГОСТЕЙ"
 	)
 
+func set_objective(message: String) -> void:
+	objective.text = message
 
 func _interact() -> void:
 	ray.force_raycast_update()
