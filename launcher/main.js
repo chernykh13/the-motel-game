@@ -3,6 +3,7 @@ const { autoUpdater } = require('electron-updater');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const extractZip = require('extract-zip');
 
@@ -12,6 +13,7 @@ const RELEASE_API = 'https://api.github.com/repos/' + OWNER + '/' + REPOSITORY +
 const GAME_ARCHIVE_NAME = 'THE_MOTEL-Windows-x64.zip';
 
 let mainWindow;
+let installInProgress = false;
 const userData = app.getPath('userData');
 const gameDirectory = path.join(userData, 'game');
 const installInfoPath = path.join(userData, 'game-install.json');
@@ -49,7 +51,14 @@ async function fetchLatestRelease() {
     tag: release.tag_name,
     name: release.name || release.tag_name,
     gameVersion: match ? match[1] : release.tag_name,
-    gameAsset: { name: gameAsset.name, url: gameAsset.browser_download_url, size: gameAsset.size },
+    gameAsset: {
+      name: gameAsset.name,
+      url: gameAsset.browser_download_url,
+      size: gameAsset.size,
+      sha256: typeof gameAsset.digest === 'string' && gameAsset.digest.startsWith('sha256:')
+        ? gameAsset.digest.slice('sha256:'.length)
+        : null
+    },
     releaseUrl: release.html_url,
     publishedAt: release.published_at,
     notes: release.body || ''
@@ -88,11 +97,15 @@ function formatBytes(bytes) {
   const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   return (bytes / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 1) + ' ' + units[index];
 }
-async function downloadArchive(url, destination) {
+async function downloadArchive(url, destination, expectedSize, expectedSha256) {
+  if (!expectedSha256 || !/^[a-f0-9]{64}$/i.test(expectedSha256)) {
+    throw new Error('Сервер не предоставил контрольную сумму архива. Установка остановлена для безопасности.');
+  }
   const response = await fetch(url, { headers: { 'User-Agent': 'THE-MOTEL-Launcher' }, redirect: 'follow' });
   if (!response.ok || !response.body) throw new Error('Не удалось скачать архив игры. Код: ' + response.status);
   const total = Number(response.headers.get('content-length')) || 0;
   let received = 0;
+  const hash = crypto.createHash('sha256');
   const output = fsSync.createWriteStream(destination);
   const finished = new Promise((resolve, reject) => {
     output.once('finish', resolve);
@@ -105,6 +118,7 @@ async function downloadArchive(url, destination) {
       if (chunk.done) break;
       const buffer = Buffer.from(chunk.value);
       received += buffer.length;
+      hash.update(buffer);
       if (!output.write(buffer)) {
         await new Promise((resolve, reject) => {
           output.once('drain', resolve);
@@ -116,12 +130,22 @@ async function downloadArchive(url, destination) {
     }
     output.end();
     await finished;
+    if (expectedSize && received !== expectedSize) {
+      throw new Error('Размер загруженного архива не совпадает с опубликованным. Попробуй скачать игру ещё раз.');
+    }
+    const actualSha256 = hash.digest('hex');
+    if (actualSha256.toLowerCase() !== expectedSha256.toLowerCase()) {
+      throw new Error('Проверка целостности архива не пройдена. Файл удалён, попробуй повторить загрузку.');
+    }
   } catch (error) {
     output.destroy();
     throw error;
   }
 }
 async function installGame() {
+  if (installInProgress) throw new Error('Установка или обновление игры уже выполняется.');
+  installInProgress = true;
+  try {
   const release = await fetchLatestRelease();
   const downloadDirectory = path.join(userData, 'downloads');
   const archivePath = path.join(downloadDirectory, GAME_ARCHIVE_NAME);
@@ -135,7 +159,7 @@ async function installGame() {
   reportProgress('download', 0, 'Подключение к серверу');
 
   try {
-    await downloadArchive(release.gameAsset.url, archivePath);
+    await downloadArchive(release.gameAsset.url, archivePath, release.gameAsset.size, release.gameAsset.sha256);
     reportProgress('extract', 0, 'Распаковка файлов');
     await fs.mkdir(stagingDirectory, { recursive: true });
     await extractZip(archivePath, { dir: stagingDirectory });
@@ -179,6 +203,9 @@ async function installGame() {
   } finally {
     await fs.rm(archivePath, { force: true }).catch(() => {});
     await fs.rm(stagingDirectory, { recursive: true, force: true }).catch(() => {});
+  }
+  } finally {
+    installInProgress = false;
   }
 }
 function launchGame() {
