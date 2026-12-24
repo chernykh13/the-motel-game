@@ -19,6 +19,8 @@ var night_window_light_material: StandardMaterial3D
 var lamp_material: StandardMaterial3D
 var flicker_lights: Array[OmniLight3D] = []
 var flicker_time: float = 0.0
+var graphics_quality: String = "medium"
+var motel_root: Node3D
 
 const SURFACE_SHADER := """
 shader_type spatial;
@@ -200,6 +202,8 @@ func _apply_overhaul() -> void:
 	var motel := get_parent()
 	if not is_instance_valid(motel):
 		return
+	motel_root = motel as Node3D
+	_load_graphics_quality()
 	_create_materials()
 	_style_existing_geometry(motel)
 	_style_environment(motel)
@@ -345,28 +349,21 @@ func _style_environment(root: Node) -> void:
 		environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		environment.tonemap_exposure = 0.88
 		environment.tonemap_white = 1.18
-		environment.glow_enabled = true
-		environment.glow_intensity = 0.22
-		environment.glow_bloom = 0.035
 		environment.adjustment_enabled = true
 		environment.adjustment_brightness = 0.94
 		environment.adjustment_contrast = 1.14
 		environment.adjustment_saturation = 0.68
 		environment.fog_enabled = true
 		environment.fog_light_color = Color(0.17, 0.19, 0.20)
-		environment.fog_density = 0.014
 		environment.fog_sky_affect = 0.0
 
 	var lights := root.find_children("*", "OmniLight3D", true, false)
-	var shadow_slots := 0
 	for index in range(lights.size()):
 		var lamp := lights[index] as OmniLight3D
 		if not is_instance_valid(lamp):
 			continue
 		if lamp.omni_range >= 3.5:
-			lamp.shadow_enabled = shadow_slots < 2
-			if lamp.shadow_enabled:
-				shadow_slots += 1
+			lamp.shadow_enabled = false
 			lamp.light_energy *= 0.86
 			lamp.light_color = Color(1.0, 0.67, 0.39)
 			lamp.set_meta("base_energy", lamp.light_energy)
@@ -377,6 +374,62 @@ func _style_environment(root: Node) -> void:
 		var sun := node as DirectionalLight3D
 		sun.light_energy = 0.16
 		sun.light_color = Color(0.42, 0.49, 0.59)
+
+	_apply_quality_settings()
+
+
+func _load_graphics_quality() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://motel_settings.cfg") == OK:
+		graphics_quality = str(config.get_value("display", "graphics_quality", "medium"))
+	if not ["low", "medium", "high"].has(graphics_quality):
+		graphics_quality = "medium"
+
+
+func set_graphics_quality(value: String) -> void:
+	if not ["low", "medium", "high"].has(value):
+		return
+	graphics_quality = value
+	_apply_quality_settings()
+
+
+func _quality_shadow_limit() -> int:
+	match graphics_quality:
+		"low":
+			return 0
+		"high":
+			return 4
+	return 2
+
+
+func _apply_quality_settings() -> void:
+	if not is_instance_valid(motel_root):
+		return
+	var high_quality := graphics_quality == "high"
+	var low_quality := graphics_quality == "low"
+	var worlds := motel_root.find_children("*", "WorldEnvironment", true, false)
+	for world_node in worlds:
+		var world := world_node as WorldEnvironment
+		if world.environment == null:
+			continue
+		var environment := world.environment
+		environment.glow_enabled = not low_quality
+		environment.glow_intensity = 0.30 if high_quality else 0.22
+		environment.glow_bloom = 0.05 if high_quality else 0.035
+		environment.fog_density = 0.010 if low_quality else (0.018 if high_quality else 0.014)
+		environment.ambient_light_energy = 0.20 if low_quality else (0.24 if high_quality else 0.22)
+
+	var shadow_slots := 0
+	var shadow_limit := _quality_shadow_limit()
+	var lights := motel_root.find_children("*", "OmniLight3D", true, false)
+	for light_node in lights:
+		var lamp := light_node as OmniLight3D
+		if lamp.omni_range < 3.5:
+			lamp.shadow_enabled = false
+			continue
+		lamp.shadow_enabled = shadow_slots < shadow_limit
+		if lamp.shadow_enabled:
+			shadow_slots += 1
 
 func _add_corridor_details(root: Node3D) -> void:
 	# Continuous skirting and upper timber trim give the corridor a finished scale.
