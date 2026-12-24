@@ -143,3 +143,25 @@ func get_patrol_summary() -> String:
 
 func _emit_status() -> void:
 	status_changed.emit(get_status_summary())
+
+
+func get_patrol_tablet_report() -> String:
+	var lines: Array[String] = []
+	lines.append("СОСТОЯНИЕ МАРШРУТА")
+	lines.append("")
+	var next_name := "ОБХОД ЗАВЕРШЁН"
+	if not patrol_finished and patrol_started:
+		next_name = str(PATROL_STOPS[patrol_index].get("name", ""))
+	elif not patrol_started:
+		next_name = "ВОЗЬМИТЕ ПЛАНШЕТ И НАЧНИТЕ ОБХОД"
+	lines.append("СЛЕДУЮЩАЯ ТОЧКА: " + next_name)
+	lines.append("")
+	for i in range(PATROL_STOPS.size()):
+		var stop_name := str(PATROL_STOPS[i].get("name", ""))
+		var marker := "✓"
+		if not patrol_finished and i >= patrol_index:
+			marker = "▶" if patrol_started and i == patrol_index else "○"
+		lines.append(marker + "   " + stop_name)
+	lines.append("")
+	lines.append("ПРОГРЕСС: %d / %d" % [PATROL_STOPS.size() if patrol_finished else patrol_index, PATROL_STOPS.size()])
+	return "\n".join(lines)
