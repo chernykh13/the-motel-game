@@ -249,7 +249,6 @@ func _spawn_next_guest() -> void:
 	visitor.set_script(GUEST_SCRIPT)
 	visitor.call("setup", guests[guest_index], self)
 	visitor.position = Vector3(0.0, 0.0, 6.65)
-	visitor.rotation.y = PI
 	add_child(visitor)
 	if player_ref and player_ref.has_method("set_objective"):
 		player_ref.call("set_objective", "ДЕНЬ 01  •  ПОСЕТИТЕЛЬ " + str(guest_index + 1) + "/3")
