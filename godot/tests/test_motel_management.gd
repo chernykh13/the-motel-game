@@ -172,6 +172,44 @@ func _run_tests() -> void:
 				pause_menu.call("close_pause")
 				_expect(not bool(pause_menu.get("is_open")), "Ledger should close and resume the game.")
 
+	# Multi-day progress and night patrol resume data must survive a save/load round trip.
+	motel.set("day_number", 4)
+	motel.set("guest_index", 3)
+	motel.set("shift_phase", "night")
+	motel.set("danger_level", 2)
+	motel.set("night_incidents_inspected", 1)
+	motel.call("_save_motel_state")
+	motel.set("day_number", 99)
+	motel.set("guest_index", 0)
+	motel.set("shift_phase", "day")
+	motel.set("danger_level", 0)
+	motel.set("night_incidents_inspected", 0)
+	motel.call("_load_motel_state")
+	_expect(int(motel.get("day_number")) == 4, "Save/load should preserve the current day number.")
+	_expect(int(motel.get("guest_index")) == 3, "Save/load should preserve completed visitor decisions.")
+	_expect(str(motel.get("shift_phase")) == "night", "Save/load should restore the active night phase.")
+	_expect(bool(motel.get("resume_night")), "Save/load should request resuming the night patrol.")
+	_expect(int(motel.get("night_incident_index")) == 1, "Night resume should continue from the last inspected incident.")
+
+	# A dawn transition checks out all remaining guests and starts the next numbered day.
+	var rooms_before_dawn: Dictionary = motel.get("room_states")
+	var room_five: Dictionary = rooms_before_dawn["05"]
+	room_five["occupied"] = true
+	room_five["guest"] = "ГОСТЬ НА НОЧЬ"
+	rooms_before_dawn["05"] = room_five
+	motel.set("room_states", rooms_before_dawn)
+	motel.set("shift_phase", "morning")
+	motel.set("day_number", 4)
+	var checkouts_before_dawn := int(motel.get("total_checkouts"))
+	motel.call("_advance_to_next_day")
+	_expect(int(motel.get("day_number")) == 5, "Dawn should increment the day counter.")
+	_expect(str(motel.get("shift_phase")) == "day", "Dawn should enter the next daytime shift.")
+	_expect(int(motel.get("guest_index")) == 0, "A new day should reset the visitor sequence.")
+	var rooms_after_dawn: Dictionary = motel.get("room_states")
+	_expect(not bool(rooms_after_dawn["05"]["occupied"]), "Dawn should automatically check out overnight guests.")
+	_expect(int(motel.get("total_checkouts")) == checkouts_before_dawn + 1, "Automatic checkout should update motel statistics.")
+	_expect(int(rooms_after_dawn["05"]["cleanliness"]) == 65, "Automatic checkout should create room turnover work.")
+
 	# Restore a deterministic baseline so a local test run does not leave a modified motel save.
 	var reset_rooms: Dictionary = {
 		"01": {"occupied": false, "cleanliness": 100, "condition": 100, "guest": ""},
@@ -187,6 +225,16 @@ func _run_tests() -> void:
 	motel.set("total_checkins", 0)
 	motel.set("total_checkouts", 0)
 	motel.set("total_revenue", 0)
+	motel.set("day_number", 1)
+	motel.set("guest_index", 0)
+	motel.set("accepted_guests", 0)
+	motel.set("refused_guests", 0)
+	motel.set("danger_level", 0)
+	motel.set("shift_phase", "day")
+	motel.set("night_incident_index", 0)
+	motel.set("night_incidents_inspected", 0)
+	motel.set("resume_night", false)
+	motel.set("resume_next_day", false)
 	motel.call("_save_motel_state")
 	motel.queue_free()
 	await process_frame

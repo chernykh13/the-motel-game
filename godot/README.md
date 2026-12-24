@@ -20,7 +20,9 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Visitors are assigned to a specific available room; a room cannot be double-booked. Each successful check-in records the room-rate payment and updates persistent motel statistics.
 - Guests can be checked out from the reception ledger. Checkout frees the room, clears the guest assignment and marks the room for turnover cleaning.
 - Room-service tasks are spawned only when needed, skipped for occupied rooms and deduplicated so repeated ledger refreshes cannot create duplicate work items.
-- Save files use a forward-compatible version check: the previous version remains readable, and the current version also stores check-in, checkout and lodging-revenue totals.
+- Save files use a forward-compatible version check: the previous version remains readable, and the current version also stores check-in, checkout and lodging-revenue totals, day number, visitor sequence, danger level and night-patrol progress.
+- The night-to-day loop continues indefinitely: overnight guests are checked out at dawn, rooms receive turnover wear and new numbered days begin with a fresh visitor sequence.
+- If the game closes during a night patrol, the next session resumes from the last inspected incident rather than replaying the completed portion.
 - The HUD shows cash, ready rooms, occupancy and remaining supplies.
 - An interactive reception desk opens a ledger with room occupancy, guest assignments, room condition, supply counts, lodging revenue and check-in/check-out totals. Occupied rooms can be checked out directly from this ledger.
 - Cleaning supplies and spare parts can be replenished from the ledger using motel cash; each stock type has a capacity limit.
@@ -55,10 +57,10 @@ The repository includes a Windows x64 export preset. The CI workflow installs th
 ## Not implemented yet
 
 - Final visual polish: more unique hero props, a higher-resolution hand-authored PBR material set and a full visual review on a real Windows laptop. Current materials use an aged surface atlas, derivative-based bump response, per-surface roughness and selective dynamic shadows.
-- Persistent consequences for guest decisions and a longer multi-night progression; the current motel ledger and economy cover the first management loop.
+- Further variety in visitor behavior and additional player-approved content; no new story material is included in this management update.
 - Full character animation and a more advanced creature model/AI; current visitor and shadow figures are detailed procedural prototypes.
-- Sound design, music and full save of the complete shift/mission state.
-- Persistent motel management data is saved, including occupancy, guest assignments, supplies, room condition, cash and management totals; the current day sequence and transient encounters still restart with a new session.
+- Sound design and music; positions and animation state of transient visual actors do not yet persist across sessions.
+- Active visual actor state and the first corridor encounter do not yet persist across sessions. Management and current night-patrol progress are saved.
 - Performance profiling on low-end laptops and full real Windows playtesting. The current headless CI validates startup and management tests, but does not replace a visual review on the target laptop.
 
 This is an early greybox prototype, not a finished game or release candidate.
