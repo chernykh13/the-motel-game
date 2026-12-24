@@ -95,6 +95,7 @@ func _run_tests() -> void:
 	_expect(duplicate_room_three_clean_tasks == 1, "Room service refresh must not create duplicate cleaning tasks.")
 
 	# The morning phase is an explicit handoff to the next playable day.
+	motel.set("shift_phase", "night")
 	motel.call("_finish_night_shift")
 	_expect(str(motel.get("shift_phase")) == "morning", "Completing the night should enter the morning phase.")
 	_expect(int(motel.get("total_nights_survived")) == 1, "A completed night should be counted once.")
