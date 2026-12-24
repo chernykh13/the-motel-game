@@ -16,6 +16,9 @@ func _apply_saved_state() -> void:
 	if not is_inside_tree():
 		return
 	if MotelState.is_supply_task_completed(task_id):
+		if is_instance_valid(target_light):
+			target_light.visible = true
+			target_light.light_energy = 0.42
 		_finish_visual_state()
 
 func get_interaction_prompt() -> String:
