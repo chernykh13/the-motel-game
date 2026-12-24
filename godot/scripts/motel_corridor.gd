@@ -6,6 +6,8 @@ const ENTITY_SCRIPT := preload("res://scripts/corridor_entity.gd")
 const GUEST_SCRIPT := preload("res://scripts/guest_visitor.gd")
 const NIGHT_INCIDENT_SCRIPT := preload("res://scripts/night_incident.gd")
 const ROOM_SERVICE_SCRIPT := preload("res://scripts/room_service_task.gd")
+const SAVE_PATH := "user://motel_save.json"
+const SAVE_VERSION := 1
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -35,6 +37,7 @@ const DOORS: Array[Dictionary] = [
 
 func _ready() -> void:
 	_initialize_room_states()
+	_load_motel_state()
 	_build_environment()
 	_build_corridor()
 	_build_rooms()
@@ -56,6 +59,59 @@ func _initialize_room_states() -> void:
 		}
 	room_states["02"]["cleanliness"] = 35
 	room_states["04"]["condition"] = 45
+
+
+func _load_motel_state() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if file == null:
+		push_warning("Не удалось открыть сохранение мотеля.")
+		return
+	var parser := JSON.new()
+	var parse_error := parser.parse(file.get_as_text())
+	file.close()
+	if parse_error != OK or typeof(parser.data) != TYPE_DICTIONARY:
+		push_warning("Файл сохранения мотеля повреждён; используются начальные значения.")
+		return
+	var data: Dictionary = parser.data
+	if int(data.get("version", 0)) != SAVE_VERSION:
+		push_warning("Версия сохранения не поддерживается; используются начальные значения.")
+		return
+
+	cash_balance = maxi(0, int(data.get("cash_balance", cash_balance)))
+	cleaning_supplies = clampi(int(data.get("cleaning_supplies", cleaning_supplies)), 0, 99)
+	spare_parts = clampi(int(data.get("spare_parts", spare_parts)), 0, 99)
+	var saved_rooms: Dictionary = data.get("rooms", {})
+	for room_number in room_states.keys():
+		if not saved_rooms.has(room_number):
+			continue
+		if typeof(saved_rooms[room_number]) != TYPE_DICTIONARY:
+			continue
+		var room: Dictionary = room_states[room_number]
+		var saved_room: Dictionary = saved_rooms[room_number]
+		room["occupied"] = bool(saved_room.get("occupied", false))
+		room["cleanliness"] = clampi(int(saved_room.get("cleanliness", 100)), 0, 100)
+		room["condition"] = clampi(int(saved_room.get("condition", 100)), 0, 100)
+		room["guest"] = str(saved_room.get("guest", ""))
+
+
+func _save_motel_state() -> bool:
+	var payload := {
+		"version": SAVE_VERSION,
+		"cash_balance": cash_balance,
+		"cleaning_supplies": cleaning_supplies,
+		"spare_parts": spare_parts,
+		"rooms": room_states
+	}
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file == null:
+		push_warning("Не удалось сохранить состояние мотеля.")
+		return false
+	file.store_string(JSON.stringify(payload, "\t"))
+	file.flush()
+	file.close()
+	return true
 
 
 func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
@@ -348,6 +404,7 @@ func resolve_room_service_task(room_number: String, task_type: String) -> bool:
 	else:
 		return false
 	_refresh_motel_status()
+	_save_motel_state()
 	if player_ref and player_ref.has_method("set_objective"):
 		player_ref.call("set_objective", "НОМЕР " + room_number + " ПОДГОТОВЛЕН")
 	return true
@@ -425,6 +482,7 @@ func on_guest_decision(visitor: Node, accepted: bool, room_number: String = "") 
 			message = "ПОДОЗРИТЕЛЬНЫЙ ПОСЕТИТЕЛЬ УШЁЛ"
 	guest_index += 1
 	_refresh_motel_status()
+	_save_motel_state()
 	if player_ref and player_ref.has_method("set_objective"):
 		player_ref.call("set_objective", message)
 	_continue_guest_sequence()
