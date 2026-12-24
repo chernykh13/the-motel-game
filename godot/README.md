@@ -7,7 +7,10 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - First-person movement with WASD, mouse look and Shift sprint.
 - Mouse capture/release with Esc.
 - A toggleable flashlight on F.
-- Interaction ray with contextual Russian prompts on E.\n- Focused inspection of room doors, drawers and light switches on Q, with a contextual description panel.
+- Interaction ray with contextual Russian prompts on E.
+- Focused inspection of room doors, drawers and light switches on Q, with a contextual description panel.
+- Room-by-room reports on R, available while standing inside a room.
+- A motel inspection journal on J: inspected rooms show their current door, drawer and lighting states; changing a room resets its inspection status.
 - A motel corridor with five room entrances.
 - Room interiors with basic furniture and warm practical lighting.
 - Doors open and close on animated hinges; wall openings allow the player to enter rooms.
@@ -20,6 +23,9 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Shift — бег
 - E — открыть или закрыть дверь
 - F — включить или выключить фонарик
+- Q — осмотреть выбранный объект
+- R — открыть отчёт текущего номера (только внутри комнаты)
+- J — открыть общий журнал осмотра мотеля
 - Esc — освободить или захватить курсор
 
 ## Run locally
