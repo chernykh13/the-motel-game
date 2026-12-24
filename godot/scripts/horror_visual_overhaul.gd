@@ -246,7 +246,15 @@ func _style_existing_geometry(root: Node) -> void:
 			mesh_instance.material_override = ceiling_material
 		elif "монитор" in key or "экран" in key:
 			mesh_instance.material_override = glass_material
-		elif "ресепшен" in key or "стойка" in key or "столешница" in key:
+		elif "журнал" in key or "лист_журнала" in key or "телефон_клавиши" in key:
+			mesh_instance.material_override = fabric_material
+		elif "ручка" in key or "замок" in key or "звонок" in key or "лампы" in key or "лампы" in object_name.to_lower():
+			mesh_instance.material_override = brass_material
+		elif "абажур" in key:
+			mesh_instance.material_override = lamp_material
+		elif "кресло" in key:
+			mesh_instance.material_override = fabric_material
+		elif "ресепшен" in key or "стойка" in key or "столешница" in key or "ящик_ресепшен" in key or "кассовая_коробка" in key:
 			mesh_instance.material_override = wood_material
 		elif "стена" in key:
 			mesh_instance.material_override = wall_material
