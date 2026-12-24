@@ -15,6 +15,7 @@ extends CharacterBody3D
 var mouse_captured: bool = false
 var active_guest: Node = null
 var decision_panel: Label
+var objective_text: String = "СМЕНА 01  •  ПРИЁМ ГОСТЕЙ"
 
 func _ready() -> void:
 	add_to_group("player")
@@ -144,15 +145,17 @@ func _resolve_guest_decision(accepted: bool) -> void:
 		guest.call("resolve_decision", accepted)
 
 func show_horror_message(message: String) -> void:
+	var previous_objective := objective.text
 	objective.text = message
 	var tween := create_tween()
 	tween.tween_interval(4.0)
 	tween.tween_callback(func() -> void:
 		if is_instance_valid(objective):
-			objective.text = "СМЕНА 01  •  ПРИЁМ ГОСТЕЙ"
+			objective.text = previous_objective
 	)
 
 func set_objective(message: String) -> void:
+	objective_text = message
 	objective.text = message
 
 func _interact() -> void:
