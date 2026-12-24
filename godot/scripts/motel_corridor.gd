@@ -644,6 +644,16 @@ func _build_supply_shop_terminal() -> void:
 	shape.size = Vector3(0.88, 0.62, 0.20)
 	collision.shape = shape
 	terminal.add_child(collision)
+	var screen_label := Label3D.new()
+	screen_label.name = "Экран_Компьютера"
+	screen_label.text = "MOTEL\nSUPPLY"
+	screen_label.font_size = 34
+	screen_label.pixel_size = 0.0035
+	screen_label.modulate = Color(0.48, 0.84, 0.76)
+	screen_label.outline_size = 5
+	screen_label.outline_modulate = Color(0.015, 0.035, 0.035)
+	screen_label.position = Vector3(0.0, 0.015, -0.106)
+	terminal.add_child(screen_label)
 
 func _build_parking_and_exterior() -> void:
     var asphalt := _material(Color(0.075, 0.082, 0.087))
