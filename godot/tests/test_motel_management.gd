@@ -110,6 +110,18 @@ func _run_tests() -> void:
 		if pause_menu != null:
 			var ledger_label := pause_menu.get("ledger_content") as Label
 			_expect(ledger_label != null and ledger_label.text.contains("КАССА"), "Motel ledger should show the cash balance.")
+			pause_menu.call("_open_camera_monitor")
+			await process_frame
+			var camera_panel := pause_menu.get("camera_panel") as Control
+			var camera_viewport := pause_menu.get("camera_viewport") as SubViewport
+			_expect(camera_panel != null and camera_panel.visible, "Opening cameras should show the monitor panel.")
+			_expect(camera_viewport != null and camera_viewport.world_3d != null, "Security cameras should share the live motel world.")
+			_expect(not paused, "The game should continue while the live camera monitor is open.")
+			_expect(bool(player.get("camera_monitor_active")), "The player should be locked while using the camera monitor.")
+			pause_menu.call("return_to_ledger")
+			await process_frame
+			_expect(paused, "Returning to the ledger should pause the game again.")
+			_expect(not bool(player.get("camera_monitor_active")), "Returning to the ledger should release the camera lock.")
 			if pause_menu.has_method("close_pause"):
 				pause_menu.call("close_pause")
 				_expect(not bool(pause_menu.get("is_open")), "Ledger should close and resume the game.")
