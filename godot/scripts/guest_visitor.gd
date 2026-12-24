@@ -100,12 +100,12 @@ func _build_visitor() -> void:
 	_add_box(Vector3(0.15, 0.075, 0.08), Vector3(0.28, 0.13, 0.40), shoes)
 
 	# Shirt front, coat lapels and small buttons add readable material layers.
-	_add_box(Vector3(0.0, 1.39, 0.30), Vector3(0.18, 0.54, 0.045), shirt)
-	_add_box(Vector3(-0.105, 1.52, 0.315), Vector3(0.15, 0.37, 0.055), coat_edge, Vector3(0.0, 0.0, -0.34))
-	_add_box(Vector3(0.105, 1.52, 0.315), Vector3(0.15, 0.37, 0.055), coat_edge, Vector3(0.0, 0.0, 0.34))
-	_add_box(Vector3(0.0, 1.35, 0.34), Vector3(0.055, 0.28, 0.035), coat_edge)
+	_add_box(Vector3(0.0, 1.39, 0.365), Vector3(0.18, 0.54, 0.045), shirt)
+	_add_box(Vector3(-0.105, 1.52, 0.375), Vector3(0.15, 0.37, 0.055), coat_edge, Vector3(0.0, 0.0, -0.34))
+	_add_box(Vector3(0.105, 1.52, 0.375), Vector3(0.15, 0.37, 0.055), coat_edge, Vector3(0.0, 0.0, 0.34))
+	_add_box(Vector3(0.0, 1.35, 0.39), Vector3(0.055, 0.28, 0.035), coat_edge)
 	for button_y in [1.50, 1.36, 1.22]:
-		_add_sphere(Vector3(0.0, button_y, 0.355), 0.018, buttons)
+		_add_sphere(Vector3(0.0, button_y, 0.405), 0.018, buttons)
 
 	# Hair cap, shadowed sockets, tiny pupils, nose and mouth.
 	_add_sphere(Vector3(0.0, 1.99, -0.005), 0.235, hair, Vector3(1.0, 0.47, 0.94))
@@ -165,4 +165,5 @@ func _add_sphere(pos: Vector3, radius: float, material: Material, visual_scale: 
 	instance.mesh = mesh
 	instance.material_override = material
 	instance.position = pos
+	instance.scale = visual_scale
 	add_child(instance)
