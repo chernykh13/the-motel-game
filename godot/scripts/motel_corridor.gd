@@ -9,7 +9,7 @@ const ROOM_SERVICE_SCRIPT := preload("res://scripts/room_service_task.gd")
 const RECEPTION_SCRIPT := preload("res://scripts/reception_desk.gd")
 const VISUAL_OVERHAUL_SCRIPT := preload("res://scripts/horror_visual_overhaul.gd")
 const SAVE_PATH := "user://motel_save.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const CLEANING_BUNDLE_PRICE: int = 45
 const PARTS_BUNDLE_PRICE: int = 60
 const SUPPLY_BUNDLE_SIZE: int = 2
@@ -35,6 +35,9 @@ var spare_parts: int = 2
 var total_checkins: int = 0
 var total_checkouts: int = 0
 var total_revenue: int = 0
+var day_number: int = 1
+var resume_night: bool = false
+var resume_next_day: bool = false
 
 const DOORS: Array[Dictionary] = [
 	{"number": "01", "side": -1.0, "z": 7.5},
@@ -56,7 +59,16 @@ func _ready() -> void:
 	_setup_first_encounter()
 	_spawn_player()
 	_refresh_motel_status()
-	_start_guest_sequence()
+	if resume_next_day:
+		_advance_to_next_day()
+	elif resume_night:
+		_set_night_lighting()
+		if night_incidents_inspected >= 2:
+			_finish_night_shift()
+		else:
+			_spawn_night_incident()
+	else:
+		_start_guest_sequence()
 	var visual_overhaul := Node3D.new()
 	visual_overhaul.name = "HorrorVisualOverhaul"
 	visual_overhaul.set_script(VISUAL_OVERHAUL_SCRIPT)
@@ -94,6 +106,24 @@ func _load_motel_state() -> void:
 		push_warning("Версия сохранения не поддерживается; используются начальные значения.")
 		return
 
+	day_number = maxi(1, int(data.get("day_number", 1)))
+	guest_index = clampi(int(data.get("guest_index", 0)), 0, 3)
+	accepted_guests = maxi(0, int(data.get("accepted_guests", 0)))
+	refused_guests = maxi(0, int(data.get("refused_guests", 0)))
+	danger_level = maxi(0, int(data.get("danger_level", 0)))
+	night_incidents_inspected = clampi(int(data.get("night_incidents_inspected", 0)), 0, 2)
+	var saved_phase := str(data.get("shift_phase", "day"))
+	resume_night = saved_phase == "night"
+	resume_next_day = saved_phase == "morning"
+	if resume_night:
+		shift_phase = "night"
+		night_incident_index = night_incidents_inspected
+	elif resume_next_day:
+		shift_phase = "morning"
+		guest_index = 0
+	else:
+		shift_phase = "day"
+
 	cash_balance = maxi(0, int(data.get("cash_balance", cash_balance)))
 	cleaning_supplies = clampi(int(data.get("cleaning_supplies", cleaning_supplies)), 0, MAX_SUPPLY_STOCK)
 	spare_parts = clampi(int(data.get("spare_parts", spare_parts)), 0, MAX_SUPPLY_STOCK)
@@ -117,6 +147,14 @@ func _load_motel_state() -> void:
 func _save_motel_state() -> bool:
 	var payload := {
 		"version": SAVE_VERSION,
+		"day_number": day_number,
+		"guest_index": guest_index,
+		"shift_phase": shift_phase,
+		"accepted_guests": accepted_guests,
+		"refused_guests": refused_guests,
+		"danger_level": danger_level,
+		"night_incident_index": night_incident_index,
+		"night_incidents_inspected": night_incidents_inspected,
 		"cash_balance": cash_balance,
 		"cleaning_supplies": cleaning_supplies,
 		"spare_parts": spare_parts,
@@ -446,7 +484,9 @@ func _build_doors() -> void:
 		add_child(number_label)
 
 func get_guest_ledger() -> String:
-	var report := "КАССА: " + str(cash_balance) + " ₽\n"
+	var phase_label := "ДНЕВНАЯ СМЕНА" if shift_phase == "day" else ("НОЧНОЕ ДЕЖУРСТВО" if shift_phase == "night" else "РАССВЕТ")
+	var report := "ДЕНЬ " + str(day_number).pad_zeros(2) + "  •  " + phase_label + "\n"
+	report += "КАССА: " + str(cash_balance) + " ₽\n"
 	report += "СРЕДСТВА ДЛЯ УБОРКИ: " + str(cleaning_supplies) + "/" + str(MAX_SUPPLY_STOCK) + "\n"
 	report += "ЗАПАСНЫЕ ДЕТАЛИ: " + str(spare_parts) + "/" + str(MAX_SUPPLY_STOCK) + "\n"
 	report += "ПОПОЛНЕНИЕ: уборка ×2 — " + str(CLEANING_BUNDLE_PRICE) + " ₽  •  детали ×2 — " + str(PARTS_BUNDLE_PRICE) + " ₽\n"
@@ -635,7 +675,7 @@ func _refresh_motel_status() -> void:
 		if bool(room["occupied"]):
 			occupied += 1
 	if player_ref and is_instance_valid(player_ref) and player_ref.has_method("set_motel_status"):
-		var status := "КАССА  " + str(cash_balance) + " ₽\n"
+		var status := "ДЕНЬ " + str(day_number).pad_zeros(2) + "  •  КАССА  " + str(cash_balance) + " ₽\n"
 		status += "ГОТОВЫЕ НОМЕРА  " + str(get_available_rooms().size()) + "/5\n"
 		status += "ЗАНЯТО  " + str(occupied) + "\n"
 		status += "УБОРКА  " + str(cleaning_supplies) + "   •   ДЕТАЛИ  " + str(spare_parts)
@@ -649,8 +689,10 @@ func _spawn_player() -> void:
 
 
 func _start_guest_sequence() -> void:
+	if shift_phase != "day":
+		return
 	if player_ref and player_ref.has_method("set_objective"):
-		player_ref.call("set_objective", "СМЕНА 01  •  ОЖИДАНИЕ ПОСЕТИТЕЛЕЙ")
+		player_ref.call("set_objective", "ДЕНЬ " + str(day_number).pad_zeros(2) + "  •  ОЖИДАНИЕ ПОСЕТИТЕЛЕЙ")
 	await get_tree().create_timer(3.0).timeout
 	_spawn_next_guest()
 
@@ -673,7 +715,7 @@ func _spawn_next_guest() -> void:
 	add_child(visitor)
 	visitor.call("arrive_to", 6.65, 4.5)
 	if player_ref and player_ref.has_method("set_objective"):
-		player_ref.call("set_objective", "ДЕНЬ 01  •  ПОСЕТИТЕЛЬ " + str(guest_index + 1) + "/3")
+		player_ref.call("set_objective", "ДЕНЬ " + str(day_number).pad_zeros(2) + "  •  ПОСЕТИТЕЛЬ " + str(guest_index + 1) + "/3")
 
 
 func on_guest_decision(visitor: Node, accepted: bool, room_number: String = "") -> void:
@@ -684,6 +726,7 @@ func on_guest_decision(visitor: Node, accepted: bool, room_number: String = "") 
 			var assigned_room: Dictionary = room_states[room_number]
 			assigned_room["occupied"] = true
 			assigned_room["guest"] = str(visitor.get("guest_name"))
+			room_states[room_number] = assigned_room
 			cash_balance += 80
 			total_checkins += 1
 			total_revenue += 80
@@ -715,16 +758,23 @@ func _continue_guest_sequence() -> void:
 
 
 func _begin_night_shift() -> void:
+	if shift_phase != "day":
+		return
 	shift_phase = "night"
-	for lamp in corridor_lights:
-		lamp.light_energy = 0.19
-		lamp.light_color = Color(0.42, 0.48, 0.62)
+	_set_night_lighting()
+	_save_motel_state()
 	if player_ref and player_ref.has_method("set_objective"):
 		player_ref.call("set_objective", "НОЧНОЕ ДЕЖУРСТВО  •  РИСК: " + str(danger_level) + "  •  ОСМОТРИ 2 ПОДОЗРИТЕЛЬНЫХ МЕСТА")
 	if player_ref and player_ref.has_method("show_horror_message"):
 		player_ref.call("show_horror_message", "ГОСТИ РАЗМЕЩЕНЫ. НОЧЬЮ ЛУЧШЕ НЕ ОСТАВАТЬСЯ НА РЕСЕПШЕНЕ…")
 	await get_tree().create_timer(4.0).timeout
 	_spawn_night_incident()
+
+
+func _set_night_lighting() -> void:
+	for lamp in corridor_lights:
+		lamp.light_energy = 0.19
+		lamp.light_color = Color(0.42, 0.48, 0.62)
 
 
 func _spawn_night_incident() -> void:
@@ -741,12 +791,14 @@ func _spawn_night_incident() -> void:
 	marker.position = Vector3(float(data["side"]) * 1.35, 0.0, float(data["z"]))
 	add_child(marker)
 	night_incident_index += 1
+	_save_motel_state()
 	if player_ref and player_ref.has_method("set_objective"):
 		player_ref.call("set_objective", "НОЧНОЕ ДЕЖУРСТВО  •  НАЙДИ МЕСТО У НОМЕРА " + str(data["room"]))
 
 
 func on_night_incident_inspected(marker: Node, detail: String, room_number: String) -> void:
 	night_incidents_inspected += 1
+	_save_motel_state()
 	if player_ref and player_ref.has_method("show_horror_message"):
 		player_ref.call("show_horror_message", detail)
 	if night_incidents_inspected == 2 and danger_level > 0:
@@ -773,11 +825,51 @@ func _spawn_night_figure() -> void:
 
 
 func _finish_night_shift() -> void:
+	if shift_phase != "night":
+		return
 	shift_phase = "morning"
+	_save_motel_state()
 	if player_ref and player_ref.has_method("set_objective"):
 		player_ref.call("set_objective", "РАССВЕТ  •  ТЫ ПЕРЕЖИЛ ЭТУ НОЧЬ")
 	if player_ref and player_ref.has_method("show_horror_message"):
 		player_ref.call("show_horror_message", "СМЕНА ОКОНЧЕНА. НО В ЖУРНАЛЕ ПОЯВИЛАСЬ ЛИШНЯЯ ЗАПИСЬ…")
+	_start_next_day()
+
+
+func _start_next_day() -> void:
+	await get_tree().create_timer(7.0).timeout
+	if shift_phase != "morning":
+		return
+	_advance_to_next_day()
+
+
+func _advance_to_next_day() -> void:
+	checkout_all_guests()
+	day_number += 1
+	guest_index = 0
+	danger_level = 0
+	night_incident_index = 0
+	night_incidents_inspected = 0
+	resume_night = false
+	resume_next_day = false
+	shift_phase = "day"
+	for lamp in corridor_lights:
+		if is_instance_valid(lamp):
+			lamp.light_energy = 0.58
+			lamp.light_color = Color(1.0, 0.56, 0.27)
+	_refresh_motel_status()
+	_save_motel_state()
+	if player_ref and player_ref.has_method("set_objective"):
+		player_ref.call("set_objective", "ДЕНЬ " + str(day_number).pad_zeros(2) + "  •  НОВАЯ СМЕНА")
+	_start_guest_sequence()
+
+
+func checkout_all_guests() -> int:
+	var checked_out_count := 0
+	for room_number in get_occupied_rooms():
+		if checkout_room(room_number):
+			checked_out_count += 1
+	return checked_out_count
 
 
 func _setup_first_encounter() -> void:
