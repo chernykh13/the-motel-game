@@ -49,6 +49,10 @@ var patrol_map_panel: PanelContainer
 var patrol_map_text: Label
 var patrol_map_view: Control
 var carried_tablet: Node3D
+var tablet_idle_tween: Tween
+var patrol_map_tween: Tween
+var patrol_feedback_tween: Tween
+var patrol_feedback_label: Label
 
 func _ready() -> void:
 	camera_rest_position = camera.position
@@ -59,6 +63,7 @@ func _ready() -> void:
 	_set_mouse_captured(true)
 	add_to_group("player")
 	_create_patrol_map_ui()
+	_create_patrol_feedback_ui()
 	flashlight.visible = true
 	status_label.text = MotelState.get_status_summary()
 	MotelState.status_changed.connect(_on_motel_status_changed)
@@ -271,9 +276,7 @@ func open_patrol_tablet() -> void:
 	if not MotelState.patrol_started and not MotelState.patrol_finished:
 		MotelState.start_patrol()
 	_create_carried_tablet()
-	patrol_map_open = true
-	patrol_map_panel.visible = true
-	_set_mouse_captured(false)
+	_set_patrol_map_open(true)
 	_update_patrol_ui()
 	_refresh_patrol_map()
 
@@ -287,6 +290,7 @@ func _create_carried_tablet() -> void:
 	pickup_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pickup_tween.tween_property(carried_tablet, "position", Vector3(0.34, -0.30, -0.56), 0.42)
 	pickup_tween.parallel().tween_property(carried_tablet, "rotation_degrees", Vector3(-12.0, -8.0, -8.0), 0.42)
+	pickup_tween.tween_callback(_start_tablet_idle_animation)
 	var body_mesh := BoxMesh.new()
 	body_mesh.size = Vector3(0.28, 0.018, 0.20)
 	var body_material := StandardMaterial3D.new()
@@ -309,6 +313,56 @@ func _create_carried_tablet() -> void:
 	screen_instance.material_override = screen_material
 	screen_instance.position.y = 0.011
 	carried_tablet.add_child(screen_instance)
+
+func _start_tablet_idle_animation() -> void:
+	if not is_instance_valid(carried_tablet):
+		return
+	if is_instance_valid(tablet_idle_tween):
+		tablet_idle_tween.kill()
+	tablet_idle_tween = create_tween().set_loops()
+	tablet_idle_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tablet_idle_tween.tween_property(carried_tablet, "position:y", -0.288, 1.65)
+	tablet_idle_tween.parallel().tween_property(carried_tablet, "rotation_degrees:z", -7.0, 1.65)
+	tablet_idle_tween.tween_property(carried_tablet, "position:y", -0.30, 1.65)
+	tablet_idle_tween.parallel().tween_property(carried_tablet, "rotation_degrees:z", -8.0, 1.65)
+
+func _create_patrol_feedback_ui() -> void:
+	patrol_feedback_label = Label.new()
+	patrol_feedback_label.name = "PatrolCheckpointFeedback"
+	patrol_feedback_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	patrol_feedback_label.anchor_left = 0.5
+	patrol_feedback_label.anchor_right = 0.5
+	patrol_feedback_label.position = Vector2(-220.0, 34.0)
+	patrol_feedback_label.size = Vector2(440.0, 58.0)
+	patrol_feedback_label.pivot_offset = Vector2(220.0, 29.0)
+	patrol_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	patrol_feedback_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	patrol_feedback_label.add_theme_font_size_override("font_size", 17)
+	patrol_feedback_label.add_theme_color_override("font_color", Color(0.82, 0.94, 0.84))
+	patrol_feedback_label.add_theme_color_override("font_shadow_color", Color(0.015, 0.025, 0.025, 0.95))
+	patrol_feedback_label.add_theme_constant_override("shadow_offset_x", 1)
+	patrol_feedback_label.add_theme_constant_override("shadow_offset_y", 2)
+	patrol_feedback_label.modulate.a = 0.0
+	patrol_feedback_label.visible = false
+	$HUD.add_child(patrol_feedback_label)
+
+func _show_patrol_feedback(title: String, detail: String) -> void:
+	if not is_instance_valid(patrol_feedback_label):
+		return
+	if is_instance_valid(patrol_feedback_tween):
+		patrol_feedback_tween.kill()
+	patrol_feedback_label.text = title + "\n" + detail
+	patrol_feedback_label.visible = true
+	patrol_feedback_label.modulate.a = 0.0
+	patrol_feedback_label.position.y = 26.0
+	patrol_feedback_tween = create_tween()
+	patrol_feedback_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	patrol_feedback_tween.tween_property(patrol_feedback_label, "modulate:a", 1.0, 0.22)
+	patrol_feedback_tween.parallel().tween_property(patrol_feedback_label, "position:y", 42.0, 0.28)
+	patrol_feedback_tween.tween_interval(1.7)
+	patrol_feedback_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	patrol_feedback_tween.tween_property(patrol_feedback_label, "modulate:a", 0.0, 0.38)
+	patrol_feedback_tween.tween_callback(func() -> void: patrol_feedback_label.visible = false)
 
 func _create_patrol_map_ui() -> void:
 	patrol_map_panel = PanelContainer.new()
@@ -359,13 +413,34 @@ func _create_patrol_map_ui() -> void:
 	footer.add_theme_font_size_override("font_size", 11)
 	layout.add_child(footer)
 	$HUD.add_child(patrol_map_panel)
+	patrol_map_panel.pivot_offset = patrol_map_panel.size * 0.5
+
+func _set_patrol_map_open(open: bool) -> void:
+	patrol_map_open = open
+	if is_instance_valid(patrol_map_tween):
+		patrol_map_tween.kill()
+	_set_mouse_captured(not open)
+	if open:
+		patrol_map_panel.visible = true
+		patrol_map_panel.modulate.a = 0.0
+		patrol_map_panel.scale = Vector2(0.94, 0.94)
+		patrol_map_tween = create_tween()
+		patrol_map_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		patrol_map_tween.tween_property(patrol_map_panel, "modulate:a", 1.0, 0.20)
+		patrol_map_tween.parallel().tween_property(patrol_map_panel, "scale", Vector2.ONE, 0.24)
+		_refresh_patrol_map()
+	else:
+		patrol_map_tween = create_tween()
+		patrol_map_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		patrol_map_tween.tween_property(patrol_map_panel, "modulate:a", 0.0, 0.14)
+		patrol_map_tween.parallel().tween_property(patrol_map_panel, "scale", Vector2(0.97, 0.97), 0.14)
+		patrol_map_tween.tween_callback(func() -> void:
+			patrol_map_panel.visible = false
+			patrol_map_panel.scale = Vector2.ONE
+		)
 
 func _toggle_patrol_map() -> void:
-	patrol_map_open = not patrol_map_open
-	patrol_map_panel.visible = patrol_map_open
-	_set_mouse_captured(not patrol_map_open)
-	if patrol_map_open:
-		_refresh_patrol_map()
+	_set_patrol_map_open(not patrol_map_open)
 
 func _refresh_patrol_map() -> void:
 	if not is_instance_valid(patrol_map_text):
@@ -383,7 +458,13 @@ func _update_patrol_checkpoint_automatically() -> void:
 		return
 	if zone.begins_with("room_"):
 		MotelState.mark_room_inspected(zone.trim_prefix("room_"))
-	MotelState.complete_patrol_stop(zone)
+	var completed_stop := MotelState.complete_patrol_stop(zone)
+	if completed_stop:
+		if MotelState.patrol_finished:
+			_show_patrol_feedback("ОБХОД ЗАВЕРШЁН", "Все контрольные точки проверены")
+		else:
+			var next_stop := MotelState.get_patrol_current_stop()
+			_show_patrol_feedback("ТОЧКА ПРОВЕРЕНА", "Далее: " + str(next_stop.get("name", "следующая зона")))
 	_update_patrol_ui()
 	_refresh_patrol_map()
 
