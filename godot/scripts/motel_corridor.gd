@@ -286,10 +286,67 @@ func _continue_guest_sequence() -> void:
 
 func _begin_night_shift() -> void:
 	shift_phase = "night"
+	for lamp in corridor_lights:
+		lamp.light_energy = 0.19
+		lamp.light_color = Color(0.42, 0.48, 0.62)
 	if player_ref and player_ref.has_method("set_objective"):
-		player_ref.call("set_objective", "НОЧНОЕ ДЕЖУРСТВО  •  РИСК: " + str(danger_level) + "  •  ПРОВЕРЬ НОМЕРА")
+		player_ref.call("set_objective", "НОЧНОЕ ДЕЖУРСТВО  •  РИСК: " + str(danger_level) + "  •  ОСМОТРИ 2 ПОДОЗРИТЕЛЬНЫХ МЕСТА")
 	if player_ref and player_ref.has_method("show_horror_message"):
 		player_ref.call("show_horror_message", "ГОСТИ РАЗМЕЩЕНЫ. НОЧЬЮ ЛУЧШЕ НЕ ОСТАВАТЬСЯ НА РЕСЕПШЕНЕ…")
+	await get_tree().create_timer(4.0).timeout
+	_spawn_night_incident()
+
+
+func _spawn_night_incident() -> void:
+	if shift_phase != "night" or night_incident_index >= 2:
+		return
+	var incidents: Array[Dictionary] = [
+		{"room": "03", "side": -1.0, "z": -0.5, "title": "Стук из номера", "detail": "Три удара. Потом кто-то тихо произнёс твоё имя из-за двери."},
+		{"room": "05", "side": -1.0, "z": -8.5, "title": "Следы у двери", "detail": "На полу мокрые следы. Они заканчиваются у стены, а не у двери."}
+	]
+	var data: Dictionary = incidents[night_incident_index]
+	var marker := StaticBody3D.new()
+	marker.set_script(NIGHT_INCIDENT_SCRIPT)
+	marker.call("setup", data, self)
+	marker.position = Vector3(float(data["side"]) * 1.35, 0.0, float(data["z"]))
+	add_child(marker)
+	night_incident_index += 1
+	if player_ref and player_ref.has_method("set_objective"):
+		player_ref.call("set_objective", "НОЧНОЕ ДЕЖУРСТВО  •  НАЙДИ МЕСТО У НОМЕРА " + str(data["room"]))
+
+
+func on_night_incident_inspected(marker: Node, detail: String, room_number: String) -> void:
+	night_incidents_inspected += 1
+	if player_ref and player_ref.has_method("show_horror_message"):
+		player_ref.call("show_horror_message", detail)
+	if night_incidents_inspected == 2 and danger_level > 0:
+		_spawn_night_figure()
+	if night_incidents_inspected >= 2:
+		_finish_night_shift()
+	else:
+		if player_ref and player_ref.has_method("set_objective"):
+			player_ref.call("set_objective", "ОСМОТРЕНО 1/2  •  ИДИ К НОМЕРУ 05")
+		await get_tree().create_timer(5.0).timeout
+		_spawn_night_incident()
+
+
+func _spawn_night_figure() -> void:
+	_flicker_corridor_lights()
+	var entity := Node3D.new()
+	entity.set_script(ENTITY_SCRIPT)
+	entity.position = Vector3(0.0, 0.0, -9.65)
+	entity.rotation.y = PI
+	add_child(entity)
+	if player_ref and player_ref.has_method("show_horror_message"):
+		player_ref.call("show_horror_message", "ТЫ СЛЫШИШЬ ШАГИ ЗА СПИНОЙ. НЕ ОБОРАЧИВАЙСЯ…")
+
+
+func _finish_night_shift() -> void:
+	shift_phase = "morning"
+	if player_ref and player_ref.has_method("set_objective"):
+		player_ref.call("set_objective", "РАССВЕТ  •  ТЫ ПЕРЕЖИЛ ЭТУ НОЧЬ")
+	if player_ref and player_ref.has_method("show_horror_message"):
+		player_ref.call("show_horror_message", "СМЕНА ОКОНЧЕНА. НО В ЖУРНАЛЕ ПОЯВИЛАСЬ ЛИШНЯЯ ЗАПИСЬ…")
 
 
 func _setup_first_encounter() -> void:
