@@ -211,6 +211,7 @@ func _apply_overhaul() -> void:
 	_add_room_details(motel)
 	_add_post_processing(motel)
 	_style_hud(motel)
+	_apply_quality_settings()
 
 func _create_materials() -> void:
 	wall_material = _surface_material(Color(0.34, 0.29, 0.21), 0, 2.8)
