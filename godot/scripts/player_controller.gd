@@ -47,6 +47,7 @@ var patrol_tablet_taken: bool = false
 var patrol_map_open: bool = false
 var patrol_map_panel: PanelContainer
 var patrol_map_text: Label
+var patrol_map_view: Control
 var carried_tablet: Node3D
 
 func _ready() -> void:
@@ -74,7 +75,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if event is InputEventMouseButton and event.pressed and not mouse_captured:
+	if event is InputEventMouseButton and event.pressed and not mouse_captured and not patrol_map_open:
 		_set_mouse_captured(true)
 		get_viewport().set_input_as_handled()
 		return
@@ -201,8 +202,6 @@ func _update_hint(delta: float) -> void:
 					hint.text += "   •   R — отчёт комнаты   •   J — журнал"
 			else:
 				hint.text = str(target.get_meta("prompt", "Нажми E для взаимодействия"))
-			if not MotelState.patrol_finished:
-				hint.text += "   •   P — отметка обхода"
 			return
 
 	if current_interaction_id != 0:
@@ -249,7 +248,7 @@ func _get_patrol_zone() -> String:
 	var px := global_position.x
 	var pz := global_position.z
 	if absf(px) <= 7.0 and pz >= 11.0 and pz <= 18.2:
-		return "lobby"
+		return "lobby_return"
 	for room_data in ROOM_LAYOUT:
 		var room_x := float(room_data["x"])
 		var room_z := float(room_data["z"])
@@ -337,11 +336,16 @@ func _create_patrol_map_ui() -> void:
 	var separator := HSeparator.new()
 	layout.add_child(separator)
 	patrol_map_text = Label.new()
-	patrol_map_text.custom_minimum_size = Vector2(490.0, 330.0)
+	patrol_map_text.custom_minimum_size = Vector2(490.0, 48.0)
 	patrol_map_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	patrol_map_text.add_theme_color_override("font_color", Color(0.86, 0.89, 0.85))
-	patrol_map_text.add_theme_font_size_override("font_size", 15)
+	patrol_map_text.add_theme_font_size_override("font_size", 14)
 	layout.add_child(patrol_map_text)
+	patrol_map_view = Control.new()
+	patrol_map_view.set_script(load("res://scripts/patrol_map_view.gd"))
+	patrol_map_view.custom_minimum_size = Vector2(490.0, 290.0)
+	patrol_map_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(patrol_map_view)
 	var footer := Label.new()
 	footer.text = "M — закрыть планшет   •   ESC — освободить курсор"
 	footer.add_theme_color_override("font_color", Color(0.58, 0.65, 0.62))
@@ -360,6 +364,8 @@ func _refresh_patrol_map() -> void:
 	if not is_instance_valid(patrol_map_text):
 		return
 	patrol_map_text.text = MotelState.get_patrol_tablet_report()
+	if is_instance_valid(patrol_map_view):
+		patrol_map_view.call("set_route_progress", MotelState.patrol_index, MotelState.patrol_started, MotelState.patrol_finished)
 
 func _update_patrol_checkpoint_automatically() -> void:
 	if not patrol_tablet_taken or not MotelState.patrol_started:
