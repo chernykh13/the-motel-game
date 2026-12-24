@@ -239,9 +239,17 @@ func _toggle_room_report() -> void:
 	room_report_open = not room_report_open
 	room_report_label.visible = room_report_open
 	if room_report_open:
+		MotelState.mark_room_inspected(current_room_number)
 		_refresh_room_report()
+
+func _toggle_room_journal() -> void:
+	room_journal_open = not room_journal_open
+	room_journal_label.visible = room_journal_open
 	if room_journal_open:
 		_refresh_room_journal()
+
+func _refresh_room_journal() -> void:
+	room_journal_label.text = MotelState.get_all_rooms_report()
 
 func _refresh_room_report() -> void:
 	if current_room_number.is_empty():
