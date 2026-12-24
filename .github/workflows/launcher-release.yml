@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: the-motel-launcher-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-and-release:
