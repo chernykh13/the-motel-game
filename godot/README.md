@@ -10,6 +10,10 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Interaction ray and contextual Russian prompts on E.
 - A motel corridor with five room entrances.
 - Room interiors with worn materials, bed dressing, curtains, bedside props and warm practical lighting.
+- A compact tiled surface atlas supplies aged wallpaper, burgundy carpet, dark wood and stained plaster textures; shader detail adds grain, wear, roughness and subtle bump.
+- Corridor dressing includes inset ceiling vents, service panels, utility pipes, wall lamps, timber trim and aged door frames.
+- Room doors have recessed panels, peepholes, brass hardware and attached hinges that move with the door leaf.
+- The reception counter has drawers, papers, a desk phone, cash box, work chair and warm task lighting.
 - Doors open and close on animated hinges; wall openings allow the player to enter rooms.
 - Five rooms track cleanliness, condition and occupancy.
 - Cleaning and repair use limited supplies; completing a task makes a room ready for booking.
@@ -46,9 +50,9 @@ The repository includes a Windows x64 export preset. The CI workflow installs th
 
 ## Not implemented yet
 
-- Final environment art, materials and detailed room props.
-- Persistent consequences for guest decisions, a full reception desk/guest ledger, motel economy and a longer multi-night progression.
-- Full monster models, advanced animations and AI; the current corridor encounter is a scripted prototype.
+- Further visual polish: higher-resolution hand-authored material sets, more unique room props and a full review of the scene on a real Windows laptop.
+- Persistent consequences for guest decisions and a longer multi-night progression; the current motel ledger and economy cover the first management loop.
+- Full character animation and a more advanced creature model/AI; current visitor and shadow figures are detailed procedural prototypes.
 - Sound design, music and full save of the complete shift/mission state.
 - Persistent motel management data is saved; shift progression and transient encounters currently restart with a new session.
 - Performance profiling on low-end laptops and real Windows playtesting.
