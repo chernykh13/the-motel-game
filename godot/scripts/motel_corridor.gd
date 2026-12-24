@@ -6,6 +6,7 @@ const ENTITY_SCRIPT := preload("res://scripts/corridor_entity.gd")
 const GUEST_SCRIPT := preload("res://scripts/guest_visitor.gd")
 const NIGHT_INCIDENT_SCRIPT := preload("res://scripts/night_incident.gd")
 const ROOM_SERVICE_SCRIPT := preload("res://scripts/room_service_task.gd")
+const VISUAL_OVERHAUL_SCRIPT := preload("res://scripts/horror_visual_overhaul.gd")
 const SAVE_PATH := "user://motel_save.json"
 const SAVE_VERSION := 1
 
@@ -47,6 +48,10 @@ func _ready() -> void:
 	_spawn_player()
 	_refresh_motel_status()
 	_start_guest_sequence()
+	var visual_overhaul := Node3D.new()
+	visual_overhaul.name = "HorrorVisualOverhaul"
+	visual_overhaul.set_script(VISUAL_OVERHAUL_SCRIPT)
+	add_child(visual_overhaul)
 
 func _initialize_room_states() -> void:
 	for door_data in DOORS:
