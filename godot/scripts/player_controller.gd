@@ -67,7 +67,10 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		_set_mouse_captured(not mouse_captured)
+		if patrol_map_open:
+			_toggle_patrol_map()
+		else:
+			_set_mouse_captured(not mouse_captured)
 		get_viewport().set_input_as_handled()
 		return
 
@@ -106,6 +109,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
+	if patrol_map_open:
+		velocity.x = move_toward(velocity.x, 0.0, ground_deceleration * delta)
+		velocity.z = move_toward(velocity.z, 0.0, ground_deceleration * delta)
+		velocity.y = 0.0
+		move_and_slide()
+		return
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	var direction := (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
 	var sprinting := Input.is_action_pressed("sprint") and input_dir.length() > 0.1
