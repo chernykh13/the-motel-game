@@ -7,6 +7,7 @@ const DRAWER_SCRIPT := preload("res://scripts/room_drawer.gd")
 const SUPPLY_TERMINAL_SCRIPT := preload("res://scripts/supply_shop_terminal.gd")
 const SUPPLY_TASK_SCRIPT := preload("res://scripts/supply_maintenance_task.gd")
 const WEATHERED_SURFACE_SHADER := preload("res://shaders/weathered_surface.gdshader")
+const AMBIENT_AUDIO_SCRIPT := preload("res://scripts/ambient_audio.gd")
 const WALLPAPER_TEXTURE := preload("res://textures/faded_wallpaper.svg")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
@@ -37,6 +38,7 @@ func _ready() -> void:
 	_build_parking_and_exterior()
 	_build_dust_particles()
 	_spawn_player()
+	_build_ambient_audio()
 	_start_ambient_animations()
 
 func _build_dust_particles() -> void:
@@ -645,8 +647,17 @@ func _build_door_details() -> void:
 
 func _spawn_player() -> void:
 	var player := PLAYER_SCENE.instantiate()
+	player.name = "Player"
 	player.position = Vector3(0.0, 0.1, 9.0)
 	add_child(player)
+
+
+func _build_ambient_audio() -> void:
+	var ambience := Node.new()
+	ambience.name = "MotelAmbientAudio"
+	ambience.set_script(AMBIENT_AUDIO_SCRIPT)
+	ambience.set("listener", get_node_or_null("Player"))
+	add_child(ambience)
 
 
 func _build_service_room() -> void:
