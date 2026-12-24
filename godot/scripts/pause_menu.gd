@@ -18,6 +18,23 @@ var ledger_panel: PanelContainer
 var ledger_title: Label
 var ledger_content: Label
 var ledger_status: Label
+var camera_panel: PanelContainer
+var camera_viewport: SubViewport
+var camera_rig: Node3D
+var monitor_camera: Camera3D
+var camera_label: Label
+var camera_counter: Label
+var camera_feed_index: int = 0
+
+const CAMERA_FEEDS: Array[Dictionary] = [
+	{"title": "КОРИДОР — ВХОД", "position": Vector3(0.0, 2.75, 10.4), "target": Vector3(0.0, 1.15, 0.0)},
+	{"title": "КОРИДОР — ДАЛЬНЯЯ СТОРОНА", "position": Vector3(0.0, 2.75, -10.0), "target": Vector3(0.0, 1.15, 0.0)},
+	{"title": "НОМЕР 01", "position": Vector3(-6.85, 2.45, 9.0), "target": Vector3(-4.55, 1.0, 6.7)},
+	{"title": "НОМЕР 02", "position": Vector3(6.85, 2.45, 5.0), "target": Vector3(4.55, 1.0, 2.7)},
+	{"title": "НОМЕР 03", "position": Vector3(-6.85, 2.45, 1.0), "target": Vector3(-4.55, 1.0, -1.3)},
+	{"title": "НОМЕР 04", "position": Vector3(6.85, 2.45, -3.0), "target": Vector3(4.55, 1.0, -5.3)},
+	{"title": "НОМЕР 05", "position": Vector3(-6.85, 2.45, -7.0), "target": Vector3(-4.55, 1.0, -9.3)}
+]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -166,7 +183,7 @@ func _add_label(parent: VBoxContainer, value: String) -> Label:
 	parent.add_child(label)
 	return label
 
-func _make_button(value: String, parent: VBoxContainer) -> Button:
+func _make_button(value: String, parent: Container) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.custom_minimum_size = Vector2(390, 38)
@@ -292,6 +309,8 @@ func show_ledger(title: String, contents: String) -> void:
 		ledger_status.add_theme_color_override("font_color", Color(0.73, 0.63, 0.43))
 		layout.add_child(ledger_status)
 
+		var cameras_button := _make_button("ОТКРЫТЬ КАМЕРЫ МОТЕЛЯ", layout)
+		cameras_button.pressed.connect(_open_camera_monitor)
 		var buy_cleaning_button := _make_button("ДОКУПИТЬ СРЕДСТВА ×2  —  45 ₽", layout)
 		buy_cleaning_button.pressed.connect(_purchase_supplies.bind("cleaning"))
 		var buy_parts_button := _make_button("ДОКУПИТЬ ДЕТАЛИ ×2  —  60 ₽", layout)
@@ -300,6 +319,8 @@ func show_ledger(title: String, contents: String) -> void:
 		var close_button := _make_button("ЗАКРЫТЬ ЖУРНАЛ", layout)
 		close_button.pressed.connect(close_pause)
 
+	if is_instance_valid(camera_panel):
+		camera_panel.visible = false
 	ledger_title.text = title
 	ledger_content.text = contents
 	if is_instance_valid(ledger_status):
@@ -310,6 +331,143 @@ func show_ledger(title: String, contents: String) -> void:
 	is_open = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _open_camera_monitor() -> void:
+	if not is_instance_valid(player) or bool(player.get("is_dead")):
+		return
+	if camera_panel == null:
+		_build_camera_panel()
+	ledger_panel.visible = false
+	panel.visible = false
+	camera_panel.visible = true
+	overlay.visible = true
+	is_open = true
+	get_tree().paused = false
+	player.set("camera_monitor_active", true)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_set_camera_feed(camera_feed_index)
+
+
+func _build_camera_panel() -> void:
+	camera_panel = PanelContainer.new()
+	camera_panel.name = "CameraMonitorPanel"
+	camera_panel.anchor_left = 0.5
+	camera_panel.anchor_top = 0.5
+	camera_panel.anchor_right = 0.5
+	camera_panel.anchor_bottom = 0.5
+	camera_panel.offset_left = -390.0
+	camera_panel.offset_top = -285.0
+	camera_panel.offset_right = 390.0
+	camera_panel.offset_bottom = 285.0
+	var camera_style := StyleBoxFlat.new()
+	camera_style.bg_color = Color(0.025, 0.030, 0.029, 0.99)
+	camera_style.border_color = Color(0.42, 0.33, 0.21, 0.95)
+	camera_style.set_border_width_all(1)
+	camera_style.set_corner_radius_all(3)
+	camera_style.content_margin_left = 22.0
+	camera_style.content_margin_right = 22.0
+	camera_style.content_margin_top = 18.0
+	camera_style.content_margin_bottom = 18.0
+	camera_panel.add_theme_stylebox_override("panel", camera_style)
+	overlay.add_child(camera_panel)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	camera_panel.add_child(layout)
+
+	var heading := Label.new()
+	heading.text = "СИСТЕМА ВИДЕОНАБЛЮДЕНИЯ"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 20)
+	heading.add_theme_color_override("font_color", Color(0.82, 0.72, 0.54))
+	layout.add_child(heading)
+
+	camera_label = Label.new()
+	camera_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	camera_label.add_theme_font_size_override("font_size", 12)
+	camera_label.add_theme_color_override("font_color", Color(0.70, 0.76, 0.68))
+	layout.add_child(camera_label)
+
+	var feed_container := SubViewportContainer.new()
+	feed_container.name = "LiveCameraFeed"
+	feed_container.stretch = true
+	feed_container.custom_minimum_size = Vector2(640, 360)
+	feed_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	feed_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	camera_viewport = SubViewport.new()
+	camera_viewport.name = "SecurityCameraViewport"
+	camera_viewport.size = Vector2i(640, 360)
+	camera_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	camera_viewport.msaa_3d = Viewport.MSAA_DISABLED
+	camera_viewport.world_3d = player.get_viewport().world_3d
+	camera_rig = Node3D.new()
+	camera_rig.name = "SecurityCameraRig"
+	camera_viewport.add_child(camera_rig)
+	monitor_camera = Camera3D.new()
+	monitor_camera.name = "SecurityCamera"
+	monitor_camera.fov = 64.0
+	monitor_camera.near = 0.05
+	monitor_camera.far = 45.0
+	camera_rig.add_child(monitor_camera)
+	monitor_camera.make_current()
+	feed_container.add_child(camera_viewport)
+	layout.add_child(feed_container)
+
+	var controls := HBoxContainer.new()
+	controls.add_theme_constant_override("separation", 10)
+	layout.add_child(controls)
+	var previous_button := _make_button("◀ ПРЕДЫДУЩАЯ", controls)
+	previous_button.custom_minimum_size = Vector2(190, 36)
+	previous_button.pressed.connect(_change_camera.bind(-1))
+	camera_counter = Label.new()
+	camera_counter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	camera_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	camera_counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	camera_counter.add_theme_font_size_override("font_size", 11)
+	camera_counter.add_theme_color_override("font_color", Color(0.68, 0.64, 0.54))
+	controls.add_child(camera_counter)
+	var next_button := _make_button("СЛЕДУЮЩАЯ ▶", controls)
+	next_button.custom_minimum_size = Vector2(190, 36)
+	next_button.pressed.connect(_change_camera.bind(1))
+
+	var back_button := _make_button("НАЗАД В ЖУРНАЛ", layout)
+	back_button.pressed.connect(return_to_ledger)
+	var close_button := _make_button("ЗАКРЫТЬ МОНИТОР", layout)
+	close_button.pressed.connect(close_pause)
+
+
+func _set_camera_feed(index: int) -> void:
+	if not is_instance_valid(monitor_camera) or CAMERA_FEEDS.is_empty():
+		return
+	camera_feed_index = posmod(index, CAMERA_FEEDS.size())
+	var feed: Dictionary = CAMERA_FEEDS[camera_feed_index]
+	var camera_position: Vector3 = feed["position"]
+	var camera_target: Vector3 = feed["target"]
+	monitor_camera.position = camera_position
+	monitor_camera.look_at(camera_target, Vector3.UP)
+	monitor_camera.make_current()
+	camera_label.text = str(feed["title"])
+	camera_counter.text = "КАНАЛ  " + str(camera_feed_index + 1).pad_zeros(2) + " / " + str(CAMERA_FEEDS.size()).pad_zeros(2)
+
+
+func _change_camera(direction: int) -> void:
+	_set_camera_feed(camera_feed_index + direction)
+
+
+func return_to_ledger() -> void:
+	if not is_instance_valid(player) or ledger_panel == null:
+		close_pause()
+		return
+	player.set("camera_monitor_active", false)
+	if is_instance_valid(camera_panel):
+		camera_panel.visible = false
+	ledger_panel.visible = true
+	panel.visible = false
+	overlay.visible = true
+	is_open = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
 
 func _purchase_supplies(kind: String) -> void:
 	if not is_instance_valid(player):
@@ -347,6 +505,10 @@ func close_pause() -> void:
 	if not is_open:
 		return
 	_save_settings()
+	if is_instance_valid(player):
+		player.set("camera_monitor_active", false)
+	if is_instance_valid(camera_panel):
+		camera_panel.visible = false
 	get_tree().paused = false
 	is_open = false
 	if is_instance_valid(ledger_panel):
