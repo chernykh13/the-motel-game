@@ -747,6 +747,57 @@ func _build_lobby() -> void:
     _box(self, Vector3(5.7, 3.2, 0.2), Vector3(-4.65, 1.5, 18.6), wall_mat, "Фасад_Л")
     _box(self, Vector3(5.7, 3.2, 0.2), Vector3(4.65, 1.5, 18.6), wall_mat, "Фасад_П")
     _box(self, Vector3(15.0, 0.52, 0.2), Vector3(0.0, 2.94, 18.6), wall_mat, "Фасадный_Козырёк")
+
+    # Exterior facade articulation: layered trim, window surrounds and a sheltered entrance.
+    var facade_trim := _material(Color(0.105, 0.085, 0.066), 0.78)
+    var facade_stone := _material(Color(0.31, 0.27, 0.21), 0.88)
+    var facade_glass := StandardMaterial3D.new()
+    facade_glass.albedo_color = Color(0.045, 0.095, 0.105, 0.72)
+    facade_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    facade_glass.roughness = 0.22
+    facade_glass.metallic = 0.08
+    var facade_warm_glass := StandardMaterial3D.new()
+    facade_warm_glass.albedo_color = Color(0.23, 0.19, 0.13, 0.78)
+    facade_warm_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    facade_warm_glass.roughness = 0.28
+    facade_warm_glass.emission_enabled = true
+    facade_warm_glass.emission = Color(0.12, 0.065, 0.025)
+    facade_warm_glass.emission_energy_multiplier = 0.42
+
+    # Continuous cornice and a darker lower band make the motel read as one building.
+    _visual_box(self, Vector3(15.2, 0.16, 0.30), Vector3(0.0, 2.68, 18.48), facade_trim, "Карниз_Фасада")
+    _visual_box(self, Vector3(15.0, 0.48, 0.055), Vector3(0.0, 0.34, 18.485), facade_stone, "Цоколь_Фасада")
+    _visual_box(self, Vector3(15.0, 0.07, 0.08), Vector3(0.0, 0.61, 18.47), trim, "Пояс_Фасада")
+    for x in [-7.38, -1.98, 1.98, 7.38]:
+        _visual_box(self, Vector3(0.12, 2.62, 0.16), Vector3(x, 1.31, 18.46), facade_trim, "Вертикальная_Лопатка_Фасада")
+
+    # Two broad lobby windows with mullions and recessed-looking frames.
+    for window_x in [-4.62, 4.62]:
+        _visual_box(self, Vector3(2.62, 1.48, 0.045), Vector3(window_x, 1.78, 18.475), facade_glass, "Окно_Фасада")
+        _visual_box(self, Vector3(2.82, 0.10, 0.12), Vector3(window_x, 2.56, 18.43), facade_trim, "Верхняя_Рама_Фасада")
+        _visual_box(self, Vector3(2.82, 0.12, 0.12), Vector3(window_x, 1.00, 18.43), facade_trim, "Подоконник_Фасада")
+        for mullion_x in [-1.30, 0.0, 1.30]:
+            _visual_box(self, Vector3(0.075, 1.48, 0.10), Vector3(window_x + mullion_x, 1.78, 18.43), facade_trim, "Переплёт_Фасада")
+        _visual_box(self, Vector3(2.42, 0.055, 0.035), Vector3(window_x, 1.76, 18.405), facade_warm_glass, "Отражение_В_Окне")
+
+    # Canopy fascia, underside ribs and warm recessed downlights.
+    _visual_box(self, Vector3(4.38, 0.22, 0.12), Vector3(0.0, 2.58, 17.90), facade_trim, "Лицевая_Планка_Козырька")
+    for rib_x in [-1.72, -0.86, 0.0, 0.86, 1.72]:
+        _visual_box(self, Vector3(0.045, 0.035, 1.05), Vector3(rib_x, 2.765, 18.03), brass, "Ребро_Козырька")
+    for light_x in [-1.35, 0.0, 1.35]:
+        var canopy_light := OmniLight3D.new()
+        canopy_light.position = Vector3(light_x, 2.67, 18.12)
+        canopy_light.light_color = Color(1.0, 0.68, 0.39)
+        canopy_light.light_energy = 0.34
+        canopy_light.omni_range = 2.7
+        canopy_light.omni_attenuation = 2.0
+        canopy_light.shadow_enabled = false
+        add_child(canopy_light)
+        var downlight := _material(Color(0.82, 0.67, 0.43))
+        downlight.emission_enabled = true
+        downlight.emission = Color(0.72, 0.42, 0.19)
+        _visual_box(self, Vector3(0.28, 0.025, 0.18), Vector3(light_x, 2.665, 18.12), downlight, "Встроенный_Светильник_Козырька")
+
     for x in [-1.92, 1.92]:
         _visual_box(self, Vector3(0.16, 2.5, 0.18), Vector3(x, 1.25, 18.48), trim, "Колонна_Входа")
     _visual_box(self, Vector3(4.1, 0.16, 1.25), Vector3(0.0, 2.85, 18.0), trim, "Козырёк_Входа")
