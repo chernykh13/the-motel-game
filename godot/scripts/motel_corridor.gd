@@ -9,7 +9,7 @@ const ROOM_SERVICE_SCRIPT := preload("res://scripts/room_service_task.gd")
 const RECEPTION_SCRIPT := preload("res://scripts/reception_desk.gd")
 const VISUAL_OVERHAUL_SCRIPT := preload("res://scripts/horror_visual_overhaul.gd")
 const SAVE_PATH := "user://motel_save.json"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const CLEANING_BUNDLE_PRICE: int = 45
 const PARTS_BUNDLE_PRICE: int = 60
 const SUPPLY_BUNDLE_SIZE: int = 2
@@ -32,6 +32,9 @@ var room_states: Dictionary = {}
 var cash_balance: int = 180
 var cleaning_supplies: int = 2
 var spare_parts: int = 2
+var total_checkins: int = 0
+var total_checkouts: int = 0
+var total_revenue: int = 0
 
 const DOORS: Array[Dictionary] = [
 	{"number": "01", "side": -1.0, "z": 7.5},
@@ -86,13 +89,17 @@ func _load_motel_state() -> void:
 		push_warning("Файл сохранения мотеля повреждён; используются начальные значения.")
 		return
 	var data: Dictionary = parser.data
-	if int(data.get("version", 0)) != SAVE_VERSION:
+	var loaded_version := int(data.get("version", 0))
+	if loaded_version < 1 or loaded_version > SAVE_VERSION:
 		push_warning("Версия сохранения не поддерживается; используются начальные значения.")
 		return
 
 	cash_balance = maxi(0, int(data.get("cash_balance", cash_balance)))
-	cleaning_supplies = clampi(int(data.get("cleaning_supplies", cleaning_supplies)), 0, 99)
-	spare_parts = clampi(int(data.get("spare_parts", spare_parts)), 0, 99)
+	cleaning_supplies = clampi(int(data.get("cleaning_supplies", cleaning_supplies)), 0, MAX_SUPPLY_STOCK)
+	spare_parts = clampi(int(data.get("spare_parts", spare_parts)), 0, MAX_SUPPLY_STOCK)
+	total_checkins = maxi(0, int(data.get("total_checkins", total_checkins)))
+	total_checkouts = maxi(0, int(data.get("total_checkouts", total_checkouts)))
+	total_revenue = maxi(0, int(data.get("total_revenue", total_revenue)))
 	var saved_rooms: Dictionary = data.get("rooms", {})
 	for room_number in room_states.keys():
 		if not saved_rooms.has(room_number):
@@ -113,6 +120,9 @@ func _save_motel_state() -> bool:
 		"cash_balance": cash_balance,
 		"cleaning_supplies": cleaning_supplies,
 		"spare_parts": spare_parts,
+		"total_checkins": total_checkins,
+		"total_checkouts": total_checkouts,
+		"total_revenue": total_revenue,
 		"rooms": room_states
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -439,7 +449,9 @@ func get_guest_ledger() -> String:
 	var report := "КАССА: " + str(cash_balance) + " ₽\n"
 	report += "СРЕДСТВА ДЛЯ УБОРКИ: " + str(cleaning_supplies) + "/" + str(MAX_SUPPLY_STOCK) + "\n"
 	report += "ЗАПАСНЫЕ ДЕТАЛИ: " + str(spare_parts) + "/" + str(MAX_SUPPLY_STOCK) + "\n"
-	report += "ПОПОЛНЕНИЕ: уборка ×2 — " + str(CLEANING_BUNDLE_PRICE) + " ₽  •  детали ×2 — " + str(PARTS_BUNDLE_PRICE) + " ₽\n\n"
+	report += "ПОПОЛНЕНИЕ: уборка ×2 — " + str(CLEANING_BUNDLE_PRICE) + " ₽  •  детали ×2 — " + str(PARTS_BUNDLE_PRICE) + " ₽\n"
+	report += "ЗАСЕЛЕНИЯ: " + str(total_checkins) + "  •  ВЫСЕЛЕНИЯ: " + str(total_checkouts) + "\n"
+	report += "ВЫРУЧКА ЗА ПРОЖИВАНИЕ: " + str(total_revenue) + " ₽\n\n"
 	report += "СОСТОЯНИЕ НОМЕРОВ\n"
 	for door_data in DOORS:
 		var room_number := str(door_data["number"])
@@ -463,14 +475,31 @@ func _build_reception_desk() -> void:
 
 func _build_room_service_tasks() -> void:
 	for room_number in room_states.keys():
-		var room: Dictionary = room_states[room_number]
-		if int(room["cleanliness"]) < 70:
-			_spawn_room_service_task(str(room_number), "clean")
-		if int(room["condition"]) < 70:
-			_spawn_room_service_task(str(room_number), "repair")
+		_ensure_room_service_tasks(str(room_number))
+
+
+func _ensure_room_service_tasks(room_number: String) -> void:
+	if not room_states.has(room_number):
+		return
+	var room: Dictionary = room_states[room_number]
+	if bool(room.get("occupied", false)):
+		return
+	if int(room.get("cleanliness", 100)) < 70 and not _has_room_service_task(room_number, "clean"):
+		_spawn_room_service_task(room_number, "clean")
+	if int(room.get("condition", 100)) < 70 and not _has_room_service_task(room_number, "repair"):
+		_spawn_room_service_task(room_number, "repair")
+
+
+func _has_room_service_task(room_number: String, task_type: String) -> bool:
+	for task in get_tree().get_nodes_in_group("room_service_task"):
+		if is_instance_valid(task) and str(task.get("room_number")) == room_number and str(task.get("task_type")) == task_type:
+			return true
+	return false
 
 
 func _spawn_room_service_task(room_number: String, task_type: String) -> void:
+	if _has_room_service_task(room_number, task_type):
+		return
 	for door_data in DOORS:
 		if str(door_data["number"]) != room_number:
 			continue
@@ -513,19 +542,58 @@ func get_room_door_position(room_number: String) -> Vector3:
 	return Vector3.ZERO
 
 
+func get_occupied_rooms() -> Array[String]:
+	var occupied: Array[String] = []
+	for door_data in DOORS:
+		var room_number := str(door_data["number"])
+		var room: Dictionary = room_states.get(room_number, {})
+		if bool(room.get("occupied", false)):
+			occupied.append(room_number)
+	return occupied
+
+
+func get_room_guest_name(room_number: String) -> String:
+	if not room_states.has(room_number):
+		return ""
+	var room: Dictionary = room_states[room_number]
+	return str(room.get("guest", ""))
+
+
+func checkout_room(room_number: String) -> bool:
+	if not room_states.has(room_number):
+		return false
+	var room: Dictionary = room_states[room_number]
+	if not bool(room.get("occupied", false)):
+		return false
+	room["occupied"] = false
+	room["guest"] = ""
+	room["cleanliness"] = maxi(0, int(room.get("cleanliness", 100)) - 35)
+	room["condition"] = maxi(0, int(room.get("condition", 100)) - 5)
+	room_states[room_number] = room
+	total_checkouts += 1
+	_ensure_room_service_tasks(room_number)
+	_refresh_motel_status()
+	_save_motel_state()
+	if is_instance_valid(player_ref) and player_ref.has_method("set_objective"):
+		player_ref.call("set_objective", "ГОСТЬ ВЫЕХАЛ  •  НОМЕР " + room_number + " НУЖДАЕТСЯ В ПРОВЕРКЕ")
+	return true
+
+
 func resolve_room_service_task(room_number: String, task_type: String) -> bool:
 	if not room_states.has(room_number):
 		return false
 	var room: Dictionary = room_states[room_number]
+	if bool(room.get("occupied", false)):
+		return false
 	if task_type == "clean":
-		if cleaning_supplies <= 0:
+		if int(room.get("cleanliness", 100)) >= 70 or cleaning_supplies <= 0:
 			if player_ref and player_ref.has_method("set_objective"):
 				player_ref.call("set_objective", "СРЕДСТВА ДЛЯ УБОРКИ ЗАКОНЧИЛИСЬ")
 			return false
 		cleaning_supplies -= 1
 		room["cleanliness"] = 100
 	elif task_type == "repair":
-		if spare_parts <= 0:
+		if int(room.get("condition", 100)) >= 70 or spare_parts <= 0:
 			if player_ref and player_ref.has_method("set_objective"):
 				player_ref.call("set_objective", "ЗАПАСНЫЕ ДЕТАЛИ ЗАКОНЧИЛИСЬ")
 			return false
@@ -617,6 +685,8 @@ func on_guest_decision(visitor: Node, accepted: bool, room_number: String = "") 
 			assigned_room["occupied"] = true
 			assigned_room["guest"] = str(visitor.get("guest_name"))
 			cash_balance += 80
+			total_checkins += 1
+			total_revenue += 80
 	var message := "ПОСЕТИТЕЛЬ УШЁЛ"
 	if accepted:
 		accepted_guests += 1

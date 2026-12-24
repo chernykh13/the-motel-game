@@ -40,6 +40,38 @@ func _run_tests() -> void:
 	motel.set("cleaning_supplies", 10)
 	_expect(not bool(motel.call("purchase_cleaning_supplies")), "Purchase should fail when stock is full.")
 
+	# Check-in must reserve the selected room exactly once and record the stay revenue.
+	var booking_guest := StaticBody3D.new()
+	booking_guest.set_script(load("res://scripts/guest_visitor.gd"))
+	booking_guest.call("setup", {"name": "Тестовый гость", "detail": "", "clue": "", "suspicious": false}, motel)
+	motel.add_child(booking_guest)
+	await process_frame
+	var booking_cash_before := int(motel.get("cash_balance"))
+	motel.call("on_guest_decision", booking_guest, true, "01")
+	var booked_rooms: Dictionary = motel.get("room_states")
+	_expect(bool(booked_rooms["01"]["occupied"]), "Accepted guest should occupy the selected room.")
+	_expect(str(booked_rooms["01"]["guest"]) == "Тестовый гость", "Selected room should store the guest name.")
+	_expect(int(motel.get("cash_balance")) == booking_cash_before + 80, "Check-in should add one room-rate payment.")
+	_expect(int(motel.get("total_checkins")) == 1, "Check-in should increase the persistent check-in counter.")
+	_expect(not motel.get_available_rooms().has("01"), "An occupied room must not be offered to another visitor.")
+	_expect(not bool(motel.call("checkout_room", "05")), "An empty room must not be checked out.")
+
+	# Checkout releases the room, reduces cleanliness and creates one cleaning task.
+	_expect(bool(motel.call("checkout_room", "01")), "Occupied room should be checked out successfully.")
+	var checked_out_rooms: Dictionary = motel.get("room_states")
+	_expect(not bool(checked_out_rooms["01"]["occupied"]), "Checkout should release room occupancy.")
+	_expect(str(checked_out_rooms["01"]["guest"]).is_empty(), "Checkout should clear the guest assignment.")
+	_expect(int(checked_out_rooms["01"]["cleanliness"]) == 65, "Checkout should lower cleanliness and require turnover cleaning.")
+	_expect(str(motel.call("get_room_status", "01")) == "НУЖНА УБОРКА", "Checked-out room should not become bookable before cleaning.")
+	_expect(int(motel.get("total_checkouts")) == 1, "Checkout should increase the persistent checkout counter.")
+	_expect(int(motel.get("cash_balance")) == booking_cash_before + 80, "Checkout should not pay the room rate twice.")
+	motel.call("_ensure_room_service_tasks", "01")
+	var room_one_clean_tasks := 0
+	for task_node in get_nodes_in_group("room_service_task"):
+		if str(task_node.get("room_number")) == "01" and str(task_node.get("task_type")) == "clean":
+			room_one_clean_tasks += 1
+	_expect(room_one_clean_tasks == 1, "Checkout should create exactly one cleaning task for the room.")
+
 	var room_states: Dictionary = motel.get("room_states")
 	var room_three: Dictionary = room_states["03"]
 	room_three["cleanliness"] = 45
@@ -54,6 +86,12 @@ func _run_tests() -> void:
 		if str(task_node.get("room_number")) == "03":
 			room_three_tasks.append(str(task_node.get("task_type")))
 	_expect(room_three_tasks.has("clean") and room_three_tasks.has("repair"), "A room needing cleaning and repair should receive both tasks.")
+	var duplicate_room_three_clean_tasks := 0
+	motel.call("_ensure_room_service_tasks", "03")
+	for task_node in get_nodes_in_group("room_service_task"):
+		if str(task_node.get("room_number")) == "03" and str(task_node.get("task_type")) == "clean":
+			duplicate_room_three_clean_tasks += 1
+	_expect(duplicate_room_three_clean_tasks == 1, "Room service refresh must not create duplicate cleaning tasks.")
 
 	var desk := motel.get_node_or_null("Ресепшен")
 	var player := motel.get_node_or_null("Player")
@@ -133,6 +171,16 @@ func _run_tests() -> void:
 				pause_menu.call("close_pause")
 				_expect(not bool(pause_menu.get("is_open")), "Ledger should close and resume the game.")
 
+	# Restore the test booking room so repeated CI runs always begin with the same room state.
+	var final_rooms: Dictionary = motel.get("room_states")
+	var final_room_one: Dictionary = final_rooms["01"]
+	final_room_one["occupied"] = false
+	final_room_one["guest"] = ""
+	final_room_one["cleanliness"] = 100
+	final_room_one["condition"] = 100
+	final_rooms["01"] = final_room_one
+	motel.set("room_states", final_rooms)
+	motel.call("_save_motel_state")
 	motel.queue_free()
 	await process_frame
 	_finish()

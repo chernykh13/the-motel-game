@@ -18,6 +18,7 @@ var ledger_panel: PanelContainer
 var ledger_title: Label
 var ledger_content: Label
 var ledger_status: Label
+var ledger_actions: VBoxContainer
 var camera_panel: PanelContainer
 var camera_viewport: SubViewport
 var camera_rig: Node3D
@@ -270,9 +271,9 @@ func show_ledger(title: String, contents: String) -> void:
 		ledger_panel.anchor_right = 0.5
 		ledger_panel.anchor_bottom = 0.5
 		ledger_panel.offset_left = -310.0
-		ledger_panel.offset_top = -320.0
+		ledger_panel.offset_top = -350.0
 		ledger_panel.offset_right = 310.0
-		ledger_panel.offset_bottom = 320.0
+		ledger_panel.offset_bottom = 350.0
 		var ledger_style := StyleBoxFlat.new()
 		ledger_style.bg_color = Color(0.035, 0.038, 0.035, 0.99)
 		ledger_style.border_color = Color(0.42, 0.33, 0.21, 0.95)
@@ -296,12 +297,21 @@ func show_ledger(title: String, contents: String) -> void:
 		layout.add_child(ledger_title)
 
 		ledger_content = Label.new()
-		ledger_content.custom_minimum_size = Vector2(560, 250)
+		ledger_content.custom_minimum_size = Vector2(560, 145)
 		ledger_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ledger_content.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		ledger_content.add_theme_font_size_override("font_size", 15)
 		ledger_content.add_theme_color_override("font_color", Color(0.78, 0.73, 0.63))
 		layout.add_child(ledger_content)
+
+		var occupied_heading := Label.new()
+		occupied_heading.text = "УПРАВЛЕНИЕ ПРОЖИВАНИЕМ"
+		occupied_heading.add_theme_font_size_override("font_size", 11)
+		occupied_heading.add_theme_color_override("font_color", Color(0.74, 0.68, 0.55))
+		layout.add_child(occupied_heading)
+		ledger_actions = VBoxContainer.new()
+		ledger_actions.add_theme_constant_override("separation", 5)
+		layout.add_child(ledger_actions)
 
 		ledger_status = Label.new()
 		ledger_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -323,6 +333,7 @@ func show_ledger(title: String, contents: String) -> void:
 		camera_panel.visible = false
 	ledger_title.text = title
 	ledger_content.text = contents
+	_refresh_ledger_actions()
 	if is_instance_valid(ledger_status):
 		ledger_status.text = ""
 	panel.visible = false
@@ -475,6 +486,49 @@ func return_to_ledger() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+func _refresh_ledger_actions() -> void:
+	if not is_instance_valid(ledger_actions):
+		return
+	for child in ledger_actions.get_children():
+		child.queue_free()
+	if not is_instance_valid(player):
+		return
+	var manager := player.get_parent()
+	if not is_instance_valid(manager) or not manager.has_method("get_occupied_rooms"):
+		return
+	var occupied_rooms: Array = manager.call("get_occupied_rooms")
+	if occupied_rooms.is_empty():
+		var empty_label := Label.new()
+		empty_label.text = "СЕЙЧАС НЕТ ЗАСЕЛЁННЫХ НОМЕРОВ"
+		empty_label.add_theme_font_size_override("font_size", 11)
+		empty_label.add_theme_color_override("font_color", Color(0.58, 0.62, 0.55))
+		ledger_actions.add_child(empty_label)
+		return
+	for room_variant in occupied_rooms:
+		var room_number := str(room_variant)
+		var guest_name := str(manager.call("get_room_guest_name", room_number)) if manager.has_method("get_room_guest_name") else ""
+		var caption := "ВЫСЕЛИТЬ ИЗ №" + room_number
+		if not guest_name.is_empty():
+			caption += "  •  " + guest_name
+		var checkout_button := _make_button(caption, ledger_actions)
+		checkout_button.custom_minimum_size = Vector2(390, 32)
+		checkout_button.pressed.connect(_checkout_room.bind(room_number))
+
+
+func _checkout_room(room_number: String) -> void:
+	if not is_instance_valid(player):
+		return
+	var manager := player.get_parent()
+	if not is_instance_valid(manager) or not manager.has_method("checkout_room"):
+		return
+	var checked_out := bool(manager.call("checkout_room", room_number))
+	if manager.has_method("get_guest_ledger"):
+		ledger_content.text = str(manager.call("get_guest_ledger"))
+	_refresh_ledger_actions()
+	if is_instance_valid(ledger_status):
+		ledger_status.text = "НОМЕР " + room_number + " ОСВОБОЖДЁН" if checked_out else "НЕ УДАЛОСЬ ВЫСЕЛИТЬ ГОСТЯ"
+
+
 func _purchase_supplies(kind: String) -> void:
 	if not is_instance_valid(player):
 		return
@@ -488,6 +542,7 @@ func _purchase_supplies(kind: String) -> void:
 		purchased = bool(manager.call("purchase_spare_parts"))
 	if manager.has_method("get_guest_ledger"):
 		ledger_content.text = str(manager.call("get_guest_ledger"))
+	_refresh_ledger_actions()
 	if is_instance_valid(ledger_status):
 		ledger_status.text = "ЗАПАСЫ ПОПОЛНЕНЫ" if purchased else "НЕДОСТАТОЧНО ДЕНЕГ ИЛИ НЕТ МЕСТА НА СКЛАДЕ"
 

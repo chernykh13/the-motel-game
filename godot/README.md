@@ -16,10 +16,13 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - The reception counter has drawers, papers, a desk phone, cash box, work chair and warm task lighting.
 - Doors open and close on animated hinges; wall openings allow the player to enter rooms.
 - Five rooms track cleanliness, condition and occupancy.
-- Cleaning and repair use limited supplies; completing a task makes a room ready for booking.
-- Visitors are assigned to a specific available room; successful check-ins add to the cash balance.
+- Cleaning and repair use limited supplies; completing a task makes a room ready for booking. Tasks cannot be used on occupied rooms, and unavailable resources are not consumed.
+- Visitors are assigned to a specific available room; a room cannot be double-booked. Each successful check-in records the room-rate payment and updates persistent motel statistics.
+- Guests can be checked out from the reception ledger. Checkout frees the room, clears the guest assignment and marks the room for turnover cleaning.
+- Room-service tasks are spawned only when needed, skipped for occupied rooms and deduplicated so repeated ledger refreshes cannot create duplicate work items.
+- Save files use a forward-compatible version check: the previous version remains readable, and the current version also stores check-in, checkout and lodging-revenue totals.
 - The HUD shows cash, ready rooms, occupancy and remaining supplies.
-- An interactive reception desk opens a ledger with room occupancy, guest assignments, room condition and supply counts.
+- An interactive reception desk opens a ledger with room occupancy, guest assignments, room condition, supply counts, lodging revenue and check-in/check-out totals. Occupied rooms can be checked out directly from this ledger.
 - Cleaning supplies and spare parts can be replenished from the ledger using motel cash; each stock type has a capacity limit.
 - Cleaning and repair are timed actions (2.4 and 3.6 seconds) with an on-screen progress bar; the player cannot move while working.
 - Rooms that need both cleaning and repair spawn two separate service tasks.
@@ -55,7 +58,7 @@ The repository includes a Windows x64 export preset. The CI workflow installs th
 - Persistent consequences for guest decisions and a longer multi-night progression; the current motel ledger and economy cover the first management loop.
 - Full character animation and a more advanced creature model/AI; current visitor and shadow figures are detailed procedural prototypes.
 - Sound design, music and full save of the complete shift/mission state.
-- Persistent motel management data is saved; shift progression and transient encounters currently restart with a new session.
+- Persistent motel management data is saved, including occupancy, guest assignments, supplies, room condition, cash and management totals; the current day sequence and transient encounters still restart with a new session.
 - Performance profiling on low-end laptops and full real Windows playtesting. The current headless CI validates startup and management tests, but does not replace a visual review on the target laptop.
 
 This is an early greybox prototype, not a finished game or release candidate.
