@@ -1,18 +1,31 @@
 extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
+const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
+
+const CORRIDOR_HALF_LENGTH: float = 11.0
+const ROOM_HALF_DEPTH: float = 2.55
+const DOOR_GAP_HALF: float = 0.82
+
+const DOORS: Array[Dictionary] = [
+	{"number": "01", "side": -1.0, "z": 7.5},
+	{"number": "02", "side": 1.0, "z": 3.5},
+	{"number": "03", "side": -1.0, "z": -0.5},
+	{"number": "04", "side": 1.0, "z": -4.5},
+	{"number": "05", "side": -1.0, "z": -8.5}
+]
 
 func _ready() -> void:
 	_build_environment()
 	_build_corridor()
-	var player = PLAYER_SCENE.instantiate()
-	player.position = Vector3(0, 0.1, 5.5)
-	add_child(player)
+	_build_rooms()
+	_build_doors()
+	_spawn_player()
 
-func _material(color: Color) -> StandardMaterial3D:
+func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = 0.92
+	material.roughness = roughness
 	return material
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, node_name: String) -> MeshInstance3D:
@@ -20,13 +33,16 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, node_
 	body.name = node_name + "_Body"
 	body.position = pos
 	parent.add_child(body)
+
 	var mesh := BoxMesh.new()
 	mesh.size = size
+
 	var instance := MeshInstance3D.new()
 	instance.name = node_name
 	instance.mesh = mesh
 	instance.material_override = material
 	body.add_child(instance)
+
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -47,7 +63,7 @@ func _build_environment() -> void:
 	add_child(world)
 
 	var moon := DirectionalLight3D.new()
-	moon.rotation_degrees = Vector3(-38, -25, 0)
+	moon.rotation_degrees = Vector3(-38.0, -25.0, 0.0)
 	moon.light_color = Color(0.48, 0.55, 0.68)
 	moon.light_energy = 0.22
 	moon.shadow_enabled = false
@@ -58,43 +74,142 @@ func _build_corridor() -> void:
 	var wall_mat := _material(Color(0.19, 0.17, 0.145))
 	var ceiling_mat := _material(Color(0.075, 0.073, 0.068))
 	var trim_mat := _material(Color(0.29, 0.19, 0.105))
-	var door_mat := _material(Color(0.12, 0.075, 0.045))
 
-	_box(self, Vector3(4.4, 0.2, 22), Vector3(0, -0.1, 0), floor_mat, "WornFloor")
-	_box(self, Vector3(0.2, 3.2, 22), Vector3(-2.2, 1.5, 0), wall_mat, "LeftWall")
-	_box(self, Vector3(0.2, 3.2, 22), Vector3(2.2, 1.5, 0), wall_mat, "RightWall")
-	_box(self, Vector3(4.4, 0.2, 22), Vector3(0, 3.1, 0), ceiling_mat, "LowCeiling")
-	_box(self, Vector3(4.4, 3.2, 0.2), Vector3(0, 1.5, -11), wall_mat, "EndWall")
+	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, -0.1, 0.0), floor_mat, "Коридор_Пол")
+	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, 3.2, 0.0), ceiling_mat, "Коридор_Потолок")
+	_box(self, Vector3(4.4, 3.2, 0.2), Vector3(0.0, 1.5, -CORRIDOR_HALF_LENGTH), wall_mat, "Дальняя_Стена")
+	_box(self, Vector3(4.4, 3.2, 0.2), Vector3(0.0, 1.5, CORRIDOR_HALF_LENGTH), wall_mat, "Входная_Стена")
 
-	for i in range(5):
-		var z := 7.5 - float(i) * 4.0
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var door := StaticBody3D.new()
-		door.name = "RoomDoor_%02d" % (i + 1)
-		door.position = Vector3(side * 2.06, 1.1, z)
-		door.set_meta("prompt", "Номер %02d — нажми E" % (i + 1))
-		door.add_to_group("interactable")
-		add_child(door)
-		var door_mesh := BoxMesh.new()
-		door_mesh.size = Vector3(0.09, 2.15, 1.25)
-		var visual := MeshInstance3D.new()
-		visual.mesh = door_mesh
-		visual.material_override = door_mat
-		door.add_child(visual)
-		var collision := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = Vector3(0.12, 2.15, 1.25)
-		collision.shape = shape
-		door.add_child(collision)
-		_box(self, Vector3(0.035, 0.22, 0.42), Vector3(side * 1.94, 2.48, z), trim_mat, "RoomSign")
+	_build_side_wall(-1.0, wall_mat)
+	_build_side_wall(1.0, wall_mat)
 
-	for z in [-6.0, 1.0, 8.0]:
+	for z in [-7.0, -1.0, 5.0, 9.0]:
 		var lamp := OmniLight3D.new()
-		lamp.position = Vector3(0, 2.75, z)
+		lamp.position = Vector3(0.0, 2.72, z)
 		lamp.light_color = Color(1.0, 0.56, 0.27)
-		lamp.light_energy = 0.65
-		lamp.omni_range = 5.0
+		lamp.light_energy = 0.58
+		lamp.omni_range = 4.8
 		lamp.omni_attenuation = 2.0
 		lamp.shadow_enabled = false
 		add_child(lamp)
-		_box(self, Vector3(0.5, 0.07, 0.24), Vector3(0, 2.94, z), trim_mat, "CeilingLamp")
+		_box(self, Vector3(0.48, 0.06, 0.22), Vector3(0.0, 2.94, z), trim_mat, "Плафон")
+
+func _build_side_wall(side: float, material: Material) -> void:
+	var centers: Array[float] = []
+	for door_data in DOORS:
+		if float(door_data["side"]) == side:
+			centers.append(float(door_data["z"]))
+	centers.sort()
+
+	var cursor := -CORRIDOR_HALF_LENGTH
+	for center in centers:
+		var gap_start := center - DOOR_GAP_HALF
+		var gap_end := center + DOOR_GAP_HALF
+		if gap_start > cursor:
+			var segment_length := gap_start - cursor
+			_box(
+				self,
+				Vector3(0.2, 3.2, segment_length),
+				Vector3(side * 2.2, 1.5, cursor + segment_length * 0.5),
+				material,
+				"Боковая_Стена"
+			)
+		cursor = gap_end
+
+	if cursor < CORRIDOR_HALF_LENGTH:
+		var segment_length := CORRIDOR_HALF_LENGTH - cursor
+		_box(
+			self,
+			Vector3(0.2, 3.2, segment_length),
+			Vector3(side * 2.2, 1.5, cursor + segment_length * 0.5),
+			material,
+			"Боковая_Стена"
+		)
+
+func _build_rooms() -> void:
+	var room_floor := _material(Color(0.13, 0.115, 0.095))
+	var room_wall := _material(Color(0.22, 0.19, 0.155))
+	var room_ceiling := _material(Color(0.09, 0.085, 0.075))
+	var bed_base := _material(Color(0.16, 0.12, 0.10))
+	var bed_cover := _material(Color(0.28, 0.25, 0.21))
+	var wood := _material(Color(0.20, 0.12, 0.075))
+	var mirror := _material(Color(0.09, 0.12, 0.14), 0.35)
+
+	for door_data in DOORS:
+		var side := float(door_data["side"])
+		var room_z := float(door_data["z"])
+		var number := str(door_data["number"])
+		var center_x := side * 4.75
+
+		_box(self, Vector3(5.1, 0.2, 5.1), Vector3(center_x, -0.1, room_z), room_floor, "Номер_" + number + "_Пол")
+		_box(self, Vector3(5.1, 0.2, 5.1), Vector3(center_x, 3.2, room_z), room_ceiling, "Номер_" + number + "_Потолок")
+		_box(self, Vector3(0.2, 3.2, 5.1), Vector3(side * 7.35, 1.5, room_z), room_wall, "Номер_" + number + "_Внешняя_Стена")
+		_box(self, Vector3(5.1, 3.2, 0.2), Vector3(center_x, 1.5, room_z - ROOM_HALF_DEPTH), room_wall, "Номер_" + number + "_Стена_A")
+		_box(self, Vector3(5.1, 3.2, 0.2), Vector3(center_x, 1.5, room_z + ROOM_HALF_DEPTH), room_wall, "Номер_" + number + "_Стена_B")
+
+		_box(self, Vector3(2.0, 0.45, 1.35), Vector3(side * 5.55, 0.23, room_z - 0.55), bed_base, "Кровать_" + number)
+		_box(self, Vector3(1.92, 0.16, 1.28), Vector3(side * 5.55, 0.53, room_z - 0.55), bed_cover, "Покрывало_" + number)
+		_box(self, Vector3(0.9, 0.82, 0.48), Vector3(side * 6.62, 0.41, room_z + 1.45), wood, "Тумба_" + number)
+		_box(self, Vector3(0.72, 0.95, 0.07), Vector3(side * 7.23, 1.8, room_z - 0.75), mirror, "Зеркало_" + number)
+
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(center_x, 2.55, room_z + 1.2)
+		lamp.light_color = Color(1.0, 0.62, 0.36)
+		lamp.light_energy = 0.52
+		lamp.omni_range = 4.4
+		lamp.shadow_enabled = false
+		add_child(lamp)
+
+func _build_doors() -> void:
+	var door_material := _material(Color(0.105, 0.065, 0.04))
+	var trim_material := _material(Color(0.31, 0.21, 0.12))
+	var sign_material := _material(Color(0.035, 0.045, 0.052))
+
+	for door_data in DOORS:
+		var side := float(door_data["side"])
+		var room_z := float(door_data["z"])
+		var number := str(door_data["number"])
+
+		var door := StaticBody3D.new()
+		door.name = "Дверь_" + number
+		door.position = Vector3(side * 2.08, 0.0, room_z - 0.625)
+		door.set_script(DOOR_SCRIPT)
+		door.set("room_number", number)
+		door.set("open_direction", side)
+		door.add_to_group("interactable")
+		add_child(door)
+
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.1, 2.2, 1.25)
+		var visual := MeshInstance3D.new()
+		visual.mesh = mesh
+		visual.material_override = door_material
+		visual.position = Vector3(0.0, 1.1, 0.625)
+		door.add_child(visual)
+
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(0.12, 2.2, 1.25)
+		collision.shape = shape
+		collision.position = Vector3(0.0, 1.1, 0.625)
+		door.add_child(collision)
+
+		_box(
+			self,
+			Vector3(0.035, 0.20, 0.46),
+			Vector3(side * 1.94, 2.48, room_z),
+			trim_material,
+			"Номерная_Табличка"
+		)
+		_box(
+			self,
+			Vector3(0.04, 0.09, 0.10),
+			Vector3(side * 1.92, 1.1, room_z + 0.44),
+			trim_material,
+			"Дверная_Ручка"
+		)
+
+func _spawn_player() -> void:
+	var player := PLAYER_SCENE.instantiate()
+	player.position = Vector3(0.0, 0.1, 9.0)
+	add_child(player)
