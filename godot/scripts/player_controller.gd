@@ -246,7 +246,6 @@ func _on_room_state_changed(room_number: String, _property_name: String, _value:
 func _inspect_target() -> void:
 	if inspection_label.visible:
 		inspection_label.visible = false
-	room_report_label.visible = false
 		return
 	ray.force_raycast_update()
 	if not ray.is_colliding():
