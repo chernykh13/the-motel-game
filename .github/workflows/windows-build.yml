@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 # Godot can cross-export Windows from Linux with the official Windows templates.
 # A Linux runner avoids requiring a Windows-hosted runner for this build.
@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Godot 4.3 and Windows export templates
         shell: bash
@@ -107,3 +109,35 @@ jobs:
           path: dist/THE_MOTEL-Windows-x64.zip
           if-no-files-found: error
           retention-days: 30
+
+      - name: Calculate game build identity
+        id: meta
+        shell: bash
+        run: |
+          GAME_VERSION="$(git log -1 --format=%h -- godot)"
+          if [ -z "$GAME_VERSION" ]; then
+            echo "Could not determine the latest game source revision."
+            exit 1
+          fi
+          TAG="game-${GAME_VERSION}-${GITHUB_RUN_NUMBER}"
+          echo "version=$GAME_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Publish game-only prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: THE MOTEL game build ${{ steps.meta.outputs.version }}
+          body: |
+            THE MOTEL Windows x64 game build.
+
+            GAME_VERSION=${{ steps.meta.outputs.version }}
+
+            This is a game-only update. PLAYDECK is not included and does not need to be updated.
+          draft: false
+          prerelease: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/THE_MOTEL-Windows-x64.zip
