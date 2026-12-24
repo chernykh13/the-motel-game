@@ -6,6 +6,9 @@ var guest_clue: String = ""
 var suspicious: bool = false
 var manager: Node
 var decided: bool = false
+var visual_root: Node3D
+var visual_time: float = 0.0
+var walking: bool = false
 
 func setup(data: Dictionary, motel_manager: Node) -> void:
 	guest_name = str(data.get("name", "Незнакомец"))
@@ -25,6 +28,23 @@ func get_interaction_prompt() -> String:
 		return "Посетитель уже зарегистрирован"
 	return "Поговорить с посетителем — " + guest_name + " (E)"
 
+func _process(delta: float) -> void:
+	if not is_instance_valid(visual_root):
+		return
+	visual_time += delta
+	var breathing := sin(visual_time * 2.0) * 0.012
+	var sway := sin(visual_time * 0.72) * 0.018
+	if walking:
+		var step_cycle := sin(visual_time * 9.0)
+		visual_root.position.y = absf(step_cycle) * 0.028
+		visual_root.rotation.x = step_cycle * 0.012
+		visual_root.rotation.z = cos(visual_time * 9.0) * 0.018
+	else:
+		visual_root.position.y = breathing
+		visual_root.rotation.x = 0.0
+		visual_root.rotation.y = sway
+		visual_root.rotation.z = sin(visual_time * 1.15) * 0.008
+
 func interact() -> void:
 	if decided:
 		return
@@ -42,6 +62,7 @@ func resolve_decision(accepted: bool, room_number: String = "") -> void:
 	if decided:
 		return
 	decided = true
+	walking = true
 	if manager and manager.has_method("on_guest_decision"):
 		manager.call("on_guest_decision", self, accepted, room_number)
 	var tween := create_tween()
@@ -57,6 +78,10 @@ func resolve_decision(accepted: bool, room_number: String = "") -> void:
 	tween.tween_callback(queue_free)
 
 func _build_visitor() -> void:
+	visual_root = Node3D.new()
+	visual_root.name = "VisitorVisual"
+	add_child(visual_root)
+
 	var coat := StandardMaterial3D.new()
 	coat.albedo_color = Color(0.075, 0.084, 0.088)
 	coat.roughness = 0.98
@@ -141,7 +166,7 @@ func _add_box(pos: Vector3, size: Vector3, material: Material, tilt: Vector3 = V
 	instance.material_override = material
 	instance.position = pos
 	instance.rotation = tilt
-	add_child(instance)
+	visual_root.add_child(instance)
 
 func _add_capsule(pos: Vector3, radius: float, height: float, material: Material, tilt: Vector3 = Vector3.ZERO) -> void:
 	var mesh := CapsuleMesh.new()
@@ -153,7 +178,7 @@ func _add_capsule(pos: Vector3, radius: float, height: float, material: Material
 	instance.material_override = material
 	instance.position = pos
 	instance.rotation = tilt
-	add_child(instance)
+	visual_root.add_child(instance)
 
 func _add_sphere(pos: Vector3, radius: float, material: Material, visual_scale: Vector3 = Vector3.ONE) -> void:
 	var mesh := SphereMesh.new()
@@ -166,4 +191,4 @@ func _add_sphere(pos: Vector3, radius: float, material: Material, visual_scale: 
 	instance.material_override = material
 	instance.position = pos
 	instance.scale = visual_scale
-	add_child(instance)
+	visual_root.add_child(instance)
