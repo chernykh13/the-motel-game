@@ -501,7 +501,13 @@ func _add_corridor_details(root: Node3D) -> void:
 
 	# Service equipment on empty wall segments, away from the guest doors.
 	for side in [-1.0, 1.0]:
-		var service_positions: Array[float] = [-5.0, 4.0] if side < 0.0 else [-8.0, 7.0]
+		var service_positions: Array[float] = []
+		if side < 0.0:
+			service_positions.append(-5.0)
+			service_positions.append(4.0)
+		else:
+			service_positions.append(-8.0)
+			service_positions.append(7.0)
 		for service_z in service_positions:
 			_add_box(root, "Электрощит_мотеля", Vector3(0.12, 0.62, 0.46),
 				Vector3(side * 2.08, 1.43, service_z), trim_material)

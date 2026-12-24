@@ -72,15 +72,19 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          & $env:GODOT_EXE --headless --path godot --quit-after 300
+          $output = & $env:GODOT_EXE --headless --path godot --quit-after 300 2>&1
+          $output | ForEach-Object { Write-Host $_ }
           if ($LASTEXITCODE -ne 0) { throw "Godot scene smoke test failed with exit code $LASTEXITCODE." }
+          if (($output -join "`n") -match 'SCRIPT ERROR:|Parse Error:') { throw 'Godot reported a script error during the motel scene smoke test.' }
 
       - name: Test motel management and reception
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          & $env:GODOT_EXE --headless --path godot --script res://tests/test_motel_management.gd
+          $output = & $env:GODOT_EXE --headless --path godot --script res://tests/test_motel_management.gd 2>&1
+          $output | ForEach-Object { Write-Host $_ }
           if ($LASTEXITCODE -ne 0) { throw "Motel management tests failed with exit code $LASTEXITCODE." }
+          if (($output -join "`n") -match 'SCRIPT ERROR:|Parse Error:') { throw 'Godot reported a script error while testing motel management.' }
 
 
       - name: Export Windows game

@@ -65,6 +65,7 @@ func _run_tests() -> void:
 	_expect(str(motel.call("get_room_status", "01")) == "НУЖНА УБОРКА", "Checked-out room should not become bookable before cleaning.")
 	_expect(int(motel.get("total_checkouts")) == 1, "Checkout should increase the persistent checkout counter.")
 	_expect(int(motel.get("cash_balance")) == booking_cash_before + 80, "Checkout should not pay the room rate twice.")
+	booking_guest.queue_free()
 	motel.call("_ensure_room_service_tasks", "01")
 	var room_one_clean_tasks := 0
 	for task_node in get_nodes_in_group("room_service_task"):
@@ -171,15 +172,21 @@ func _run_tests() -> void:
 				pause_menu.call("close_pause")
 				_expect(not bool(pause_menu.get("is_open")), "Ledger should close and resume the game.")
 
-	# Restore the test booking room so repeated CI runs always begin with the same room state.
-	var final_rooms: Dictionary = motel.get("room_states")
-	var final_room_one: Dictionary = final_rooms["01"]
-	final_room_one["occupied"] = false
-	final_room_one["guest"] = ""
-	final_room_one["cleanliness"] = 100
-	final_room_one["condition"] = 100
-	final_rooms["01"] = final_room_one
-	motel.set("room_states", final_rooms)
+	# Restore a deterministic baseline so a local test run does not leave a modified motel save.
+	var reset_rooms: Dictionary = {
+		"01": {"occupied": false, "cleanliness": 100, "condition": 100, "guest": ""},
+		"02": {"occupied": false, "cleanliness": 35, "condition": 100, "guest": ""},
+		"03": {"occupied": false, "cleanliness": 100, "condition": 100, "guest": ""},
+		"04": {"occupied": false, "cleanliness": 100, "condition": 45, "guest": ""},
+		"05": {"occupied": false, "cleanliness": 100, "condition": 100, "guest": ""}
+	}
+	motel.set("room_states", reset_rooms)
+	motel.set("cash_balance", cash_before)
+	motel.set("cleaning_supplies", cleaning_before)
+	motel.set("spare_parts", parts_before)
+	motel.set("total_checkins", 0)
+	motel.set("total_checkouts", 0)
+	motel.set("total_revenue", 0)
 	motel.call("_save_motel_state")
 	motel.queue_free()
 	await process_frame
