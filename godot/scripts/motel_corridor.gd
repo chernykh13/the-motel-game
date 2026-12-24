@@ -18,8 +18,10 @@ const DOORS: Array[Dictionary] = [
 func _ready() -> void:
 	_build_environment()
 	_build_corridor()
+	_build_corridor_details()
 	_build_rooms()
 	_build_doors()
+	_build_door_details()
 	_spawn_player()
 
 func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
@@ -48,6 +50,17 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, node_
 	shape.size = size
 	collision.shape = shape
 	body.add_child(collision)
+	return instance
+
+func _visual_box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, node_name: String) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = pos
+	parent.add_child(instance)
 	return instance
 
 func _build_environment() -> void:
@@ -93,6 +106,28 @@ func _build_corridor() -> void:
 		lamp.shadow_enabled = false
 		add_child(lamp)
 		_box(self, Vector3(0.48, 0.06, 0.22), Vector3(0.0, 2.94, z), trim_mat, "Плафон")
+
+func _build_corridor_details() -> void:
+	var carpet_mat := _material(Color(0.105, 0.025, 0.026))
+	var carpet_border := _material(Color(0.34, 0.19, 0.105))
+	var baseboard_mat := _material(Color(0.25, 0.16, 0.095))
+	var fixture_mat := _material(Color(0.18, 0.13, 0.085), 0.48)
+
+	_visual_box(self, Vector3(2.12, 0.025, 20.7), Vector3(0.0, 0.016, 0.0), carpet_mat, "Ковровая_Дорожка")
+	_visual_box(self, Vector3(0.055, 0.009, 20.7), Vector3(-1.035, 0.034, 0.0), carpet_border, "Край_Ковра_Л")
+	_visual_box(self, Vector3(0.055, 0.009, 20.7), Vector3(1.035, 0.034, 0.0), carpet_border, "Край_Ковра_П")
+
+	for side in [-1.0, 1.0]:
+		_visual_box(self, Vector3(0.055, 0.32, 21.7), Vector3(side * 2.075, 0.20, 0.0), baseboard_mat, "Плинтус")
+		_visual_box(self, Vector3(0.07, 0.07, 21.7), Vector3(side * 2.07, 2.72, 0.0), baseboard_mat, "Верхняя_Отделка")
+
+	for z in [-7.0, -1.0, 5.0, 9.0]:
+		_visual_box(self, Vector3(0.62, 0.10, 0.34), Vector3(0.0, 2.88, z), fixture_mat, "Корпус_Светильника")
+		var diffuser := _material(Color(0.82, 0.57, 0.31))
+		diffuser.emission_enabled = true
+		diffuser.emission = Color(0.72, 0.34, 0.12)
+		diffuser.emission_energy_multiplier = 0.35
+		_visual_box(self, Vector3(0.48, 0.025, 0.22), Vector3(0.0, 2.82, z), diffuser, "Стекло_Светильника")
 
 func _build_side_wall(side: float, material: Material) -> void:
 	var centers: Array[float] = []
@@ -163,7 +198,6 @@ func _build_rooms() -> void:
 func _build_doors() -> void:
 	var door_material := _material(Color(0.105, 0.065, 0.04))
 	var trim_material := _material(Color(0.31, 0.21, 0.12))
-	var sign_material := _material(Color(0.035, 0.045, 0.052))
 
 	for door_data in DOORS:
 		var side := float(door_data["side"])
@@ -194,20 +228,53 @@ func _build_doors() -> void:
 		collision.position = Vector3(0.0, 1.1, 0.625)
 		door.add_child(collision)
 
-		_box(
+		var inlay := MeshInstance3D.new()
+		var inlay_mesh := BoxMesh.new()
+		inlay_mesh.size = Vector3(0.025, 1.32, 0.58)
+		inlay.mesh = inlay_mesh
+		inlay.material_override = trim_material
+		inlay.position = Vector3(side * 0.058, 1.1, 0.625)
+		door.add_child(inlay)
+
+		_visual_box(
 			self,
 			Vector3(0.035, 0.20, 0.46),
 			Vector3(side * 1.94, 2.48, room_z),
 			trim_material,
 			"Номерная_Табличка"
 		)
-		_box(
+		_visual_box(
 			self,
 			Vector3(0.04, 0.09, 0.10),
 			Vector3(side * 1.92, 1.1, room_z + 0.44),
 			trim_material,
 			"Дверная_Ручка"
 		)
+
+func _build_door_details() -> void:
+	var frame_mat := _material(Color(0.30, 0.19, 0.105))
+	var plaque_mat := _material(Color(0.045, 0.052, 0.056), 0.55)
+
+	for door_data in DOORS:
+		var side := float(door_data["side"])
+		var room_z := float(door_data["z"])
+		var number := str(door_data["number"])
+
+		_visual_box(self, Vector3(0.12, 2.32, 0.10), Vector3(side * 2.075, 1.16, room_z - 0.80), frame_mat, "Дверная_Обналичка")
+		_visual_box(self, Vector3(0.12, 2.32, 0.10), Vector3(side * 2.075, 1.16, room_z + 0.80), frame_mat, "Дверная_Обналичка")
+		_visual_box(self, Vector3(0.12, 0.12, 1.72), Vector3(side * 2.075, 2.32, room_z), frame_mat, "Верхняя_Перемычка")
+		_visual_box(self, Vector3(0.06, 0.34, 0.52), Vector3(side * 1.99, 2.57, room_z), plaque_mat, "Табличка_Номера")
+
+		var room_label := Label3D.new()
+		room_label.name = "Номер_На_Табличке_" + number
+		room_label.text = number
+		room_label.font_size = 40
+		room_label.outline_size = 5
+		room_label.modulate = Color(0.88, 0.72, 0.48)
+		room_label.outline_modulate = Color(0.025, 0.022, 0.018)
+		room_label.position = Vector3(side * 1.955, 2.48, room_z)
+		room_label.rotation_degrees.y = side * 90.0
+		add_child(room_label)
 
 func _spawn_player() -> void:
 	var player := PLAYER_SCENE.instantiate()
