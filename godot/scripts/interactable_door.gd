@@ -19,6 +19,7 @@ func interact() -> void:
 
 	is_open = not is_open
 	is_animating = true
+	MotelState.set_room_property(room_number, "door_open", is_open)
 
 	var target_angle := deg_to_rad(open_angle * open_direction) if is_open else 0.0
 	var tween := create_tween()
