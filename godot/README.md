@@ -22,8 +22,9 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 ## Current prototype
 
 - First-person movement with WASD, mouse look and Shift sprint.
-- Mouse capture/release with Esc.
-- A toggleable flashlight on F.
+- Pause menu on Esc with resume, settings and save-and-exit actions; audio volume, mouse sensitivity and fullscreen preferences are saved locally.
+- A toggleable flashlight on F, with charge and spare-battery management.
+- Procedural ambience (interior electrical hum, exterior rain and wind) with smooth indoor/outdoor transitions, plus movement-paced footsteps.
 - Interaction ray with contextual Russian prompts on E.
 - Focused inspection of room doors, drawers and light switches on Q, with a contextual description panel.
 - Room-by-room reports on R, available while standing inside a room.
@@ -41,7 +42,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - WASD — движение
 - Мышь — осмотр
 - Shift — бег
-- E — открыть или закрыть дверь
+- E — взаимодействие
 - F — включить или выключить фонарик
 - Q — осмотреть выбранный объект
 - R — открыть отчёт текущего номера (только внутри комнаты)
@@ -49,7 +50,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - E на компьютере ресепшена — открыть магазин расходников
 - M — открыть или закрыть карту планшета ночного обхода
 - F — фонарик; заряд расходуется, запасные аккумуляторы автоматически устанавливаются из инвентаря
-- Esc — освободить или захватить курсор
+- Esc — пауза; в меню доступны настройки и выход
 
 ## Run locally
 
@@ -64,10 +65,10 @@ The repository includes a Windows x64 export preset. Each successful export vali
 - Final environment art, materials and detailed room props.
 - Guest characters, dialogue, day/evening shift and motel economy.
 - Monster models, animations, AI and encounter logic.
-- Sound design, music and voice; broader save slots and settings.
+- Полноценный авторский саунд-дизайн, музыка и голоса; несколько слотов сохранения и расширенные настройки.
 - Performance profiling on low-end laptops and real Windows playtesting.
 
-This is an early greybox prototype, not a finished game or release candidate.
+Проект остаётся в активной разработке: базовые системы мотеля и ночного обхода уже работают, но финальное окружение, персонажи, встречи и сюжетная часть ещё не завершены.
 
 
 ### Supply computer and purchases
@@ -83,7 +84,7 @@ This is an early greybox prototype, not a finished game or release candidate.
 
 ## Сохранение прогресса
 
-Игра автоматически сохраняет состояние в локальный файл `user://motel_save.cfg`. Сохраняются баланс, склад расходников, состояние дверей/ящиков/освещения и отметки осмотра комнат, а также текущий этап ночного обхода. Покупки и расход аккумуляторов записываются сразу; прогресс обхода и изменения комнат — по мере выполнения. Сохранение хранится на устройстве игрока и не требует подключения к интернету.
+Игра автоматически сохраняет состояние в локальный файл `user://motel_save.cfg`. Сохраняются баланс, склад расходников, состояние дверей/ящиков/освещения и отметки осмотра комнат, а также каждый завершённый этап ночного обхода. Покупки и расход аккумуляторов записываются сразу; прогресс обхода и изменения комнат — по мере выполнения. Сохранение хранится на устройстве игрока и не требует подключения к интернету. Громкость, чувствительность мыши и полноэкранный режим отдельно сохраняются в `user://motel_settings.cfg`.
 
 ## Night patrol tablet
 - The player takes a physical tablet from the reception counter with E.
