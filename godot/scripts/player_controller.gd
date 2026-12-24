@@ -6,6 +6,7 @@ extends CharacterBody3D
 @export var gravity: float = 18.0
 
 @onready var head: Node3D = $Head
+@onready var camera: Camera3D = $Head/Camera3D
 @onready var ray: RayCast3D = $Head/Camera3D/InteractionRay
 @onready var hint: Label = $HUD/Hint
 @onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
@@ -20,9 +21,20 @@ var status_panel: Label
 var guest_room_options: Array[String] = []
 var is_dead: bool = false
 var objective_text: String = "СМЕНА 01  •  ПРИЁМ ГОСТЕЙ"
+var bob_phase: float = 0.0
+var base_head_position: Vector3
+var base_camera_fov: float = 76.0
+var pause_menu: Node
+const PAUSE_MENU_SCRIPT = preload("res://scripts/pause_menu.gd")
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("player")
+	base_head_position = head.position
+	base_camera_fov = camera.fov
+	pause_menu = PAUSE_MENU_SCRIPT.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
 	_set_mouse_captured(true)
 	flashlight.visible = true
 	decision_panel = Label.new()
@@ -107,8 +119,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
-	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		_set_mouse_captured(not mouse_captured)
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if pause_menu and pause_menu.has_method("toggle_pause"):
+			pause_menu.call("toggle_pause")
 		get_viewport().set_input_as_handled()
 		return
 
@@ -131,7 +144,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
-	if is_dead:
+	if get_tree().paused or is_dead:
 		velocity = Vector3.ZERO
 		return
 	if active_guest != null:
@@ -152,6 +165,26 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_hint()
+
+func _process(delta: float) -> void:
+	if get_tree().paused or is_dead or active_guest != null:
+		head.position = head.position.lerp(base_head_position, minf(delta * 8.0, 1.0))
+		camera.fov = lerpf(camera.fov, base_camera_fov, minf(delta * 5.0, 1.0))
+		return
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var sprinting := Input.is_action_pressed("sprint") and horizontal_speed > 0.1
+	var moving := is_on_floor() and horizontal_speed > 0.12
+	var target_head_position := base_head_position
+	if moving:
+		bob_phase += delta * (11.5 if sprinting else 8.0)
+		target_head_position.x += sin(bob_phase) * (0.014 if sprinting else 0.009)
+		target_head_position.y += absf(sin(bob_phase * 2.0)) * (0.040 if sprinting else 0.026)
+	head.position = head.position.lerp(target_head_position, minf(delta * 10.0, 1.0))
+	var target_fov := base_camera_fov + (4.0 if sprinting else 0.0)
+	camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-delta * 5.5))
+
+func set_mouse_captured(captured: bool) -> void:
+	_set_mouse_captured(captured)
 
 func _set_mouse_captured(captured: bool) -> void:
 	mouse_captured = captured
