@@ -86,7 +86,7 @@ func _run_tests() -> void:
 
 	if player != null and room_four_repair_task != null:
 		motel.set("spare_parts", 3)
-		var parts_before := int(motel.get("spare_parts"))
+		var parts_stock_before_repair := int(motel.get("spare_parts"))
 		room_four_repair_task.call("interact")
 		await process_frame
 		var repair_panel := player.get_node_or_null("HUD/ServiceProgressPanel") as Control
@@ -96,7 +96,7 @@ func _run_tests() -> void:
 		var repaired_rooms: Dictionary = motel.get("room_states")
 		var repaired_room: Dictionary = repaired_rooms["04"]
 		_expect(int(repaired_room["condition"]) == 100, "Repair should restore room condition.")
-		_expect(int(motel.get("spare_parts")) == parts_before - 1, "Repair should consume one spare part after completion.")
+		_expect(int(motel.get("spare_parts")) == parts_stock_before_repair - 1, "Repair should consume one spare part after completion.")
 		_expect(not bool(player.get("is_servicing")), "Player should be released after repair.")
 		_expect(repair_panel == null or not repair_panel.visible, "Repair progress panel should hide after completion.")
 
