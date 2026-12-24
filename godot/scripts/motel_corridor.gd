@@ -241,6 +241,7 @@ func _build_rooms() -> void:
 
         # En-suite bathroom separated from the sleeping area by a half-height wall.
         _build_room_bathroom(side, room_z, number)
+        _build_room_cleaning_task(side, room_z, number)
 
         # A wall mirror and an air-conditioning unit finish the room silhouette.
         _visual_box(self, Vector3(0.055, 0.90, 0.58), Vector3(side * 2.34, 1.78, room_z - 1.82), mirror, "Зеркало_" + number)
@@ -255,6 +256,47 @@ func _build_rooms() -> void:
         lamp.shadow_enabled = false
         add_child(lamp)
         _build_room_light_switch(side, room_z, number, lamp)
+
+
+
+func _build_room_cleaning_task(side: float, room_z: float, number: String) -> void:
+    var task := StaticBody3D.new()
+    task.name = "Уборка_Номера_" + number
+    task.position = Vector3(side * 4.25, 0.10, room_z + 1.35)
+    task.set_script(SUPPLY_TASK_SCRIPT)
+    task.set("task_id", "room_clean_" + number)
+    task.set("supply_id", "cleaning_kit")
+    task.set("task_title", "убрать номер " + number)
+    task.set("task_description", "ЗАГРЯЗНЕНИЕ В НОМЕРЕ " + number + "\nНужно привести участок пола в порядок. Для уборки требуется набор чистящих средств.")
+    var stain_material := StandardMaterial3D.new()
+    stain_material.albedo_color = Color(0.10, 0.065, 0.045, 0.92)
+    stain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    stain_material.roughness = 1.0
+    var stain_mesh := CylinderMesh.new()
+    stain_mesh.top_radius = 0.30 + float(int(number) % 3) * 0.045
+    stain_mesh.bottom_radius = 0.40 + float(int(number) % 3) * 0.045
+    stain_mesh.height = 0.018
+    var stain := MeshInstance3D.new()
+    stain.name = "Пятно_На_Полу"
+    stain.mesh = stain_mesh
+    stain.material_override = stain_material
+    task.add_child(stain)
+    var paper_material := _material(Color(0.66, 0.62, 0.53))
+    for piece in range(2):
+        var paper_mesh := BoxMesh.new()
+        paper_mesh.size = Vector3(0.10, 0.012, 0.065)
+        var paper := MeshInstance3D.new()
+        paper.position = Vector3(-0.18 + float(piece) * 0.34, 0.012, -0.16 + float(piece) * 0.20)
+        paper.rotation.y = 0.35 * float(piece + 1)
+        paper.mesh = paper_mesh
+        paper.material_override = paper_material
+        task.add_child(paper)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(0.82, 0.25, 0.82)
+    collision.shape = shape
+    task.add_child(collision)
+    add_child(task)
 
 
 func _build_room_exterior_wall(side: float, room_z: float, number: String, wall_material: Material) -> void:
