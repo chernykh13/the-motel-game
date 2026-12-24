@@ -2,6 +2,23 @@ extends Node
 
 signal status_changed(summary: String)
 signal room_state_changed(room_number: String, property_name: String, value: bool)
+signal economy_changed
+
+var cash_balance: int = 500
+var supply_inventory: Dictionary = {
+	"flashlight_battery": 1,
+	"cleaning_kit": 1,
+	"light_bulb": 1,
+	"first_aid_kit": 0
+}
+
+const SUPPLY_CATALOG: Array[Dictionary] = [
+	{"id": "flashlight_battery", "name": "Аккумулятор фонаря", "description": "Запасной заряд для ручного фонаря.", "price": 45, "unit": "шт."},
+	{"id": "cleaning_kit", "name": "Набор уборки", "description": "Моющие средства и расходники для номеров.", "price": 35, "unit": "набор"},
+	{"id": "light_bulb", "name": "Лампочка", "description": "Запасная лампа для освещения мотеля.", "price": 25, "unit": "шт."},
+	{"id": "first_aid_kit", "name": "Аптечка", "description": "Медицинские расходники для экстренных случаев.", "price": 80, "unit": "шт."}
+]
+
 
 var rooms: Dictionary = {}
 
@@ -162,4 +179,42 @@ func get_patrol_tablet_report() -> String:
 		lines.append(marker + "   " + stop_name)
 	lines.append("")
 	lines.append("ПРОГРЕСС: %d / %d" % [PATROL_STOPS.size() if patrol_finished else patrol_index, PATROL_STOPS.size()])
+	return "\n".join(lines)
+
+func get_supply_catalog() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item in SUPPLY_CATALOG:
+		var entry := item.duplicate(true)
+		entry["owned"] = int(supply_inventory.get(str(item["id"]), 0))
+		result.append(entry)
+	return result
+
+func get_supply_count(item_id: String) -> int:
+	return int(supply_inventory.get(item_id, 0))
+
+func purchase_supply(item_id: String) -> bool:
+	for item in SUPPLY_CATALOG:
+		if str(item["id"]) != item_id:
+			continue
+		var price := int(item["price"])
+		if cash_balance < price:
+			return false
+		cash_balance -= price
+		supply_inventory[item_id] = get_supply_count(item_id) + 1
+		economy_changed.emit()
+		return true
+	return false
+
+func consume_flashlight_battery() -> bool:
+	if get_supply_count("flashlight_battery") <= 0:
+		return false
+	supply_inventory["flashlight_battery"] = get_supply_count("flashlight_battery") - 1
+	economy_changed.emit()
+	return true
+
+func get_supply_inventory_report() -> String:
+	var lines: Array[String] = ["СКЛАД МОТЕЛЯ"]
+	for item in SUPPLY_CATALOG:
+		var item_id := str(item["id"])
+		lines.append("%s — %d" % [str(item["name"]), get_supply_count(item_id)])
 	return "\n".join(lines)
