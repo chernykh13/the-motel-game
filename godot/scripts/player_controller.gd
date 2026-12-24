@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const FILM_TREATMENT_SHADER := preload("res://shaders/film_treatment.gdshader")
+
 @export var walk_speed: float = 2.7
 @export var sprint_speed: float = 4.15
 @export var mouse_sensitivity: float = 0.0018
@@ -74,6 +76,7 @@ func _ready() -> void:
 	_create_patrol_feedback_ui()
 	_create_supply_shop_ui()
 	_create_flashlight_battery_hud()
+	_create_horror_post_process()
 	flashlight.visible = true
 	status_label.text = MotelState.get_status_summary()
 	MotelState.status_changed.connect(_on_motel_status_changed)
@@ -209,6 +212,28 @@ func _toggle_flashlight() -> void:
 func _set_mouse_captured(captured: bool) -> void:
 	mouse_captured = captured
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
+
+func _create_horror_post_process() -> void:
+	var overlay := ColorRect.new()
+	overlay.name = "FilmTreatmentOverlay"
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.offset_left = 0.0
+	overlay.offset_top = 0.0
+	overlay.offset_right = 0.0
+	overlay.offset_bottom = 0.0
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.z_index = -100
+
+	var film_material := ShaderMaterial.new()
+	film_material.shader = FILM_TREATMENT_SHADER
+	film_material.set_shader_parameter("vignette_strength", 0.38)
+	film_material.set_shader_parameter("grain_strength", 0.028)
+	film_material.set_shader_parameter("green_tint", 0.18)
+	film_material.set_shader_parameter("scanline_strength", 0.012)
+	film_material.set_shader_parameter("chromatic_offset", 0.00045)
+	overlay.material = film_material
+	$HUD.add_child(overlay)
+
 
 func _create_flashlight_battery_hud() -> void:
 	flashlight_battery_label = Label.new()
