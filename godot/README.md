@@ -11,6 +11,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Focused inspection of room doors, drawers and light switches on Q, with a contextual description panel.
 - Room-by-room reports on R, available while standing inside a room.
 - A motel inspection journal on J: inspected rooms show their current door, drawer and lighting states; changing a room resets its inspection status.
+- A manual night-patrol route: start at reception with P, then confirm rooms 01–05, the service room, parking and the return to reception. Each checkpoint is recorded only when the player is physically in its area; room checkpoints also mark the room as inspected.
 - A motel corridor with five room entrances.
 - Room interiors with basic furniture and warm practical lighting.
 - Doors open and close on animated hinges; wall openings allow the player to enter rooms.
@@ -26,6 +27,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - Q — осмотреть выбранный объект
 - R — открыть отчёт текущего номера (только внутри комнаты)
 - J — открыть общий журнал осмотра мотеля
+- P — начать ночной обход у ресепшена / отметить текущую контрольную точку
 - Esc — освободить или захватить курсор
 
 ## Run locally
