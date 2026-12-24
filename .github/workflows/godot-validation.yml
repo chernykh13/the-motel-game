@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/motel-visual-detail
+      - feat/character-visuals
     paths:
       - 'godot/**'
       - '.github/workflows/godot-validation.yml'
@@ -13,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: godot-validation-\${{ github.ref }}
+  group: godot-validation-visual-branch
   cancel-in-progress: true
 
 jobs:
