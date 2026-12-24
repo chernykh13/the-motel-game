@@ -6,6 +6,7 @@ extends AnimatableBody3D
 
 var is_open: bool = false
 var is_animating: bool = false
+var handle_visual: Node3D
 
 func get_interaction_prompt() -> String:
 	if is_animating:
@@ -21,6 +22,10 @@ func interact() -> void:
 
 	var target_angle := deg_to_rad(open_angle * open_direction) if is_open else 0.0
 	var tween := create_tween()
+	if is_instance_valid(handle_visual):
+		var handle_angle := deg_to_rad(-12.0 if is_open else 0.0)
+		tween.tween_property(handle_visual, "rotation:x", handle_angle, 0.09)
+		tween.tween_property(handle_visual, "rotation:x", 0.0, 0.10)
 	tween.set_trans(Tween.TRANS_CUBIC)
 	tween.set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(self, "rotation:y", target_angle, 0.42)
