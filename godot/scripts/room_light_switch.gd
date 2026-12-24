@@ -16,6 +16,7 @@ func interact() -> void:
 		return
 	is_animating = true
 	var turning_on := not room_light.visible
+	MotelState.set_room_property(room_number, "light_on", turning_on)
 	if turning_on:
 		room_light.visible = true
 		room_light.light_energy = 0.0
