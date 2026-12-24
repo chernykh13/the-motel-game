@@ -23,6 +23,8 @@ var camera_rest_position: Vector3
 var bob_time: float = 0.0
 var idle_time: float = 0.0
 var flashlight_tween: Tween
+var reticle_tween: Tween
+var hint_tween: Tween
 var current_interaction_id: int = 0
 
 func _ready() -> void:
@@ -147,11 +149,15 @@ func _update_hint(delta: float) -> void:
 	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")"
 
 func _animate_interaction_focus(focused: bool) -> void:
-	var tween := create_tween()
-	tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(reticle, "scale", Vector2.ONE * (1.22 if focused else 1.0), 0.16)
+	if is_instance_valid(reticle_tween):
+		reticle_tween.kill()
+	if is_instance_valid(hint_tween):
+		hint_tween.kill()
+	reticle_tween = create_tween()
+	reticle_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	reticle_tween.tween_property(reticle, "scale", Vector2.ONE * (1.22 if focused else 1.0), 0.16)
 	var alpha := 1.0 if focused else 0.58
-	var hint_tween := create_tween()
+	hint_tween = create_tween()
 	hint_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	hint_tween.tween_property(hint, "modulate:a", alpha, 0.18)
 
