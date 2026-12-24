@@ -50,11 +50,11 @@ The repository includes a Windows x64 export preset. The CI workflow installs th
 
 ## Not implemented yet
 
-- Further visual polish: higher-resolution hand-authored material sets, more unique room props and a full review of the scene on a real Windows laptop.
+- Final visual polish: more unique hero props, a higher-resolution hand-authored PBR material set and a full visual review on a real Windows laptop. Current materials use an aged surface atlas, derivative-based bump response, per-surface roughness and selective dynamic shadows.
 - Persistent consequences for guest decisions and a longer multi-night progression; the current motel ledger and economy cover the first management loop.
 - Full character animation and a more advanced creature model/AI; current visitor and shadow figures are detailed procedural prototypes.
 - Sound design, music and full save of the complete shift/mission state.
 - Persistent motel management data is saved; shift progression and transient encounters currently restart with a new session.
-- Performance profiling on low-end laptops and real Windows playtesting.
+- Performance profiling on low-end laptops and full real Windows playtesting. The current headless CI validates startup and management tests, but does not replace a visual review on the target laptop.
 
 This is an early greybox prototype, not a finished game or release candidate.
