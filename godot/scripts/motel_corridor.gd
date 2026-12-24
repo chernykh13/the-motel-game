@@ -324,6 +324,7 @@ func _build_rooms() -> void:
         _visual_box(self, Vector3(0.055, 0.90, 0.58), Vector3(side * 2.34, 1.78, room_z - 1.82), mirror, "Зеркало_" + number)
         _visual_box(self, Vector3(0.86, 0.30, 0.34), Vector3(center_x, 2.72, room_z - 2.30), _material(Color(0.72, 0.70, 0.65)), "Кондиционер_" + number)
         _visual_box(self, Vector3(0.72, 0.025, 0.08), Vector3(center_x, 2.62, room_z - 2.30), _material(Color(0.23, 0.24, 0.24)), "Решётка_Кондиционера_" + number)
+        _build_room_decor(side, room_z, number, accent)
 
         var lamp := OmniLight3D.new()
         lamp.position = Vector3(center_x, 2.55, room_z + 0.70)
@@ -334,6 +335,54 @@ func _build_rooms() -> void:
         add_child(lamp)
         _build_room_light_switch(side, room_z, number, lamp)
 
+
+
+func _build_room_decor(side: float, room_z: float, number: String, accent: Material) -> void:
+    # Small furniture details add depth without adding heavy imported assets.
+    var dark_wood := _material(Color(0.075, 0.052, 0.036), 0.78)
+    var brass := _material(Color(0.48, 0.33, 0.16), 0.42)
+    var fabric := _material(Color(0.42, 0.37, 0.30), 0.96)
+
+    # Bed feet and understated stitched folds on the folded cover.
+    for bed_x in [-0.82, 0.82]:
+        for bed_z in [-0.48, 0.82]:
+            _visual_box(self, Vector3(0.12, 0.20, 0.12), Vector3(side * 5.55 + bed_x, 0.10, room_z + 0.18 + bed_z), dark_wood, "Ножка_Кровати_" + number)
+    for fold in range(3):
+        var fold_line := _visual_box(
+            self,
+            Vector3(0.68 - float(fold) * 0.08, 0.012, 0.025),
+            Vector3(side * 5.55, 0.692 + float(fold) * 0.002, room_z + 0.38 + float(fold) * 0.20),
+            fabric,
+            "Складка_Пледа_" + number
+        )
+        fold_line.rotation.y = -0.035 if fold % 2 == 0 else 0.035
+
+    # Framed abstract wall art: decorative only, with no narrative clues or text.
+    var art_z := room_z + 1.48
+    _visual_box(self, Vector3(0.075, 0.78, 0.68), Vector3(side * 7.22, 2.12, art_z), dark_wood, "Рама_Картины_" + number)
+    _visual_box(self, Vector3(0.025, 0.66, 0.56), Vector3(side * 7.175, 2.12, art_z), _material(Color(0.10, 0.12, 0.12)), "Холст_Картины_" + number)
+    _visual_box(self, Vector3(0.018, 0.34, 0.18), Vector3(side * 7.155, 2.18, art_z - 0.10), accent, "Абстрактная_Форма_Картины_" + number)
+    _visual_box(self, Vector3(0.018, 0.16, 0.26), Vector3(side * 7.15, 1.98, art_z + 0.12), brass, "Абстрактная_Линия_Картины_" + number)
+
+    # Bedside lamp gets a shade and a visible warm bulb.
+    var shade_mesh := CylinderMesh.new()
+    shade_mesh.top_radius = 0.095
+    shade_mesh.bottom_radius = 0.16
+    shade_mesh.height = 0.22
+    shade_mesh.radial_segments = 10
+    var shade := MeshInstance3D.new()
+    shade.mesh = shade_mesh
+    shade.material_override = _material(Color(0.56, 0.43, 0.28), 0.9)
+    shade.position = Vector3(side * 6.90, 1.30, room_z + 0.18)
+    add_child(shade)
+    var bulb_mesh := SphereMesh.new()
+    bulb_mesh.radius = 0.055
+    bulb_mesh.height = 0.11
+    var bulb := MeshInstance3D.new()
+    bulb.mesh = bulb_mesh
+    bulb.material_override = _material(Color(0.95, 0.66, 0.34), 0.28)
+    bulb.position = Vector3(side * 6.90, 1.20, room_z + 0.18)
+    add_child(bulb)
 
 
 func _build_room_cleaning_task(side: float, room_z: float, number: String) -> void:
