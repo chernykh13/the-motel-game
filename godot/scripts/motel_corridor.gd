@@ -4,6 +4,7 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
 const ENTITY_SCRIPT := preload("res://scripts/corridor_entity.gd")
 const GUEST_SCRIPT := preload("res://scripts/guest_visitor.gd")
+const NIGHT_INCIDENT_SCRIPT := preload("res://scripts/night_incident.gd")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -16,6 +17,8 @@ var refused_guests: int = 0
 var danger_level: int = 0
 var shift_phase: String = "day"
 var player_ref: Node
+var night_incident_index: int = 0
+var night_incidents_inspected: int = 0
 
 const DOORS: Array[Dictionary] = [
 	{"number": "01", "side": -1.0, "z": 7.5},
