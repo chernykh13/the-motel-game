@@ -18,6 +18,10 @@ const DOORS: Array[Dictionary] = [
 ]
 
 func _ready() -> void:
+	var room_numbers: Array[String] = []
+	for door_data in DOORS:
+		room_numbers.append(str(door_data["number"]))
+	MotelState.initialize_rooms(room_numbers)
 	_build_environment()
 	_build_corridor()
 	_build_corridor_details()
