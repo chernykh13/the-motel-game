@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+  <title>THE MOTEL Launcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="THE MOTEL">
+        <span class="brand-mark">M</span>
+        <span class="brand-copy"><b>THE MOTEL</b><small>ROUTE 09 · PENNSYLVANIA</small></span>
+      </a>
+      <div class="top-actions"><span class="platform">WINDOWS x64</span><span class="app-version" id="app-version">LAUNCHER 0.1.0</span></div>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="scene-art" aria-hidden="true">
+          <div class="scene-sky"></div><div class="moon"></div><div class="road"></div>
+          <div class="motel-building"><div class="roof"></div><div class="sign">MOTEL <span>VACANCY</span></div><div class="building-face"><div class="window-light"></div><div class="window-dark"></div><div class="window-dark"></div><div class="door-light"></div></div><div class="building-shadow"></div></div>
+          <div class="foreground"></div><div class="scene-grain"></div>
+        </div>
+        <div class="hero-copy">
+          <span class="eyebrow"><i></i> ТВОЯ СМЕНА НАЧИНАЕТСЯ ПОСЛЕ ЗАКАТА</span>
+          <h1>THE<br><em>MOTEL</em></h1>
+          <p>Один лаунчер для игры, обновлений и новых глав. Здесь ты всегда найдёшь актуальную сборку.</p>
+          <div class="hero-actions"><button class="primary" id="main-action" disabled>ПОДКЛЮЧЕНИЕ…</button><button class="secondary" id="check-updates">ПРОВЕРИТЬ ОБНОВЛЕНИЯ</button></div>
+          <div class="progress-wrap" id="progress-wrap" hidden><div class="progress-meta"><span id="progress-label">ЗАГРУЗКА</span><b id="progress-value">0%</b></div><div class="progress-track"><span id="progress-bar"></span></div></div>
+          <p class="status-line" id="status-line" role="status">Подключаемся к серверу обновлений…</p>
+        </div>
+      </section>
+      <section class="details-grid">
+        <article class="detail-card"><div class="card-icon">01</div><div><span class="card-kicker">ТЕКУЩАЯ ВЕРСИЯ</span><h2 id="game-version">Проверяем сборку</h2><p id="release-date">Информация о последнем релизе появится здесь.</p></div></article>
+        <article class="detail-card"><div class="card-icon">02</div><div><span class="card-kicker">ОБНОВЛЕНИЯ</span><h2>Без ручного поиска</h2><p>Лаунчер проверяет новые версии и скачивает их поверх установленной игры.</p></div></article>
+        <article class="detail-card"><div class="card-icon">03</div><div><span class="card-kicker">ПЛАТФОРМА</span><h2>Windows 10 / 11</h2><p>64-битная версия. Игра хранится отдельно от лаунчера.</p></div></article>
+      </section>
+      <section class="notes-section"><div class="section-heading"><span class="eyebrow">ЖУРНАЛ СМЕНЫ</span><h2>Последние изменения</h2></div><div class="release-notes" id="release-notes"><p>Здесь появятся заметки к последней сборке.</p></div></section>
+      <section class="steps-section"><div class="section-heading"><span class="eyebrow">ВСЁ В ОДНОМ МЕСТЕ</span><h2>От установки до запуска</h2></div><div class="steps">
+        <article><span>01</span><h3>Установи лаунчер</h3><p>Скачай его один раз с этой страницы и запусти установщик.</p></article>
+        <article><span>02</span><h3>Загрузи игру</h3><p>Лаунчер скачает архив, проверит файлы и установит игру в отдельную папку.</p></article>
+        <article><span>03</span><h3>Играй и обновляйся</h3><p>Новые версии появятся здесь автоматически. Твои сохранения не затрагиваются.</p></article>
+      </div></section>
+    </main>
+    <footer><span class="brand-mini">THE MOTEL</span><span>Одна дорога. Один мотель. Слишком много гостей.</span><a href="https://github.com/chernykh13/the-motel-game" target="_blank" rel="noreferrer">GITHUB ↗</a></footer>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

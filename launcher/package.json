@@ -1,0 +1,45 @@
+{
+  "name": "the-motel-launcher",
+  "version": "0.1.0",
+  "description": "Windows launcher and updater for THE MOTEL",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "latest",
+    "extract-zip": "latest"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest"
+  },
+  "build": {
+    "appId": "com.themotel.launcher",
+    "productName": "THE MOTEL Launcher",
+    "directories": { "output": "release" },
+    "files": ["main.js", "preload.js", "index.html", "styles.css", "renderer.js", "package.json"],
+    "asar": true,
+    "artifactName": "THE-MOTEL-Launcher-Setup.\${ext}",
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "THE MOTEL Launcher",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [{
+      "provider": "github",
+      "owner": "chernykh13",
+      "repo": "the-motel-game",
+      "releaseType": "release"
+    }]
+  }
+}

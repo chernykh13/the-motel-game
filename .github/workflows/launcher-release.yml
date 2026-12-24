@@ -1,0 +1,143 @@
+name: THE MOTEL Launcher and Game Release
+
+on:
+  push:
+    branches:
+      - feat/launcher-platform
+    paths:
+      - 'launcher/**'
+      - 'godot/**'
+      - '.github/workflows/launcher-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: the-motel-launcher-release
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build Windows launcher and game
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Calculate release versions
+        id: meta
+        shell: bash
+        run: |
+          node -e "const fs=require('fs');const p=require('./launcher/package.json');const [major,minor]=p.version.split('.');p.version=major+'.'+minor+'.'+process.env.GITHUB_RUN_NUMBER;fs.writeFileSync('./launcher/package.json',JSON.stringify(p,null,2)+'\n');"
+          echo "version=$(node -p "require('./launcher/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "game_version=$(git log -1 --format=%h -- godot)" >> "$GITHUB_OUTPUT"
+
+      - name: Install Godot 4.3 and export templates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '4.3'
+          $releaseUrl = "https://github.com/godotengine/godot/releases/download/$version-stable"
+          $godotDir = Join-Path $env:RUNNER_TEMP 'godot'
+          $binDir = Join-Path $godotDir 'bin'
+          $templatesDir = Join-Path $env:APPDATA "Godot\export_templates\$version.stable"
+          New-Item -ItemType Directory -Force -Path $binDir, $templatesDir | Out-Null
+          Invoke-WebRequest -Uri "$releaseUrl/Godot_v$version-stable_win64_console.exe.zip" -OutFile (Join-Path $godotDir 'godot.zip')
+          Expand-Archive -Path (Join-Path $godotDir 'godot.zip') -DestinationPath $binDir -Force
+          Invoke-WebRequest -Uri "$releaseUrl/Godot_v$version-stable_export_templates.tpz" -OutFile (Join-Path $godotDir 'templates.zip')
+          Expand-Archive -Path (Join-Path $godotDir 'templates.zip') -DestinationPath (Join-Path $godotDir 'templates') -Force
+          Copy-Item -Path (Join-Path $godotDir 'templates\templates\*') -Destination $templatesDir -Recurse -Force
+          $godotExe = Get-ChildItem -Path $binDir -Filter '*console.exe' -Recurse | Select-Object -First 1
+          if (-not $godotExe) { throw 'Godot console executable was not found.' }
+          "GODOT_EXE=$($godotExe.FullName)" >> $env:GITHUB_ENV
+          & $godotExe.FullName --version
+
+      - name: Validate Godot project
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & $env:GODOT_EXE --headless --path godot --editor --quit
+
+      - name: Export Windows game
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & $env:GODOT_EXE --headless --path godot --export-release "Windows Desktop" "$PWD\dist\THE_MOTEL.exe"
+          if (-not (Test-Path 'dist\THE_MOTEL.exe')) { throw 'THE_MOTEL.exe was not created.' }
+          if (-not (Test-Path 'dist\THE_MOTEL.pck')) { throw 'THE_MOTEL.pck was not created.' }
+          $exe = [System.IO.File]::ReadAllBytes((Resolve-Path 'dist\THE_MOTEL.exe'))
+          if ($exe[0] -ne 0x4D -or $exe[1] -ne 0x5A) { throw 'Export is not a Windows executable.' }
+          @"
+          THE MOTEL — Windows x64
+
+          1. Установи лаунчер THE MOTEL.
+          2. Нажми «Установить игру» — лаунчер скачает и подготовит файлы.
+          3. После установки нажми «Запустить игру».
+
+          Управление:
+          WASD — движение
+          Мышь — осмотр
+          Shift — бег
+          E — взаимодействие
+          F — фонарик
+          Esc — освободить или захватить курсор
+
+          Это ранняя техническая сборка. Игра продолжает разрабатываться.
+          "@ | Set-Content -Path 'dist\ИНСТРУКЦИЯ.txt' -Encoding UTF8
+          Compress-Archive -Path 'dist\THE_MOTEL.exe','dist\THE_MOTEL.pck','dist\ИНСТРУКЦИЯ.txt' -DestinationPath 'dist\THE_MOTEL-Windows-x64.zip' -Force
+
+      - name: Install launcher dependencies
+        working-directory: launcher
+        shell: pwsh
+        run: npm install --no-audit --no-fund
+
+      - name: Build launcher installer
+        working-directory: launcher
+        shell: pwsh
+        run: npm run dist
+
+      - name: Verify release files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $required = @(
+            'launcher\release\THE-MOTEL-Launcher-Setup.exe',
+            'launcher\release\latest.yml',
+            'dist\THE_MOTEL-Windows-x64.zip'
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) { throw "Required release file is missing: $file" }
+          }
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v\${{ steps.meta.outputs.version }}
+          target_commitish: \${{ github.sha }}
+          name: THE MOTEL v\${{ steps.meta.outputs.version }}
+          body: |
+            THE MOTEL Launcher and Windows x64 game build.
+
+            GAME_VERSION=\${{ steps.meta.outputs.game_version }}
+
+            Установи лаунчер один раз. Он скачает игру и будет сообщать о новых версиях.
+            Это ранняя техническая сборка THE MOTEL.
+          draft: false
+          prerelease: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            launcher/release/THE-MOTEL-Launcher-Setup.exe
+            launcher/release/latest.yml
+            launcher/release/*.blockmap
+            dist/THE_MOTEL-Windows-x64.zip
