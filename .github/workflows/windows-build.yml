@@ -54,6 +54,12 @@ jobs:
           set -euo pipefail
           "$GODOT_EXE" --headless --path godot --editor --quit
 
+      - name: Smoke-test playable scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_EXE" --headless --path godot --quit-after 5
+
       - name: Export standalone Windows game
         shell: bash
         run: |
