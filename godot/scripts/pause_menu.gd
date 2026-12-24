@@ -27,13 +27,13 @@ var camera_counter: Label
 var camera_feed_index: int = 0
 
 const CAMERA_FEEDS: Array[Dictionary] = [
-	{"title": "КОРИДОР — ВХОД", "position": Vector3(0.0, 2.75, 10.4), "target": Vector3(0.0, 1.15, 0.0)},
-	{"title": "КОРИДОР — ДАЛЬНЯЯ СТОРОНА", "position": Vector3(0.0, 2.75, -10.0), "target": Vector3(0.0, 1.15, 0.0)},
-	{"title": "НОМЕР 01", "position": Vector3(-6.85, 2.45, 9.0), "target": Vector3(-4.55, 1.0, 6.7)},
-	{"title": "НОМЕР 02", "position": Vector3(6.85, 2.45, 5.0), "target": Vector3(4.55, 1.0, 2.7)},
-	{"title": "НОМЕР 03", "position": Vector3(-6.85, 2.45, 1.0), "target": Vector3(-4.55, 1.0, -1.3)},
-	{"title": "НОМЕР 04", "position": Vector3(6.85, 2.45, -3.0), "target": Vector3(4.55, 1.0, -5.3)},
-	{"title": "НОМЕР 05", "position": Vector3(-6.85, 2.45, -7.0), "target": Vector3(-4.55, 1.0, -9.3)}
+	{"title": "КОРИДОР — ВХОД", "position": Vector3(1.72, 2.78, 10.15), "target": Vector3(0.0, 1.15, 0.0)},
+	{"title": "КОРИДОР — ДАЛЬНЯЯ СТОРОНА", "position": Vector3(-1.72, 2.78, -10.15), "target": Vector3(0.0, 1.15, 0.0)},
+	{"title": "НОМЕР 01", "position": Vector3(-6.85, 2.55, 9.1), "target": Vector3(-4.55, 1.0, 6.9)},
+	{"title": "НОМЕР 02", "position": Vector3(6.85, 2.55, 5.1), "target": Vector3(4.55, 1.0, 2.9)},
+	{"title": "НОМЕР 03", "position": Vector3(-6.85, 2.55, 1.1), "target": Vector3(-4.55, 1.0, -1.1)},
+	{"title": "НОМЕР 04", "position": Vector3(6.85, 2.55, -2.9), "target": Vector3(4.55, 1.0, -5.1)},
+	{"title": "НОМЕР 05", "position": Vector3(-6.85, 2.55, -6.9), "target": Vector3(-4.55, 1.0, -9.1)}
 ]
 
 func _ready() -> void:
