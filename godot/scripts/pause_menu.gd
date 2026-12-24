@@ -10,9 +10,24 @@ var sensitivity_slider: HSlider
 var fov_slider: HSlider
 var sensitivity_label: Label
 var fov_label: Label
+var master_volume_label: Label
+var master_volume_slider: HSlider
+var music_volume_label: Label
+var music_volume_slider: HSlider
+var sfx_volume_label: Label
+var sfx_volume_slider: HSlider
+var resolution_option: OptionButton
+var vsync_option: OptionButton
 var fullscreen_button: Button
 var graphics_option: OptionButton
 var graphics_quality: String = "medium"
+var resolution_index: int = 0
+var vsync_enabled: bool = true
+var master_volume: float = 0.8
+var music_volume: float = 0.7
+var sfx_volume: float = 0.8
+const RESOLUTIONS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]
+const AUDIO_BUSES: Array[String] = ["Music", "SFX"]
 var is_open: bool = false
 var ledger_panel: PanelContainer
 var ledger_title: Label
@@ -45,8 +60,11 @@ func _ready() -> void:
 	if not is_instance_valid(player):
 		return
 	camera = player.get_node_or_null("Head/Camera3D") as Camera3D
+	_ensure_audio_buses()
 	_load_settings()
 	_build_ui()
+	_apply_graphics_quality()
+	_apply_audio_settings()
 
 func _load_settings() -> void:
 	var config := ConfigFile.new()
@@ -60,9 +78,15 @@ func _load_settings() -> void:
 	camera.fov = saved_fov
 	player.set("base_camera_fov", saved_fov)
 	var fullscreen := bool(config.get_value("display", "fullscreen", false))
+	resolution_index = clampi(int(config.get_value("display", "resolution_index", 0)), 0, RESOLUTIONS.size() - 1)
+	vsync_enabled = bool(config.get_value("display", "vsync", true))
+	master_volume = clampf(float(config.get_value("audio", "master", 0.8)), 0.0, 1.0)
+	music_volume = clampf(float(config.get_value("audio", "music", 0.7)), 0.0, 1.0)
+	sfx_volume = clampf(float(config.get_value("audio", "sfx", 0.8)), 0.0, 1.0)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED)
 	if not fullscreen:
-		DisplayServer.window_set_size(Vector2i(1280, 720))
+		DisplayServer.window_set_size(RESOLUTIONS[resolution_index])
 
 func _save_settings() -> void:
 	var config := ConfigFile.new()
@@ -70,6 +94,11 @@ func _save_settings() -> void:
 	config.set_value("display", "field_of_view", camera.fov)
 	config.set_value("display", "fullscreen", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
 	config.set_value("display", "graphics_quality", graphics_quality)
+	config.set_value("display", "resolution_index", resolution_index)
+	config.set_value("display", "vsync", vsync_enabled)
+	config.set_value("audio", "master", master_volume)
+	config.set_value("audio", "music", music_volume)
+	config.set_value("audio", "sfx", sfx_volume)
 	var error := config.save(SETTINGS_PATH)
 	if error != OK:
 		push_warning("Не удалось сохранить настройки игры.")
@@ -89,10 +118,10 @@ func _build_ui() -> void:
 	panel.anchor_top = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -250.0
-	panel.offset_top = -250.0
-	panel.offset_right = 250.0
-	panel.offset_bottom = 250.0
+	panel.offset_left = -285.0
+	panel.offset_top = -330.0
+	panel.offset_right = 285.0
+	panel.offset_bottom = 330.0
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.035, 0.038, 0.035, 0.99)
 	panel_style.border_color = Color(0.42, 0.33, 0.21, 0.95)
@@ -105,9 +134,16 @@ func _build_ui() -> void:
 	panel.add_theme_stylebox_override("panel", panel_style)
 	overlay.add_child(panel)
 
+	var scroll := ScrollContainer.new()
+	scroll.name = "SettingsScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 10)
-	panel.add_child(layout)
+	layout.custom_minimum_size = Vector2(510, 0)
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_theme_constant_override("separation", 8)
+	scroll.add_child(layout)
 
 	var heading := Label.new()
 	heading.text = "THE MOTEL"
@@ -160,6 +196,32 @@ func _build_ui() -> void:
 	graphics_option.item_selected.connect(_on_graphics_quality_selected)
 	layout.add_child(graphics_option)
 
+	master_volume_label = _add_label(layout, "ОБЩАЯ ГРОМКОСТЬ")
+	master_volume_slider = _make_volume_slider(layout, master_volume, _on_master_volume_changed)
+	music_volume_label = _add_label(layout, "МУЗЫКА")
+	music_volume_slider = _make_volume_slider(layout, music_volume, _on_music_volume_changed)
+	sfx_volume_label = _add_label(layout, "ЭФФЕКТЫ И ОКРУЖЕНИЕ")
+	sfx_volume_slider = _make_volume_slider(layout, sfx_volume, _on_sfx_volume_changed)
+	_update_volume_labels()
+
+	_add_label(layout, "РАЗРЕШЕНИЕ ЭКРАНА")
+	resolution_option = OptionButton.new()
+	for resolution in RESOLUTIONS:
+		resolution_option.add_item(str(resolution.x) + " × " + str(resolution.y))
+	resolution_option.custom_minimum_size = Vector2(490, 34)
+	resolution_option.select(resolution_index)
+	resolution_option.item_selected.connect(_on_resolution_selected)
+	layout.add_child(resolution_option)
+
+	_add_label(layout, "ВЕРТИКАЛЬНАЯ СИНХРОНИЗАЦИЯ")
+	vsync_option = OptionButton.new()
+	vsync_option.add_item("ВКЛЮЧЕНА", 0)
+	vsync_option.add_item("ВЫКЛЮЧЕНА", 1)
+	vsync_option.custom_minimum_size = Vector2(490, 34)
+	vsync_option.select(0 if vsync_enabled else 1)
+	vsync_option.item_selected.connect(_on_vsync_selected)
+	layout.add_child(vsync_option)
+
 	fullscreen_button = _make_button("РЕЖИМ ЭКРАНА", layout)
 	fullscreen_button.pressed.connect(_toggle_fullscreen)
 	_update_fullscreen_button()
@@ -202,6 +264,80 @@ func _make_button(value: String, parent: Container) -> Button:
 	button.add_theme_color_override("font_hover_color", Color(0.96, 0.89, 0.75))
 	parent.add_child(button)
 	return button
+
+func _make_volume_slider(parent: VBoxContainer, initial_value: float, callback: Callable) -> HSlider:
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.01
+	slider.value = initial_value
+	slider.custom_minimum_size = Vector2(490, 22)
+	slider.value_changed.connect(callback)
+	parent.add_child(slider)
+	return slider
+
+
+func _ensure_audio_buses() -> void:
+	for bus_name in AUDIO_BUSES:
+		if AudioServer.get_bus_index(bus_name) >= 0:
+			continue
+		var bus_index := AudioServer.bus_count
+		AudioServer.add_bus(bus_index)
+		AudioServer.set_bus_name(bus_index, bus_name)
+		AudioServer.set_bus_send(bus_index, "Master")
+
+
+func _apply_audio_settings() -> void:
+	var master_index := AudioServer.get_bus_index("Master")
+	if master_index >= 0:
+		AudioServer.set_bus_volume_linear(master_index, master_volume)
+	var music_index := AudioServer.get_bus_index("Music")
+	var sfx_index := AudioServer.get_bus_index("SFX")
+	if music_index >= 0:
+		AudioServer.set_bus_volume_linear(music_index, music_volume)
+	if sfx_index >= 0:
+		AudioServer.set_bus_volume_linear(sfx_index, sfx_volume)
+
+
+func _update_volume_labels() -> void:
+	if is_instance_valid(master_volume_label):
+		master_volume_label.text = "ОБЩАЯ ГРОМКОСТЬ     " + str(roundi(master_volume * 100.0)) + "%"
+	if is_instance_valid(music_volume_label):
+		music_volume_label.text = "МУЗЫКА     " + str(roundi(music_volume * 100.0)) + "%"
+	if is_instance_valid(sfx_volume_label):
+		sfx_volume_label.text = "ЭФФЕКТЫ И ОКРУЖЕНИЕ     " + str(roundi(sfx_volume * 100.0)) + "%"
+
+
+func _on_master_volume_changed(value: float) -> void:
+	master_volume = value
+	_apply_audio_settings()
+	_update_volume_labels()
+
+
+func _on_music_volume_changed(value: float) -> void:
+	music_volume = value
+	_apply_audio_settings()
+	_update_volume_labels()
+
+
+func _on_sfx_volume_changed(value: float) -> void:
+	sfx_volume = value
+	_apply_audio_settings()
+	_update_volume_labels()
+
+
+func _on_resolution_selected(index: int) -> void:
+	resolution_index = clampi(index, 0, RESOLUTIONS.size() - 1)
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:
+		DisplayServer.window_set_size(RESOLUTIONS[resolution_index])
+	_save_settings()
+
+
+func _on_vsync_selected(index: int) -> void:
+	vsync_enabled = index == 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED)
+	_save_settings()
+
 
 func _on_sensitivity_changed(value: float) -> void:
 	player.set("mouse_sensitivity", value)
@@ -251,7 +387,7 @@ func _toggle_fullscreen() -> void:
 	var fullscreen := DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 	if not fullscreen:
-		DisplayServer.window_set_size(Vector2i(1280, 720))
+		DisplayServer.window_set_size(RESOLUTIONS[resolution_index])
 	_update_fullscreen_button()
 	_save_settings()
 
