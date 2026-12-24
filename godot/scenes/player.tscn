@@ -1,10 +1,16 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
 radius = 0.32
 height = 1.75
+
+[sub_resource type="StandardMaterial3D" id="FlashlightLens"]
+albedo_color = Color(1, 0.82, 0.57, 1)
+emission_enabled = true
+emission = Color(1, 0.72, 0.38, 1)
+emission_energy_multiplier = 0.5
 
 [node name="Player" type="CharacterBody3D"]
 script = ExtResource("1")
@@ -20,6 +26,19 @@ position = Vector3(0, 1.62, 0)
 current = true
 fov = 76.0
 
+[node name="Flashlight" type="SpotLight3D" parent="Head/Camera3D"]
+position = Vector3(0, 0, -0.12)
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 2.1
+spot_range = 13.0
+spot_angle = 33.0
+shadow_enabled = false
+
+[node name="LensGlow" type="MeshInstance3D" parent="Head/Camera3D/Flashlight"]
+position = Vector3(0, 0, 0.08)
+mesh = SphereMesh.new()
+material_override = SubResource("FlashlightLens")
+
 [node name="InteractionRay" type="RayCast3D" parent="Head/Camera3D"]
 target_position = Vector3(0, 0, -2.6)
 enabled = true
@@ -32,11 +51,11 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -300.0
-offset_top = -90.0
-offset_right = 300.0
-offset_bottom = -50.0
-text = "WASD — идти   •   мышь — осмотр   •   E — взаимодействие   •   Esc — курсор"
+offset_left = -360.0
+offset_top = -96.0
+offset_right = 360.0
+offset_bottom = -56.0
+text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик"
 horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 15
@@ -55,3 +74,11 @@ text = "+"
 horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 22
+
+[node name="Objective" type="Label" parent="HUD"]
+offset_left = 28.0
+offset_top = 24.0
+offset_right = 520.0
+offset_bottom = 56.0
+text = "СМЕНА 01  •  ОСМОТРЕТЬ МОТЕЛЬ"
+theme_override_font_sizes/font_size = 14
