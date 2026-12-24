@@ -1,5 +1,7 @@
 extends Node3D
 
+const SURFACE_ATLAS: Texture2D = preload("res://assets/motel_surface_atlas.jpg")
+
 var wall_material: ShaderMaterial
 var floor_material: ShaderMaterial
 var carpet_material: ShaderMaterial
@@ -21,6 +23,9 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform vec4 base_color : source_color = vec4(0.28, 0.24, 0.18, 1.0);
 uniform int surface_type = 0;
 uniform float detail_scale = 1.0;
+uniform sampler2D surface_atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 atlas_rect = vec4(0.01, 0.01, 0.48, 0.48);
+uniform bool use_surface_atlas = true;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 345.45));
@@ -59,6 +64,13 @@ void fragment() {
 	float roughness_noise = fbm(uv * 43.0);
 	float bump_noise = fbm(uv * 67.0);
 	vec3 col = base_color.rgb;
+	if (use_surface_atlas) {
+		vec2 local_uv = fract(uv);
+		vec2 atlas_uv = atlas_rect.xy + local_uv * atlas_rect.zw;
+		vec3 sampled_surface = texture(surface_atlas, atlas_uv).rgb;
+		sampled_surface = min(sampled_surface * 1.22, vec3(1.0));
+		col = mix(base_color.rgb, sampled_surface, 0.78);
+	}
 
 	if (surface_type == 0) {
 		// Old wallpaper: nicotine stains, faded floral repeats and worn patches.
@@ -161,7 +173,7 @@ func _apply_overhaul() -> void:
 
 func _create_materials() -> void:
 	wall_material = _surface_material(Color(0.34, 0.29, 0.21), 0, 2.8)
-	floor_material = _surface_material(Color(0.17, 0.145, 0.112), 0, 5.0)
+	floor_material = _surface_material(Color(0.17, 0.145, 0.112), 2, 5.0)
 	carpet_material = _surface_material(Color(0.22, 0.055, 0.043), 1, 5.0)
 	wood_material = _surface_material(Color(0.19, 0.105, 0.057), 2, 3.0)
 	ceiling_material = _surface_material(Color(0.19, 0.18, 0.145), 3, 3.0)
@@ -200,6 +212,17 @@ func _surface_material(color: Color, kind: int, repeat: float) -> ShaderMaterial
 	material.set_shader_parameter("base_color", color)
 	material.set_shader_parameter("surface_type", kind)
 	material.set_shader_parameter("detail_scale", repeat)
+	material.set_shader_parameter("surface_atlas", SURFACE_ATLAS)
+	material.set_shader_parameter("use_surface_atlas", kind < 4)
+	var atlas_rect := Vector4(0.01, 0.01, 0.48, 0.48)
+	match kind:
+		1:
+			atlas_rect = Vector4(0.01, 0.51, 0.48, 0.48)
+		2:
+			atlas_rect = Vector4(0.51, 0.51, 0.48, 0.48)
+		3:
+			atlas_rect = Vector4(0.51, 0.01, 0.48, 0.48)
+	material.set_shader_parameter("atlas_rect", atlas_rect)
 	return material
 
 func _style_existing_geometry(root: Node) -> void:
@@ -221,6 +244,10 @@ func _style_existing_geometry(root: Node) -> void:
 			mesh_instance.material_override = fabric_material
 		elif "потолок" in key:
 			mesh_instance.material_override = ceiling_material
+		elif "монитор" in key or "экран" in key:
+			mesh_instance.material_override = glass_material
+		elif "ресепшен" in key or "стойка" in key or "столешница" in key:
+			mesh_instance.material_override = wood_material
 		elif "стена" in key:
 			mesh_instance.material_override = wall_material
 		elif "коридор_пол" in key or "номер_" in key and "_пол" in key:
@@ -314,10 +341,32 @@ func _add_corridor_details(root: Node3D) -> void:
 		_add_box(root, "Дверная_обналичка", Vector3(0.13, 2.34, 0.095), Vector3(x, 1.16, z - 0.89), wood_material)
 		_add_box(root, "Дверная_обналичка", Vector3(0.13, 2.34, 0.095), Vector3(x, 1.16, z + 0.89), wood_material)
 		_add_box(root, "Верх_дверной_рамы", Vector3(0.13, 0.13, 1.86), Vector3(x, 2.31, z), wood_material)
+		_add_box(root, "Защита_двери", Vector3(0.045, 0.26, 0.72), Vector3(x, 0.26, z), brass_material)
+		var peephole := _add_cylinder(root, "Глазок_двери", 0.038, 0.035, brass_material, Vector3(x, 1.68, z - 0.18))
+		peephole.rotation.z = PI * 0.5
 
 	for side in [-1.0, 1.0]:
 		_add_wall_lamp(root, Vector3(side * 2.0, 2.15, -5.8 + side * 0.4))
 		_add_wall_lamp(root, Vector3(side * 2.0, 2.15, 5.6 - side * 0.4))
+
+	# Service equipment on empty wall segments, away from the guest doors.
+	for side in [-1.0, 1.0]:
+		var service_positions: Array[float] = [-5.0, 4.0] if side < 0.0 else [-8.0, 7.0]
+		for service_z in service_positions:
+			_add_box(root, "Электрощит_мотеля", Vector3(0.12, 0.62, 0.46),
+				Vector3(side * 2.08, 1.43, service_z), trim_material)
+			_add_box(root, "Крышка_электрощита", Vector3(0.035, 0.48, 0.34),
+				Vector3(side * 2.005, 1.43, service_z), wood_material)
+			_add_box(root, "Замок_электрощита", Vector3(0.045, 0.085, 0.055),
+				Vector3(side * 1.98, 1.43, service_z), brass_material)
+
+	# Recessed ventilation grilles add small readable ceiling details.
+	for vent_z in [-6.0, -2.0, 2.0, 6.0]:
+		_add_box(root, "Вентиляционная_решётка", Vector3(0.76, 0.035, 0.42),
+			Vector3(0.0, 3.08, vent_z), trim_material)
+		for slat in range(5):
+			_add_box(root, "Ламель_вентиляции", Vector3(0.66, 0.012, 0.025),
+				Vector3(0.0, 3.105, vent_z - 0.14 + float(slat) * 0.07), brass_material)
 
 func _add_wall_lamp(root: Node3D, pos: Vector3) -> void:
 	_add_box(root, "Бра_основание", Vector3(0.10, 0.34, 0.24), pos + Vector3(-signf(pos.x) * 0.03, 0.0, 0.0), trim_material)
