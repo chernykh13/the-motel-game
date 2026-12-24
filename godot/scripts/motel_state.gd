@@ -35,6 +35,15 @@ func get_room_state(room_number: String) -> Dictionary:
 		return {}
 	return rooms[room_number].duplicate(true)
 
+func get_room_report(room_number: String) -> String:
+	var room_state := get_room_state(room_number)
+	if room_state.is_empty():
+		return "Номер " + room_number + "\nНет данных о состоянии помещения."
+	var door_text := "открыта" if bool(room_state.get("door_open", false)) else "закрыта"
+	var drawer_text := "выдвинут" if bool(room_state.get("drawer_open", false)) else "закрыт"
+	var light_text := "включён" if bool(room_state.get("light_on", false)) else "выключен"
+	return "ОСМОТР НОМЕРА " + room_number + "\n\nДверь: " + door_text + "\nЯщик тумбы: " + drawer_text + "\nОсвещение: " + light_text + "\n\nR — закрыть отчёт"
+
 func get_status_summary() -> String:
 	var open_doors := 0
 	var open_drawers := 0
