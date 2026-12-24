@@ -9,6 +9,7 @@ var decided: bool = false
 var visual_root: Node3D
 var visual_time: float = 0.0
 var walking: bool = false
+var arrived: bool = false
 
 func setup(data: Dictionary, motel_manager: Node) -> void:
 	guest_name = str(data.get("name", "Незнакомец"))
@@ -26,6 +27,8 @@ func _ready() -> void:
 func get_interaction_prompt() -> String:
 	if decided:
 		return "Посетитель уже зарегистрирован"
+	if not arrived:
+		return "Посетитель подходит..."
 	return "Поговорить с посетителем — " + guest_name + " (E)"
 
 func _process(delta: float) -> void:
@@ -45,8 +48,20 @@ func _process(delta: float) -> void:
 		visual_root.rotation.y = sway
 		visual_root.rotation.z = sin(visual_time * 1.15) * 0.008
 
+func arrive_to(target_z: float, duration: float = 4.5) -> void:
+	arrived = false
+	walking = true
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_SINE)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "position:z", target_z, duration)
+	tween.finished.connect(func() -> void:
+		walking = false
+		arrived = true
+	)
+
 func interact() -> void:
-	if decided:
+	if decided or not arrived:
 		return
 	var players := get_tree().get_nodes_in_group("player")
 	if players.is_empty():
