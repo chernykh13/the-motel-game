@@ -37,6 +37,7 @@ const ROOM_LAYOUT: Array[Dictionary] = [
 var mouse_captured: bool = false
 var camera_rest_position: Vector3
 var bob_time: float = 0.0
+var footstep_timer: float = 0.0
 var idle_time: float = 0.0
 var flashlight_tween: Tween
 var reticle_tween: Tween
@@ -156,12 +157,27 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 
 	move_and_slide()
+	_update_footsteps(delta, sprinting)
 	_update_room_report_context()
 	_update_camera_feedback(delta, sprinting, input_dir)
 	_update_hint(delta)
 	_update_patrol_checkpoint_automatically()
 	if patrol_map_open:
 		_refresh_patrol_map()
+
+func _update_footsteps(delta: float, sprinting: bool) -> void:
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	if not is_on_floor() or horizontal_speed < 0.22:
+		footstep_timer = minf(footstep_timer, 0.08)
+		return
+	footstep_timer -= delta
+	if footstep_timer > 0.0:
+		return
+	var audio_node := get_tree().get_first_node_in_group("motel_audio")
+	if is_instance_valid(audio_node) and audio_node.has_method("play_footstep"):
+		audio_node.call("play_footstep", sprinting)
+	footstep_timer = 0.36 if sprinting else 0.48
+
 
 func _update_camera_feedback(delta: float, sprinting: bool, input_dir: Vector2) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
