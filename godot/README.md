@@ -11,6 +11,7 @@ Separate Godot 4 project for the downloadable Windows game. The existing React/V
 - A motel corridor with five room entrances.
 - Room interiors with basic furniture and warm practical lighting.
 - Doors open and close on animated hinges; wall openings allow the player to enter rooms.
+- A first scripted corridor encounter: a tall shadow-like figure appears at the far end, approaches briefly, then vanishes. It triggers once when the player explores the corridor.
 - Compatibility renderer and no real-time shadows to keep the first build suitable for older integrated GPUs.
 
 ## Controls
@@ -34,7 +35,7 @@ The repository includes a Windows x64 export preset. The CI workflow installs th
 
 - Final environment art, materials and detailed room props.
 - Guest characters, dialogue, day/evening shift and motel economy.
-- Monster models, animations, AI and encounter logic.
+- Full monster models, advanced animations and AI; the current corridor encounter is a scripted prototype.
 - Sound design, music, voice and full save system.
 - Performance profiling on low-end laptops and real Windows playtesting.
 
