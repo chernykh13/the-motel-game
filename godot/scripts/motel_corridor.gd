@@ -336,6 +336,7 @@ func _spawn_night_figure() -> void:
 	entity.set_script(ENTITY_SCRIPT)
 	entity.position = Vector3(0.0, 0.0, -9.65)
 	entity.rotation.y = PI
+	entity.set("hunt_enabled", true)
 	add_child(entity)
 	if player_ref and player_ref.has_method("show_horror_message"):
 		player_ref.call("show_horror_message", "ТЫ СЛЫШИШЬ ШАГИ ЗА СПИНОЙ. НЕ ОБОРАЧИВАЙСЯ…")

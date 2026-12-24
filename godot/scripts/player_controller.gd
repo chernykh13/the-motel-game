@@ -15,6 +15,8 @@ extends CharacterBody3D
 var mouse_captured: bool = false
 var active_guest: Node = null
 var decision_panel: Label
+var death_panel: Label
+var is_dead: bool = false
 var objective_text: String = "СМЕНА 01  •  ПРИЁМ ГОСТЕЙ"
 
 func _ready() -> void:
@@ -41,8 +43,35 @@ func _ready() -> void:
 	decision_panel.add_theme_constant_override("shadow_offset_y", 2)
 	decision_panel.visible = false
 	hud.add_child(decision_panel)
+	death_panel = Label.new()
+	death_panel.name = "DeathScreen"
+	death_panel.anchor_left = 0.5
+	death_panel.anchor_top = 0.5
+	death_panel.anchor_right = 0.5
+	death_panel.anchor_bottom = 0.5
+	death_panel.offset_left = -330.0
+	death_panel.offset_top = -150.0
+	death_panel.offset_right = 330.0
+	death_panel.offset_bottom = 150.0
+	death_panel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	death_panel.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	death_panel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	death_panel.add_theme_font_size_override("font_size", 28)
+	death_panel.add_theme_color_override("font_color", Color(0.86, 0.78, 0.68))
+	death_panel.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 1.0))
+	death_panel.add_theme_constant_override("shadow_offset_x", 3)
+	death_panel.add_theme_constant_override("shadow_offset_y", 3)
+	death_panel.text = "ТЫ НЕ ДОЖИЛ ДО РАССВЕТА\\n\\nНажми R, чтобы попробовать снова"
+	death_panel.visible = false
+	hud.add_child(death_panel)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_dead:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
+			get_tree().reload_current_scene()
+			get_viewport().set_input_as_handled()
+		return
+
 	if active_guest != null and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
 			_resolve_guest_decision(true)
@@ -81,6 +110,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
+	if is_dead:
+		velocity = Vector3.ZERO
+		return
 	if active_guest != null:
 		velocity = Vector3.ZERO
 		return
@@ -143,6 +175,18 @@ func _resolve_guest_decision(accepted: bool) -> void:
 	_set_mouse_captured(true)
 	if guest.has_method("resolve_decision"):
 		guest.call("resolve_decision", accepted)
+
+func trigger_death() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	velocity = Vector3.ZERO
+	active_guest = null
+	decision_panel.visible = false
+	hint.text = ""
+	objective.text = ""
+	death_panel.visible = true
+	_set_mouse_captured(false)
 
 func show_horror_message(message: String) -> void:
 	var previous_objective := objective.text
