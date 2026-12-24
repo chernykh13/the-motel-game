@@ -971,7 +971,7 @@ func _build_parking_rain() -> void:
     var rain := GPUParticles3D.new()
     rain.name = "Дождь_На_Парковке"
     rain.position = Vector3(0.0, 6.8, 30.0)
-    rain.amount = 190
+    rain.amount = 170
     rain.lifetime = 1.65
     rain.preprocess = 1.65
     rain.speed_scale = 0.88
