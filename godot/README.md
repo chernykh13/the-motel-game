@@ -60,7 +60,11 @@ This is an early greybox prototype, not a finished game or release candidate.
 - Flashlight batteries are already connected to gameplay: charge drains while the flashlight is on, and one spare battery is consumed automatically at 0%.
 - Cleaning kits, replacement bulbs and first-aid kits are tracked in inventory for the maintenance, room-cleaning and health systems as those gameplay loops are implemented.
 
-### Night patrol tablet
+### Сохранение прогресса
+
+Игра автоматически сохраняет состояние в локальный файл `user://motel_save.cfg`. Сохраняются баланс, склад расходников, состояние дверей/ящиков/освещения и отметки осмотра комнат, а также текущий этап ночного обхода. Покупки и расход аккумуляторов записываются сразу; прогресс обхода и изменения комнат — по мере выполнения. Сохранение хранится на устройстве игрока и не требует подключения к интернету.
+
+## Night patrol tablet
 - The player takes a physical tablet from the reception counter with E.
 - Taking it starts the patrol and opens the motel floor plan.
 - Press M to open or close the map while carrying the tablet.
