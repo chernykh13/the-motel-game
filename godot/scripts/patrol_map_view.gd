@@ -32,7 +32,7 @@ func _draw() -> void:
 	draw_rect(Rect2(center_x - size.x * 0.075, corridor_top, size.x * 0.15, corridor_bottom - corridor_top), Color(0.31, 0.40, 0.36), false, 1.0)
 	for y in [0.34, 0.51, 0.68]:
 		for side in [-1.0, 1.0]:
-			var x := center_x + side * size.x * 0.18
+			var x: float = center_x + float(side) * size.x * 0.18
 			draw_line(Vector2(center_x + side * size.x * 0.075, size.y * y), Vector2(x, size.y * y), Color(0.34, 0.43, 0.39), 2.0)
 	draw_rect(Rect2(center_x - size.x * 0.20, size.y * 0.045, size.x * 0.40, size.y * 0.13), Color(0.20, 0.25, 0.23), true)
 	draw_rect(Rect2(center_x - size.x * 0.20, size.y * 0.045, size.x * 0.40, size.y * 0.13), Color(0.50, 0.61, 0.53), false, 1.2)
