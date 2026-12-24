@@ -26,6 +26,7 @@ var base_head_position: Vector3
 var base_camera_fov: float = 76.0
 var pause_menu: Node
 var is_servicing: bool = false
+var camera_monitor_active: bool = false
 var service_panel: PanelContainer
 var service_label: Label
 var service_progress: ProgressBar
@@ -108,6 +109,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
+	if camera_monitor_active:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			if pause_menu and pause_menu.has_method("return_to_ledger"):
+				pause_menu.call("return_to_ledger")
+			get_viewport().set_input_as_handled()
+		return
+
 	if active_guest != null and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_5:
 			var option_index := int(event.keycode - KEY_1)
@@ -149,7 +157,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _physics_process(delta: float) -> void:
-	if get_tree().paused or is_dead:
+	if get_tree().paused or is_dead or camera_monitor_active:
 		velocity = Vector3.ZERO
 		return
 	if active_guest != null or is_servicing:
@@ -172,7 +180,7 @@ func _physics_process(delta: float) -> void:
 	_update_hint()
 
 func _process(delta: float) -> void:
-	if get_tree().paused or is_dead or active_guest != null or is_servicing:
+	if get_tree().paused or is_dead or camera_monitor_active or active_guest != null or is_servicing:
 		head.position = head.position.lerp(base_head_position, minf(delta * 8.0, 1.0))
 		camera.fov = lerpf(camera.fov, base_camera_fov, minf(delta * 5.0, 1.0))
 		return
