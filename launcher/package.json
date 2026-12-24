@@ -1,8 +1,8 @@
 {
   "name": "the-motel-launcher",
-  "version": "0.1.0",
-  "description": "Windows launcher and updater for THE MOTEL",
-  "author": "THE MOTEL Team",
+  "version": "0.2.0",
+  "description": "Universal Windows game library, installer and updater",
+  "author": "Independent Studio",
   "main": "main.js",
   "private": true,
   "scripts": {
@@ -19,13 +19,31 @@
   },
   "build": {
     "appId": "com.themotel.launcher",
-    "productName": "THE MOTEL Launcher",
-    "directories": { "output": "release" },
-    "files": ["main.js", "preload.js", "index.html", "styles.css", "renderer.js", "package.json"],
+    "productName": "PLAYDECK",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "styles.css",
+      "renderer.js",
+      "games.json",
+      "assets/**",
+      "package.json"
+    ],
     "asar": true,
     "artifactName": "THE-MOTEL-Launcher-Setup.exe",
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }]
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -33,14 +51,16 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "THE MOTEL Launcher",
+      "shortcutName": "PLAYDECK",
       "deleteAppDataOnUninstall": false
     },
-    "publish": [{
-      "provider": "github",
-      "owner": "chernykh13",
-      "repo": "the-motel-game",
-      "releaseType": "release"
-    }]
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "chernykh13",
+        "repo": "the-motel-game",
+        "releaseType": "release"
+      }
+    ]
   }
 }

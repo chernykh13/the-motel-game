@@ -8,9 +8,12 @@ function subscribe(channel, callback) {
 
 contextBridge.exposeInMainWorld('launcher', {
   getState: () => ipcRenderer.invoke('launcher:get-state'),
-  checkGame: () => ipcRenderer.invoke('launcher:check-game'),
-  installGame: () => ipcRenderer.invoke('launcher:install-game'),
-  launchGame: () => ipcRenderer.invoke('launcher:launch-game'),
+  getCatalog: () => ipcRenderer.invoke('launcher:get-catalog'),
+  checkGame: gameId => ipcRenderer.invoke('launcher:check-game', gameId),
+  installGame: gameId => ipcRenderer.invoke('launcher:install-game', gameId),
+  launchGame: gameId => ipcRenderer.invoke('launcher:launch-game', gameId),
+  openGamesFolder: () => ipcRenderer.invoke('launcher:open-games-folder'),
+  openGameFolder: gameId => ipcRenderer.invoke('launcher:open-game-folder', gameId),
   checkLauncherUpdate: () => ipcRenderer.invoke('launcher:check-launcher-update'),
   downloadLauncherUpdate: () => ipcRenderer.invoke('launcher:download-launcher-update'),
   installLauncherUpdate: () => ipcRenderer.invoke('launcher:install-launcher-update'),

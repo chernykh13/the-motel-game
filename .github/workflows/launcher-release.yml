@@ -1,4 +1,4 @@
-name: THE MOTEL Launcher and Game Release
+name: PLAYDECK Launcher and Game Release
 
 on:
   push:
@@ -33,6 +33,16 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate PLAYDECK launcher source and catalog
+        working-directory: launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --check main.js
+          node --check preload.js
+          node --check renderer.js
+          node -e "const games = require('./games.json'); if (!Array.isArray(games) || !games.length) throw new Error('Game catalog is empty'); const ids = new Set(); for (const game of games) { if (!game.id || ids.has(game.id) || !game.repository || !game.archiveName || !game.executable) throw new Error('Invalid game catalog entry'); ids.add(game.id); }"
+          
       - name: Calculate release versions
         id: meta
         shell: bash
@@ -156,14 +166,14 @@ jobs:
         with:
           tag_name: ${{steps.meta.outputs.version }}
           target_commitish: ${{github.sha }}
-          name: THE MOTEL v${{steps.meta.outputs.version }}
+          name: PLAYDECK v${{steps.meta.outputs.version }}
           body: |
-            THE MOTEL Launcher and Windows x64 game build.
+            PLAYDECK launcher and Windows x64 game package.
 
             GAME_VERSION=${{steps.meta.outputs.game_version }}
 
-            Установи лаунчер один раз. Он скачает игру и будет сообщать о новых версиях.
-            Это ранняя техническая сборка THE MOTEL.
+            Установи PLAYDECK один раз. В каталоге доступны игры студии; лаунчер устанавливает их, проверяет файлы и получает обновления.
+            THE MOTEL — первая игра в каталоге.
           draft: false
           prerelease: false
           overwrite_files: true

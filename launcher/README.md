@@ -1,18 +1,29 @@
-# THE MOTEL Launcher
+# PLAYDECK
 
-Windows x64 desktop launcher for the public THE MOTEL repository.
+Universal Windows x64 game library, installer and updater for the studio's games.
 
-It checks the newest public GitHub release, downloads the Windows game ZIP, installs it in the launcher's user data folder, compares the installed game build with the release's GAME_VERSION value, launches THE_MOTEL.exe, and checks for launcher updates using electron-updater.
+PLAYDECK uses a metadata-driven catalog in `games.json`. Every entry declares its title, description, platform, GitHub repository, release archive name, executable and required files. The same interface then provides the catalog, per-game detail page, install/update/play actions, a shared downloads view and launcher settings. Adding another game does not require adding another game-specific screen.
 
-Local development requires Node.js 22 or newer:
-- Open the launcher folder in a terminal.
-- Run npm install.
-- Run npm start.
+## Local development
 
-Build a Windows installer with npm install followed by npm run dist. The installer is written to launcher/release.
+Requires Node.js 22 or newer.
 
-The release workflow .github/workflows/launcher-release.yml builds Godot and Electron and publishes both files to GitHub Releases. Each workflow run creates a newer launcher version using the workflow run number. The release description includes GAME_VERSION=<short-git-hash> from the latest commit that changed the godot folder. Launcher-only changes therefore do not force a full game reinstall.
+1. Open the `launcher` folder in a terminal.
+2. Run `npm install`.
+3. Run `npm start`.
 
-The renderer runs with context isolation, Node integration disabled, and sandboxing enabled. Main-process file paths are fixed by the launcher; no arbitrary install paths or URLs are accepted from the UI. Before installation, the launcher verifies the archive size and SHA-256 digest published by GitHub Releases. It installs into a staging directory and only swaps the current game folder after the archive has passed integrity and file checks.
+Build a Windows x64 installer with `npm run dist`. The output is written to `launcher/release`.
+
+## Game catalog
+
+The first registered title is THE MOTEL. Its legacy installation folder and install metadata are preserved, so an existing installation made by the previous launcher can still be detected. New catalog entries install to a separate folder under the launcher's user data directory.
+
+Each game repository publishes a latest GitHub Release containing the configured ZIP asset. PLAYDECK verifies the asset size and SHA-256 digest before extracting it, checks the executable and required data files, and only swaps the installed folder after the staged files pass validation. Game update metadata is separate per title.
+
+## Updates and security
+
+The Electron updater keeps the existing application ID so installed launcher builds can receive PLAYDECK updates. The installer artifact keeps its existing filename for compatibility with the current download page.
+
+The renderer runs with context isolation, Node integration disabled and sandboxing enabled. Main-process file paths are derived from the validated catalog; arbitrary install paths and URLs are not accepted from the UI. The download source is resolved from the configured GitHub repository's latest release.
 
 The Windows installer is currently unsigned. Windows may show a SmartScreen reputation prompt because the project does not have a code-signing certificate.

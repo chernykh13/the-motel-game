@@ -1,122 +1,552 @@
-const mainAction = document.getElementById('main-action');
-const statusLine = document.getElementById('status-line');
-const progressWrap = document.getElementById('progress-wrap');
-const progressBar = document.getElementById('progress-bar');
-const progressValue = document.getElementById('progress-value');
-const progressLabel = document.getElementById('progress-label');
-const updateButton = document.getElementById('check-updates');
+const page = document.getElementById('page-content');
+const search = document.getElementById('global-search');
+const updateButton = document.getElementById('launcher-update');
+const updateLabel = document.getElementById('launcher-update-label');
+const updateDot = document.getElementById('launcher-update-indicator');
+const toastRegion = document.getElementById('toast-region');
 
-let gameState = null;
-let gameCheck = null;
-let launcherUpdateState = 'unknown';
+let state = null;
+let games = [];
+let view = 'home';
+let selectedGameId = null;
+let filter = 'all';
+let query = '';
+let updaterState = 'unknown';
+let refreshing = false;
+const downloads = new Map();
+const recent = [];
 
-function setStatus(message, kind) {
-  statusLine.textContent = message;
-  statusLine.dataset.kind = kind || 'info';
+const pageTitles = {
+  home: 'Главная',
+  catalog: 'Каталог',
+  library: 'Библиотека',
+  downloads: 'Загрузки',
+  settings: 'Настройки',
+  detail: 'Об игре'
+};
+
+function esc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
 }
-function setProgress(phase, percent, detail) {
-  progressWrap.hidden = false;
-  progressBar.style.width = percent + '%';
-  progressValue.textContent = percent + '%';
-  progressLabel.textContent = phase === 'download' ? 'ЗАГРУЗКА ИГРЫ' : phase === 'verify' ? 'ПРОВЕРКА АРХИВА' : phase === 'extract' ? 'РАСПАКОВКА' : phase === 'launcher' ? 'ОБНОВЛЕНИЕ ЛАУНЧЕРА' : 'ГОТОВО';
-  if (detail) setStatus(detail);
-  if (phase === 'complete') {
-    progressValue.textContent = 'ГОТОВО';
-    setTimeout(() => { progressWrap.hidden = true; }, 1800);
+
+function toast(message, type = 'info') {
+  const item = document.createElement('div');
+  item.className = 'toast ' + type;
+  item.textContent = message;
+  toastRegion.appendChild(item);
+  setTimeout(() => {
+    item.style.opacity = '0';
+    item.style.transform = 'translateY(5px)';
+    setTimeout(() => item.remove(), 220);
+  }, 3600);
+}
+
+function bytes(value) {
+  const size = Number(value || 0);
+  if (!size) return '—';
+  const units = ['Б', 'КБ', 'МБ', 'ГБ'];
+  const i = Math.min(Math.floor(Math.log(size) / Math.log(1024)), units.length - 1);
+  return (size / Math.pow(1024, i)).toFixed(i ? 1 : 0) + ' ' + units[i];
+}
+
+function date(value) {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? '—' :
+    new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(parsed);
+}
+
+function cleanNotes(value) {
+  return String(value || '').replace(/GAME_VERSION=[a-f0-9._-]+/ig, '').replace(/\r/g, '').trim();
+}
+
+function game(id) {
+  return games.find(item => item.id === id) || null;
+}
+
+function busy(id) {
+  return downloads.has(id);
+}
+
+function actionLabel(item) {
+  if (busy(item.id)) return 'Загрузка…';
+  if (!item.online && !item.installed) return 'Проверить';
+  if (item.installed && item.updateAvailable) return 'Обновить';
+  return item.installed ? 'Играть' : 'Установить';
+}
+
+function status(item) {
+  if (!item.online && !item.installed) return { text: 'Нет связи', cls: 'offline' };
+  if (item.installed && item.updateAvailable) return { text: 'Обновление', cls: 'update' };
+  if (item.installed) return { text: 'Установлена', cls: 'installed' };
+  if (!item.online) return { text: 'Офлайн', cls: 'offline' };
+  return { text: 'Доступна', cls: '' };
+}
+
+function art(item, extra = '') {
+  const motel = item.coverStyle === 'motel';
+  return '<div class="game-art ' + (motel ? 'art-motel' : 'art-default') + ' ' + esc(extra) +
+    '" role="img" aria-label="Обложка игры ' + esc(item.title) + '">' +
+    (motel
+      ? '<div class="art-moon"></div><div class="art-building"><div class="art-roof"></div>' +
+        '<div class="art-sign">MOTEL<small>VACANCY</small></div><div class="art-windows">' +
+        '<span class="art-window lit"></span><span class="art-window"></span><span class="art-window"></span>' +
+        '<span class="art-window lit"></span></div></div><div class="art-road"></div><div class="art-grain"></div>'
+      : '<div class="art-default-lines"></div><div class="art-default-shape"></div>' +
+        '<span class="art-default-title">' + esc(item.title) + '</span>') + '</div>';
+}
+
+function primaryAction(item, extra = '') {
+  const label = actionLabel(item);
+  const icon = label === 'Играть' ? 'play-outline.svg' : 'download.svg';
+  return '<button class="primary-button ' + esc(extra) + '" type="button" data-game-action="' + esc(item.id) +
+    '" ' + (busy(item.id) ? 'disabled' : '') + '><img src="assets/icons/' + icon +
+    '" alt=""><span>' + esc(label) + '</span></button>';
+}
+
+function card(item) {
+  const state = status(item);
+  const tags = Array.isArray(item.genres) ? item.genres.slice(0, 3).join(' · ') : '';
+  return '<article class="game-card" data-game-id="' + esc(item.id) + '">' + art(item) +
+    '<div class="game-card-body"><div class="game-card-title-row"><h3>' + esc(item.title) +
+    '</h3><span class="game-status ' + state.cls + '">' + esc(state.text) + '</span></div>' +
+    '<p>' + esc(item.description || item.subtitle || '') + '</p><div class="game-card-footer">' +
+    '<span class="game-card-genres">' + esc(tags) + '</span><button class="game-card-action" type="button" data-open-game="' +
+    esc(item.id) + '">Подробнее</button></div><div class="game-card-actions">' + primaryAction(item, 'card-action') +
+    '</div></div></article>';
+}
+
+function filtered(list = games) {
+  let result = list.slice();
+  if (filter === 'installed') result = result.filter(item => item.installed);
+  if (filter === 'available') result = result.filter(item => !item.installed);
+  if (query.trim()) {
+    const term = query.trim().toLocaleLowerCase('ru-RU');
+    result = result.filter(item => [item.title, item.subtitle, item.description, ...(item.genres || [])]
+      .join(' ').toLocaleLowerCase('ru-RU').includes(term));
   }
+  return result;
 }
+
+function home() {
+  const featured = games.find(item => item.featured) || games[0];
+  const installed = games.filter(item => item.installed);
+  if (!featured) return catalogUnavailable();
+  return '<div class="page-inner"><div class="page-intro"><div><h2>Игры — в одном месте</h2>' +
+    '<p>Открывай, устанавливай и обновляй игры из одной библиотеки.</p></div>' +
+    '<span class="connection-pill ' + (games.some(item => item.online) ? '' : 'offline') +
+    '"><span class="platform-dot"></span>' + (games.some(item => item.online) ? 'Каталог доступен' : 'Офлайн-режим') +
+    '</span></div><section class="hero-card"><div class="hero-copy"><span class="hero-kicker">В центре внимания</span>' +
+    '<h2>' + esc(featured.title) + '</h2><p>' + esc(featured.description || 'Установи игру и запусти её из PLAYDECK.') +
+    '</p><div class="hero-meta"><span class="meta-chip">' + esc(featured.subtitle || 'Игра из каталога') +
+    '</span><span class="meta-chip">' + esc(featured.platform || 'Windows PC') + '</span></div>' +
+    '<div class="hero-actions">' + primaryAction(featured) +
+    '<button class="secondary-button" type="button" data-open-game="' + esc(featured.id) + '">Подробнее</button>' +
+    '</div></div><div class="hero-art">' + art(featured, 'hero-artwork') + '</div></section>' +
+    '<div class="section-row"><div><h2>' + (installed.length ? 'Продолжить игру' : 'Игры в каталоге') +
+    '</h2><p>' + (installed.length ? 'Установленные игры доступны для запуска.' : 'Сейчас опубликована одна игра.') +
+    '</p></div><button class="text-button" type="button" data-view="catalog">Открыть каталог →</button></div>' +
+    '<div class="game-grid">' + (installed.length ? installed : games).slice(0, 4).map(card).join('') + '</div></div>';
+}
+
+function catalogUnavailable() {
+  return '<div class="page-inner"><div class="empty-state"><span class="empty-mark">' +
+    '<img src="assets/icons/game-console.svg" alt=""></span><h3>Каталог пока недоступен</h3>' +
+    '<p>Не удалось загрузить список игр. Проверь подключение и повтори попытку.</p>' +
+    '<button class="primary-button" type="button" data-refresh>Повторить проверку</button></div></div>';
+}
+
+function catalog() {
+  const items = filtered();
+  return '<div class="page-inner"><div class="page-intro"><div><h2>Каталог игр</h2>' +
+    '<p>Все игры, которые можно установить через PLAYDECK.</p></div>' +
+    '<span class="connection-pill ' + (games.some(item => item.online) ? '' : 'offline') +
+    '"><span class="platform-dot"></span>' + (games.some(item => item.online) ? 'Проверено' : 'Нет соединения') +
+    '</span></div><div class="catalog-toolbar" role="group" aria-label="Фильтр игр">' +
+    '<button class="filter-chip ' + (filter === 'all' ? 'active' : '') + '" data-filter="all">Все игры</button>' +
+    '<button class="filter-chip ' + (filter === 'installed' ? 'active' : '') + '" data-filter="installed">Установленные</button>' +
+    '<button class="filter-chip ' + (filter === 'available' ? 'active' : '') + '" data-filter="available">Не установлены</button>' +
+    '<span class="catalog-count">' + items.length + ' из ' + games.length + ' · Установлено ' +
+    games.filter(item => item.installed).length + '</span></div>' +
+    (items.length ? '<div class="game-grid">' + items.map(card).join('') + '</div>' :
+      '<div class="empty-state"><span class="empty-mark"><img src="assets/icons/search.svg" alt=""></span>' +
+      '<h3>' + (query ? 'Ничего не найдено' : 'Здесь пока пусто') + '</h3>' +
+      '<p>' + (query ? 'Попробуй изменить запрос или очистить строку поиска.' : 'Для выбранного фильтра пока нет игр.') + '</p>' +
+      (query ? '<button class="secondary-button" data-clear-search>Очистить поиск</button>' : '') + '</div>') +
+    '</div>';
+}
+
+function library() {
+  const installed = games.filter(item => item.installed);
+  return '<div class="page-inner"><div class="page-intro"><div><h2>Твоя библиотека</h2>' +
+    '<p>Установленные игры и доступные для них обновления.</p></div>' +
+    '<span class="catalog-count">' + installed.length + ' игр</span></div>' +
+    (installed.length ? '<div class="game-grid">' + installed.map(card).join('') + '</div>' :
+      '<div class="empty-state"><span class="empty-mark"><img src="assets/icons/media-library.svg" alt=""></span>' +
+      '<h3>Библиотека пока пуста</h3><p>Установи игру из каталога. После загрузки она появится здесь.</p>' +
+      '<button class="primary-button" data-view="catalog">Перейти в каталог</button></div>') + '</div>';
+}
+
+function phaseName(phase) {
+  return ({ download: 'Загрузка', verify: 'Проверка файлов', extract: 'Установка',
+    complete: 'Готово', error: 'Ошибка' })[phase] || 'Подготовка';
+}
+
+function downloadRow(item, isRecent = false) {
+  const percent = Math.max(0, Math.min(100, Number(item.percent || 0)));
+  const label = item.phase === 'error' ? 'Не завершено' :
+    (item.phase === 'complete' ? 'Установлено' : phaseName(item.phase));
+  const thumb = item.phase === 'complete' ? '<span class="download-thumb">OK</span>' :
+    '<span class="download-thumb"><img src="assets/icons/download.svg" alt=""></span>';
+  return '<article class="download-item">' + thumb + '<div class="download-main">' +
+    '<div class="download-title-row"><strong>' + esc(item.title || 'Игра') + '</strong>' +
+    '<span class="game-status ' + (item.phase === 'error' ? 'offline' : item.phase === 'complete' ? 'installed' : '') +
+    '">' + label + '</span></div><div class="download-caption">' + esc(item.detail || '') + '</div>' +
+    (isRecent ? '' : '<div class="download-progress-track"><div class="download-progress-fill" style="width:' + percent + '%"></div></div>') +
+    '</div><div class="download-percent">' + (item.phase === 'complete' ? '100%' : item.phase === 'error' ? '—' : percent + '%') +
+    '</div></article>';
+}
+
+function downloadView() {
+  const active = Array.from(downloads.values());
+  return '<div class="page-inner"><div class="page-intro"><div><h2>Загрузки и обновления</h2>' +
+    '<p>Следи за установкой и обновлением игр в одном месте.</p></div><span class="catalog-count">' +
+    active.length + ' активных</span></div>' +
+    (active.length ? '<div class="download-list">' + active.map(item => downloadRow(item)).join('') + '</div>' :
+      '<div class="empty-state"><span class="empty-mark"><img src="assets/icons/download.svg" alt=""></span>' +
+      '<h3>Нет активных загрузок</h3><p>Прогресс появится здесь, когда начнётся установка или обновление игры.</p>' +
+      '<button class="primary-button" data-view="catalog">Открыть каталог</button></div>') +
+    (recent.length ? '<div class="section-row"><div><h2>Недавние операции</h2><p>Последние установки в этом сеансе.</p></div></div>' +
+      '<div class="download-list">' + recent.slice(0, 5).map(item => downloadRow(item, true)).join('') + '</div>' : '') +
+    '</div>';
+}
+
+function settings() {
+  return '<div class="page-inner"><div class="page-intro"><div><h2>Настройки PLAYDECK</h2>' +
+    '<p>Управление библиотекой и обновлениями приложения.</p></div></div><div class="settings-grid">' +
+    '<section class="settings-panel"><div class="settings-panel-head"><span class="settings-icon"><img src="assets/icons/folder.svg" alt=""></span>' +
+    '<div><h3>Папка с играми</h3><p class="supporting">Здесь хранятся установленные игры.</p></div></div>' +
+    '<div class="path-row"><span class="path-value" title="' + esc(state?.gamesDirectory || '') + '">' +
+    esc(state?.gamesDirectory || '—') + '</span><button class="tertiary-button" data-open-games-folder>Открыть</button></div>' +
+    '<p class="settings-note">Игры хранятся отдельно от лаунчера. Удаление PLAYDECK не удаляет сохранения и установленные игры.</p></section>' +
+    '<section class="settings-panel"><div class="settings-panel-head"><span class="settings-icon"><img src="assets/icons/update-now.svg" alt=""></span>' +
+    '<div><h3>Обновления приложения</h3><p class="supporting">Проверка новой версии PLAYDECK.</p></div></div>' +
+    '<div class="app-version-large">' + esc(state?.launcherVersion || '—') + '</div>' +
+    '<p class="settings-note">Лаунчер проверяет обновления автоматически при запуске. Здесь можно запустить проверку вручную.</p>' +
+    '<div class="detail-actions"><button class="secondary-button" data-check-launcher-update>Проверить обновления</button></div></section>' +
+    '<section class="settings-panel wide"><div class="settings-panel-head"><span class="settings-icon"><img src="assets/icons/laptop.svg" alt=""></span>' +
+    '<div><h3>Система</h3><p class="supporting">Информация о текущем устройстве.</p></div></div><div class="info-list">' +
+    '<div class="info-row"><span>Платформа</span><strong>Windows</strong></div>' +
+    '<div class="info-row"><span>Архитектура</span><strong>' + esc(state?.architecture || 'x64') + '</strong></div>' +
+    '<div class="info-row"><span>Игр в каталоге</span><strong>' + games.length + '</strong></div>' +
+    '</div></section></div></div>';
+}
+
+function detail() {
+  const item = game(selectedGameId);
+  if (!item) return catalog();
+  const currentStatus = status(item);
+  const notes = cleanNotes(item.releaseNotes);
+  return '<div class="page-inner"><div class="section-row" style="margin-top:0">' +
+    '<button class="text-button" data-view="catalog">← Назад к каталогу</button>' +
+    '<span class="game-status ' + currentStatus.cls + '">' + esc(currentStatus.text) + '</span></div>' +
+    '<section class="detail-hero"><div class="detail-art">' + art(item) + '</div><div class="detail-info">' +
+    '<span class="game-category">' + esc(item.subtitle || 'Игра из каталога') + '</span>' +
+    '<h2>' + esc(item.title) + '</h2><p class="detail-description">' + esc(item.description || '') + '</p>' +
+    '<div class="detail-meta"><div><strong>Жанры</strong>' + esc((item.genres || []).join(' · ') || '—') + '</div>' +
+    '<div><strong>Платформа</strong>' + esc(item.platform || 'Windows PC') + '</div>' +
+    '<div><strong>Разработчик</strong>' + esc(item.developer || '—') + '</div>' +
+    '<div><strong>Версия</strong>' + esc(item.latestRelease || item.gameRelease || '—') + '</div></div>' +
+    '<div class="detail-actions">' + primaryAction(item) +
+    (item.installed ? '<button class="secondary-button" data-open-game-folder="' + esc(item.id) + '">Открыть папку</button>' : '') +
+    '</div>' + (item.error ? '<p class="settings-note">' + esc(item.error) + '</p>' : '') + '</div></section>' +
+    '<div class="detail-support-grid"><section class="content-panel"><h3>Последние изменения</h3>' +
+    '<div class="release-notes">' + (notes ? esc(notes) : 'Для этой версии пока нет заметок к обновлению.') + '</div></section>' +
+    '<section class="content-panel"><h3>Информация</h3><div class="info-list">' +
+    '<div class="info-row"><span>Состояние</span><strong>' + esc(currentStatus.text) + '</strong></div>' +
+    '<div class="info-row"><span>Установленная версия</span><strong>' + esc(item.gameRelease || 'Не установлена') + '</strong></div>' +
+    '<div class="info-row"><span>Последний релиз</span><strong>' + esc(item.latestRelease || '—') + '</strong></div>' +
+    '<div class="info-row"><span>Размер загрузки</span><strong>' + esc(bytes(item.downloadSize)) + '</strong></div>' +
+    '<div class="info-row"><span>Дата релиза</span><strong>' + esc(date(item.releasePublishedAt)) + '</strong></div>' +
+    '</div></section></div></div>';
+}
+
 function render() {
-  if (!gameState) return;
-  document.getElementById('app-version').textContent = 'LAUNCHER ' + gameState.launcherVersion;
-  if (!gameCheck) return;
-  document.getElementById('game-version').textContent = gameCheck.latestRelease || 'Нет релиза';
-  if (gameCheck.installed && !gameCheck.updateAvailable) {
-    mainAction.textContent = 'ЗАПУСТИТЬ THE MOTEL';
-    mainAction.dataset.mode = 'launch';
-    setStatus('Игра установлена и готова к запуску.', 'success');
-  } else if (gameCheck.installed && gameCheck.updateAvailable) {
-    mainAction.textContent = 'ОБНОВИТЬ ИГРУ';
-    mainAction.dataset.mode = 'install';
-    setStatus('Доступна новая версия игры.', 'success');
-  } else {
-    mainAction.textContent = 'УСТАНОВИТЬ ИГРУ';
-    mainAction.dataset.mode = 'install';
-    setStatus('Скачай игру, чтобы начать смену.');
-  }
-  mainAction.disabled = false;
+  document.getElementById('page-title').textContent = pageTitles[view] || 'PLAYDECK';
+  document.getElementById('breadcrumb-current').textContent = view === 'detail'
+    ? (game(selectedGameId)?.title || 'Об игре') : (pageTitles[view] || 'Главная');
+
+  document.querySelectorAll('.nav-item[data-view]').forEach(button => {
+    const active = button.dataset.view === view || (view === 'detail' && button.dataset.view === 'catalog');
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+
+  document.getElementById('library-count').textContent = String(games.filter(item => item.installed).length);
+  const count = document.getElementById('download-count');
+  count.hidden = downloads.size === 0;
+  count.textContent = String(downloads.size);
+
+  if (view === 'home') page.innerHTML = home();
+  else if (view === 'catalog') page.innerHTML = games.length ? catalog() : catalogUnavailable();
+  else if (view === 'library') page.innerHTML = library();
+  else if (view === 'downloads') page.innerHTML = downloadView();
+  else if (view === 'settings') page.innerHTML = settings();
+  else if (view === 'detail') page.innerHTML = detail();
+  else page.innerHTML = home();
 }
+
+function setView(next) {
+  view = pageTitles[next] ? next : 'home';
+  selectedGameId = null;
+  query = '';
+  search.value = '';
+  render();
+  page.scrollTop = 0;
+}
+
+function openDetail(id) {
+  if (!game(id)) return;
+  selectedGameId = id;
+  view = 'detail';
+  query = '';
+  search.value = '';
+  render();
+  page.scrollTop = 0;
+}
+
 async function refresh() {
-  mainAction.disabled = true;
-  mainAction.textContent = 'ПРОВЕРКА…';
+  if (refreshing) return;
+  refreshing = true;
   try {
-    gameState = await window.launcher.getState();
-    gameCheck = await window.launcher.checkGame();
-    const notes = String(gameCheck.releaseNotes || '').replace(/GAME_VERSION=[a-f0-9]+/i, '').trim();
-    document.getElementById('release-notes').textContent = notes || 'Для этой сборки пока нет заметок.';
+    const result = await Promise.all([window.launcher.getState(), window.launcher.getCatalog()]);
+    state = result[0];
+    games = Array.isArray(result[1]) ? result[1] : [];
+    document.getElementById('sidebar-version').textContent = state.launcherVersion || '—';
+    document.getElementById('connection-label').textContent =
+      games.length && games.every(item => !item.online)
+        ? 'Офлайн — установленные игры доступны'
+        : 'Библиотека синхронизирована';
     render();
   } catch (error) {
-    mainAction.disabled = true;
-    mainAction.textContent = 'СЕРВЕР НЕДОСТУПЕН';
-    setStatus(error.message || 'Не удалось проверить обновления.', 'error');
+    toast(error.message || 'Не удалось подключиться к библиотеке.', 'error');
+    page.innerHTML = catalogUnavailable();
+  } finally {
+    refreshing = false;
   }
 }
-mainAction.addEventListener('click', async () => {
-  if (!gameCheck) return;
-  mainAction.disabled = true;
+
+async function refreshGame(id) {
+  const item = game(id);
+  if (!item) return;
   try {
-    if (mainAction.dataset.mode === 'launch') {
-      await window.launcher.launchGame();
-      setStatus('Игра запускается…', 'success');
-    } else {
-      mainAction.textContent = 'УСТАНОВКА…';
-      await window.launcher.installGame();
-      await refresh();
-    }
+    Object.assign(item, await window.launcher.checkGame(id));
+    render();
   } catch (error) {
-    setStatus(error.message || 'Не удалось выполнить действие.', 'error');
-    mainAction.disabled = false;
+    item.online = false;
+    item.error = error.message || 'Не удалось проверить игру.';
+    render();
+    toast(item.error, 'error');
   }
-});
-updateButton.addEventListener('click', async () => {
+}
+
+async function runAction(id) {
+  const item = game(id);
+  if (!item || busy(id)) return;
+  if (!item.online && !item.installed) {
+    await refreshGame(id);
+    return;
+  }
+  if (item.installed && (!item.updateAvailable || !item.online)) {
+    try {
+      await window.launcher.launchGame(id);
+      toast(item.title + ' запускается.', 'success');
+    } catch (error) {
+      toast(error.message || 'Не удалось запустить игру.', 'error');
+    }
+    return;
+  }
+
+  downloads.set(id, { gameId: id, title: item.title, phase: 'download', percent: 0, detail: 'Подготовка загрузки…' });
+  render();
+  try {
+    await window.launcher.installGame(id);
+    await refreshGame(id);
+    toast(item.title + ' установлена и готова к запуску.', 'success');
+  } catch (error) {
+    downloads.delete(id);
+    recent.unshift({ gameId: id, title: item.title, phase: 'error', percent: 0, detail: error.message || 'Не удалось завершить установку.' });
+    recent.splice(5);
+    render();
+    toast(error.message || 'Не удалось установить игру.', 'error');
+  }
+}
+
+function onProgress(payload) {
+  const item = game(payload.gameId);
+  const entry = {
+    gameId: payload.gameId,
+    title: item?.title || 'Игра',
+    phase: payload.phase || 'download',
+    percent: Number(payload.percent || 0),
+    detail: payload.detail || ''
+  };
+  if (entry.phase === 'complete' || entry.phase === 'error') {
+    downloads.delete(payload.gameId);
+    recent.unshift(entry);
+    recent.splice(5);
+  } else {
+    downloads.set(payload.gameId, entry);
+  }
+  render();
+}
+
+function setUpdaterStatus(next, version) {
+  updaterState = next;
+  updateDot.hidden = next !== 'available' && next !== 'downloaded';
+  updateLabel.textContent = next === 'available'
+    ? 'Скачать обновление ' + (version || '')
+    : next === 'downloaded' ? 'Перезапустить' : 'Обновить лаунчер';
+}
+
+async function checkUpdater() {
   updateButton.disabled = true;
   try {
-    if (launcherUpdateState === 'available') {
+    if (updaterState === 'available') {
       await window.launcher.downloadLauncherUpdate();
-      setStatus('Загружаем обновление лаунчера…');
+      toast('Началась загрузка обновления PLAYDECK.');
       return;
     }
-    if (launcherUpdateState === 'downloaded') {
+    if (updaterState === 'downloaded') {
       await window.launcher.installLauncherUpdate();
       return;
     }
-    setStatus('Проверяем игру и лаунчер…');
-    await refresh();
     const result = await window.launcher.checkLauncherUpdate();
-    if (result.available) setStatus('Доступно обновление лаунчера: ' + result.version, 'success');
-    else if (result.development) setStatus('Проверка обновления лаунчера работает в установленной версии.', 'info');
-    else setStatus('Игра и лаунчер проверены.', 'success');
+    if (result.development) toast('Проверка обновлений доступна в установленной версии PLAYDECK.');
+    else if (result.available) {
+      setUpdaterStatus('available', result.version);
+      toast('Доступно обновление PLAYDECK: ' + result.version, 'success');
+    } else toast('Установлена последняя версия PLAYDECK.', 'success');
   } catch (error) {
-    setStatus(error.message || 'Не удалось проверить обновления.', 'error');
+    toast(error.message || 'Не удалось проверить обновления лаунчера.', 'error');
   } finally {
     updateButton.disabled = false;
   }
+}
+
+document.querySelectorAll('.nav-item[data-view]').forEach(button => {
+  button.addEventListener('click', () => setView(button.dataset.view));
 });
-window.launcher.onProgress(progress => setProgress(progress.phase, progress.percent, progress.detail));
-window.launcher.onStatus(payload => setStatus(payload.message, payload.kind));
-window.launcher.onUpdater(payload => {
-  if (payload.state === 'available') {
-    launcherUpdateState = 'available';
-    updateButton.textContent = 'СКАЧАТЬ ОБНОВЛЕНИЕ ЛАУНЧЕРА';
-    setStatus('Доступна новая версия лаунчера: ' + payload.version, 'success');
-  } else if (payload.state === 'downloaded') {
-    launcherUpdateState = 'downloaded';
-    updateButton.textContent = 'ПЕРЕЗАПУСТИТЬ И ОБНОВИТЬ';
-    setStatus('Обновление лаунчера скачано. Нажми кнопку для установки.', 'success');
-  } else if (payload.state === 'current') {
-    launcherUpdateState = 'current';
-  } else if (payload.state === 'error') {
-    setStatus('Обновление лаунчера: ' + payload.message, 'error');
+
+page.addEventListener('click', async event => {
+  const action = event.target.closest('[data-game-action]');
+  if (action) {
+    event.stopPropagation();
+    await runAction(action.dataset.gameAction);
+    return;
+  }
+  const folder = event.target.closest('[data-open-game-folder]');
+  if (folder) {
+    try { await window.launcher.openGameFolder(folder.dataset.openGameFolder); }
+    catch (error) { toast(error.message || 'Не удалось открыть папку игры.', 'error'); }
+    return;
+  }
+  if (event.target.closest('[data-open-games-folder]')) {
+    try { await window.launcher.openGamesFolder(); }
+    catch (error) { toast(error.message || 'Не удалось открыть папку с играми.', 'error'); }
+    return;
+  }
+  if (event.target.closest('[data-check-launcher-update]')) {
+    await checkUpdater();
+    return;
+  }
+  if (event.target.closest('[data-refresh]')) {
+    await refresh();
+    return;
+  }
+  if (event.target.closest('[data-clear-search]')) {
+    query = '';
+    search.value = '';
+    render();
+    search.focus();
+    return;
+  }
+  const filterButton = event.target.closest('[data-filter]');
+  if (filterButton) {
+    filter = filterButton.dataset.filter;
+    render();
+    return;
+  }
+  const viewButton = event.target.closest('[data-view]');
+  if (viewButton && !viewButton.classList.contains('nav-item')) {
+    setView(viewButton.dataset.view);
+    return;
+  }
+  const openButton = event.target.closest('[data-open-game]');
+  if (openButton) openDetail(openButton.dataset.openGame);
+});
+
+page.addEventListener('keydown', event => {
+  if (event.target.closest('button, input, a')) return;
+  if (event.key === 'Enter' || event.key === ' ') {
+    const cardElement = event.target.closest('[data-game-id]');
+    if (cardElement) {
+      event.preventDefault();
+      openDetail(cardElement.dataset.gameId);
+    }
   }
 });
-window.launcher.onUpdaterProgress(progress => setProgress('launcher', progress.percent, progress.transferred + ' / ' + progress.total));
+
+search.addEventListener('input', () => {
+  query = search.value;
+  view = 'catalog';
+  selectedGameId = null;
+  filter = 'all';
+  render();
+});
+
+search.addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    view = 'catalog';
+    render();
+    page.focus();
+  } else if (event.key === 'Escape') {
+    query = '';
+    search.value = '';
+    render();
+    search.blur();
+  }
+});
+
+window.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    search.focus();
+    search.select();
+  }
+  if (event.key === 'Escape' && view === 'detail') setView('catalog');
+});
+
+updateButton.addEventListener('click', checkUpdater);
+window.launcher.onProgress(onProgress);
+window.launcher.onStatus(payload => {
+  if (payload?.message && payload.kind === 'error') toast(payload.message, 'error');
+});
+window.launcher.onUpdater(payload => {
+  if (payload.state === 'available') {
+    setUpdaterStatus('available', payload.version);
+    toast('Доступно обновление PLAYDECK: ' + payload.version, 'success');
+  } else if (payload.state === 'downloaded') {
+    setUpdaterStatus('downloaded', payload.version);
+    toast('Обновление скачано. Перезапусти PLAYDECK для установки.', 'success');
+  } else if (payload.state === 'current') setUpdaterStatus('current');
+  else if (payload.state === 'error') toast('Обновление PLAYDECK: ' + payload.message, 'error');
+});
+window.launcher.onUpdaterProgress(payload => {
+  updateLabel.textContent = 'Загрузка ' + Math.round(payload.percent || 0) + '%';
+});
+
 refresh();

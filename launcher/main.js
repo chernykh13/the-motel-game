@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
@@ -6,57 +6,150 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const extractZip = require('extract-zip');
+const GAME_CATALOG = require('./games.json');
 
-const OWNER = 'chernykh13';
-const REPOSITORY = 'the-motel-game';
-const RELEASE_API = 'https://api.github.com/repos/' + OWNER + '/' + REPOSITORY + '/releases/latest';
-const GAME_ARCHIVE_NAME = 'THE_MOTEL-Windows-x64.zip';
+const userData = app.getPath('userData');
+const gamesRoot = path.join(userData, 'games');
+const downloadsRoot = path.join(userData, 'downloads');
+const legacyMotelDirectory = path.join(userData, 'game');
+const legacyMotelInfoPath = path.join(userData, 'game-install.json');
 
 let mainWindow;
-let installInProgress = false;
-const userData = app.getPath('userData');
-const gameDirectory = path.join(userData, 'game');
-const installInfoPath = path.join(userData, 'game-install.json');
+const installingGames = new Set();
+
+function validateCatalog() {
+  if (!Array.isArray(GAME_CATALOG) || GAME_CATALOG.length === 0) {
+    throw new Error('Каталог PLAYDECK пуст или имеет неверный формат.');
+  }
+  const ids = new Set();
+  for (const game of GAME_CATALOG) {
+    if (!game || !/^[a-z0-9-]+$/.test(String(game.id || ''))) {
+      throw new Error('В каталоге найдена игра с неверным идентификатором.');
+    }
+    if (ids.has(game.id)) throw new Error('В каталоге повторяется идентификатор игры: ' + game.id);
+    ids.add(game.id);
+    for (const key of ['title', 'repository', 'archiveName', 'executable']) {
+      if (typeof game[key] !== 'string' || !game[key].trim()) {
+        throw new Error('У игры ' + game.id + ' не заполнено поле ' + key + '.');
+      }
+    }
+    if (!/^[^/\\]+\/[^/\\]+$/.test(game.repository)) {
+      throw new Error('У игры ' + game.id + ' неверно указан репозиторий.');
+    }
+    if (path.basename(game.archiveName) !== game.archiveName || game.archiveName.includes('..')) {
+      throw new Error('У игры ' + game.id + ' неверно указано имя архива.');
+    }
+    const files = [game.executable, ...(game.requiredFiles || [])];
+    if (files.some(file => typeof file !== 'string' || path.isAbsolute(file) || file.split(/[\\/]/).includes('..'))) {
+      throw new Error('У игры ' + game.id + ' указаны небезопасные пути файлов.');
+    }
+  }
+}
+
+validateCatalog();
+
+function getGameConfig(gameId) {
+  const game = GAME_CATALOG.find(item => item.id === gameId);
+  if (!game) throw new Error('Этой игры нет в каталоге PLAYDECK.');
+  return game;
+}
+
+function getGamePaths(game) {
+  const legacyMotel = game.id === 'the-motel' && game.legacyInstallPath === true;
+  return {
+    directory: legacyMotel ? legacyMotelDirectory : path.join(gamesRoot, game.id),
+    infoPath: legacyMotel ? legacyMotelInfoPath : path.join(gamesRoot, game.id + '-install.json'),
+    stagingDirectory: path.join(gamesRoot, '.' + game.id + '-staging'),
+    backupDirectory: path.join(gamesRoot, '.' + game.id + '-backup'),
+    archivePath: path.join(downloadsRoot, game.id + '-' + game.archiveName)
+  };
+}
+
+function getPublicGame(game) {
+  return {
+    id: game.id,
+    title: game.title,
+    subtitle: game.subtitle || '',
+    description: game.description || '',
+    genres: Array.isArray(game.genres) ? game.genres : [],
+    platform: game.platform || 'Windows PC',
+    developer: game.developer || 'Independent Studio',
+    coverStyle: game.coverStyle || 'default',
+    featured: Boolean(game.featured)
+  };
+}
 
 function send(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
 }
-function status(message, kind = 'info') {
-  send('launcher:status', { message, kind });
+
+function status(message, kind = 'info', gameId = null) {
+  send('launcher:status', { message, kind, gameId });
 }
+
 async function exists(filePath) {
-  try { await fs.access(filePath); return true; } catch { return false; }
+  try {
+    await fs.access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
 }
-async function readInstallInfo() {
-  try { return JSON.parse(await fs.readFile(installInfoPath, 'utf8')); } catch { return null; }
+
+async function readInstallInfo(game) {
+  const paths = getGamePaths(game);
+  try {
+    return JSON.parse(await fs.readFile(paths.infoPath, 'utf8'));
+  } catch {
+    return null;
+  }
 }
-async function getGameFiles() {
-  const executable = path.join(gameDirectory, 'THE_MOTEL.exe');
-  const dataFile = path.join(gameDirectory, 'THE_MOTEL.pck');
-  return { installed: await exists(executable) && await exists(dataFile), executable, directory: gameDirectory };
+
+async function getGameLocalState(game) {
+  const paths = getGamePaths(game);
+  const requiredFiles = [game.executable, ...(game.requiredFiles || [])];
+  const checks = await Promise.all(requiredFiles.map(file => exists(path.join(paths.directory, file))));
+  const installInfo = await readInstallInfo(game);
+  return {
+    installed: checks.every(Boolean),
+    gameVersion: installInfo ? installInfo.gameVersion : null,
+    gameRelease: installInfo ? installInfo.releaseTag : null,
+    gameDirectory: paths.directory
+  };
 }
-async function fetchLatestRelease() {
-  const response = await fetch(RELEASE_API, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'THE-MOTEL-Launcher' }
+
+async function fetchLatestRelease(game) {
+  const releaseApi = 'https://api.github.com/repos/' + game.repository + '/releases/latest';
+  const response = await fetch(releaseApi, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'PLAYDECK-Launcher'
+    }
   });
+
   if (!response.ok) {
-    if (response.status === 404) throw new Error('Пока нет опубликованной сборки. Попробуй немного позже.');
+    if (response.status === 404) throw new Error('Для этой игры пока нет опубликованной сборки.');
+    if (response.status === 403 || response.status === 429) {
+      throw new Error('Сервер ограничил частоту запросов. Попробуй проверить игру немного позже.');
+    }
     throw new Error('Не удалось получить данные о версии игры. Код: ' + response.status);
   }
+
   const release = await response.json();
-  const gameAsset = (release.assets || []).find(asset => asset.name === GAME_ARCHIVE_NAME);
-  if (!gameAsset) throw new Error('В последнем релизе пока нет архива игры.');
-  const match = String(release.body || '').match(/GAME_VERSION=([a-f0-9]+)/i);
+  const asset = (release.assets || []).find(item => item.name === game.archiveName);
+  if (!asset) throw new Error('В последнем релизе отсутствует архив ' + game.archiveName + '.');
+
+  const versionMatch = String(release.body || '').match(/GAME_VERSION=([a-f0-9._-]+)/i);
   return {
     tag: release.tag_name,
     name: release.name || release.tag_name,
-    gameVersion: match ? match[1] : release.tag_name,
-    gameAsset: {
-      name: gameAsset.name,
-      url: gameAsset.browser_download_url,
-      size: gameAsset.size,
-      sha256: typeof gameAsset.digest === 'string' && gameAsset.digest.startsWith('sha256:')
-        ? gameAsset.digest.slice('sha256:'.length)
+    gameVersion: versionMatch ? versionMatch[1] : release.tag_name,
+    asset: {
+      name: asset.name,
+      url: asset.browser_download_url,
+      size: asset.size,
+      sha256: typeof asset.digest === 'string' && asset.digest.startsWith('sha256:')
+        ? asset.digest.slice('sha256:'.length)
         : null
     },
     releaseUrl: release.html_url,
@@ -64,46 +157,102 @@ async function fetchLatestRelease() {
     notes: release.body || ''
   };
 }
+
 async function getLauncherState() {
-  const gameFiles = await getGameFiles();
-  const installInfo = await readInstallInfo();
+  await fs.mkdir(gamesRoot, { recursive: true });
   return {
     launcherVersion: app.getVersion(),
-    installed: gameFiles.installed,
-    gameVersion: installInfo ? installInfo.gameVersion : null,
-    gameRelease: installInfo ? installInfo.releaseTag : null,
-    gameDirectory: gameFiles.directory
+    gamesDirectory: gamesRoot,
+    platform: process.platform,
+    architecture: process.arch
   };
 }
-async function checkGameUpdates() {
-  const [release, state] = await Promise.all([fetchLatestRelease(), getLauncherState()]);
+
+async function checkGameUpdates(gameId) {
+  const game = getGameConfig(gameId);
+  const localState = await getGameLocalState(game);
+  const release = await fetchLatestRelease(game);
   return {
-    ...state,
+    ...localState,
     latestGameVersion: release.gameVersion,
     latestRelease: release.tag,
     releaseName: release.name,
     releaseUrl: release.releaseUrl,
     releaseNotes: release.notes,
-    updateAvailable: !state.installed || state.gameVersion !== release.gameVersion,
-    canLaunch: state.installed
+    releasePublishedAt: release.publishedAt,
+    downloadSize: release.asset.size,
+    updateAvailable: !localState.installed || localState.gameVersion !== release.gameVersion,
+    canLaunch: localState.installed,
+    online: true,
+    error: null
   };
 }
-function reportProgress(phase, percent, detail = '') {
-  send('launcher:progress', { phase, percent: Math.max(0, Math.min(100, percent)), detail });
+
+async function getCatalog() {
+  const entries = await Promise.all(GAME_CATALOG.map(async game => {
+    try {
+      return {
+        ...getPublicGame(game),
+        ...(await checkGameUpdates(game.id))
+      };
+    } catch (error) {
+      const localState = await getGameLocalState(game).catch(() => ({
+        installed: false,
+        gameVersion: null,
+        gameRelease: null,
+        gameDirectory: getGamePaths(game).directory
+      }));
+      return {
+        ...getPublicGame(game),
+        ...localState,
+        latestGameVersion: null,
+        latestRelease: null,
+        releaseName: null,
+        releaseUrl: null,
+        releaseNotes: '',
+        releasePublishedAt: null,
+        downloadSize: null,
+        updateAvailable: false,
+        canLaunch: localState.installed,
+        online: false,
+        error: error && error.message ? error.message : 'Не удалось проверить игру.'
+      };
+    }
+  }));
+  return entries;
 }
+
+function reportProgress(gameId, phase, percent, detail = '') {
+  send('launcher:progress', {
+    gameId,
+    phase,
+    percent: Math.max(0, Math.min(100, percent)),
+    detail
+  });
+}
+
 function formatBytes(bytes) {
   if (!bytes) return '0 Б';
   const units = ['Б', 'КБ', 'МБ', 'ГБ'];
   const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   return (bytes / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 1) + ' ' + units[index];
 }
-async function downloadArchive(url, destination, expectedSize, expectedSha256) {
+
+async function downloadArchive(game, release, destination) {
+  const expectedSha256 = release.asset.sha256;
   if (!expectedSha256 || !/^[a-f0-9]{64}$/i.test(expectedSha256)) {
     throw new Error('Сервер не предоставил контрольную сумму архива. Установка остановлена для безопасности.');
   }
-  const response = await fetch(url, { headers: { 'User-Agent': 'THE-MOTEL-Launcher' }, redirect: 'follow' });
-  if (!response.ok || !response.body) throw new Error('Не удалось скачать архив игры. Код: ' + response.status);
-  const total = Number(response.headers.get('content-length')) || 0;
+
+  const response = await fetch(release.asset.url, {
+    headers: { 'User-Agent': 'PLAYDECK-Launcher' },
+    redirect: 'follow'
+  });
+  if (!response.ok || !response.body) {
+    throw new Error('Не удалось скачать игру. Код: ' + response.status);
+  }
+
+  const total = Number(response.headers.get('content-length')) || release.asset.size || 0;
   let received = 0;
   const hash = crypto.createHash('sha256');
   const output = fsSync.createWriteStream(destination);
@@ -112,6 +261,7 @@ async function downloadArchive(url, destination, expectedSize, expectedSha256) {
     output.once('error', reject);
   });
   const reader = response.body.getReader();
+
   try {
     while (true) {
       const chunk = await reader.read();
@@ -126,71 +276,88 @@ async function downloadArchive(url, destination, expectedSize, expectedSha256) {
         });
       }
       const percent = total ? Math.round((received / total) * 100) : 0;
-      reportProgress('download', percent, total ? formatBytes(received) + ' / ' + formatBytes(total) : formatBytes(received));
+      reportProgress(game.id, 'download', percent, total
+        ? formatBytes(received) + ' / ' + formatBytes(total)
+        : formatBytes(received));
     }
+
     output.end();
     await finished;
-    reportProgress('verify', 0, 'Проверяем целостность загруженного архива…');
-    if (expectedSize && received !== expectedSize) {
-      throw new Error('Размер загруженного архива не совпадает с опубликованным. Попробуй скачать игру ещё раз.');
+    reportProgress(game.id, 'verify', 0, 'Проверяем целостность архива…');
+
+    if (release.asset.size && received !== release.asset.size) {
+      throw new Error('Размер загруженного архива не совпадает с опубликованным.');
     }
     const actualSha256 = hash.digest('hex');
     if (actualSha256.toLowerCase() !== expectedSha256.toLowerCase()) {
-      throw new Error('Проверка целостности архива не пройдена. Файл удалён, попробуй повторить загрузку.');
+      throw new Error('Проверка целостности архива не пройдена. Файл будет удалён.');
     }
-    reportProgress('verify', 100, 'Архив проверен. Начинаем установку…');
+    reportProgress(game.id, 'verify', 100, 'Архив проверен. Подготавливаем установку…');
   } catch (error) {
     output.destroy();
+    await reader.cancel().catch(() => {});
     throw error;
   }
 }
-async function installGame() {
-  if (installInProgress) throw new Error('Установка или обновление игры уже выполняется.');
-  installInProgress = true;
+
+async function installGame(gameId) {
+  const game = getGameConfig(gameId);
+  if (installingGames.has(gameId)) {
+    throw new Error('Загрузка или обновление этой игры уже выполняется.');
+  }
+  installingGames.add(gameId);
+
+  const paths = getGamePaths(game);
   try {
-  const release = await fetchLatestRelease();
-  const downloadDirectory = path.join(userData, 'downloads');
-  const archivePath = path.join(downloadDirectory, GAME_ARCHIVE_NAME);
-  const stagingDirectory = path.join(userData, 'game-staging');
-  const backupDirectory = path.join(userData, 'game-backup');
+    await fs.mkdir(downloadsRoot, { recursive: true });
+    await fs.mkdir(gamesRoot, { recursive: true });
+    await fs.rm(paths.stagingDirectory, { recursive: true, force: true });
+    await fs.rm(paths.backupDirectory, { recursive: true, force: true });
 
-  await fs.mkdir(downloadDirectory, { recursive: true });
-  await fs.rm(stagingDirectory, { recursive: true, force: true });
-  await fs.rm(backupDirectory, { recursive: true, force: true });
-  status('Подготовка загрузки игры…');
-  reportProgress('download', 0, 'Подключение к серверу');
+    status('Подготавливаем ' + game.title + ' к загрузке…', 'info', gameId);
+    reportProgress(gameId, 'download', 0, 'Подключение к серверу');
 
-  try {
-    await downloadArchive(release.gameAsset.url, archivePath, release.gameAsset.size, release.gameAsset.sha256);
-    reportProgress('extract', 0, 'Распаковка файлов');
-    await fs.mkdir(stagingDirectory, { recursive: true });
-    await extractZip(archivePath, { dir: stagingDirectory });
+    const release = await fetchLatestRelease(game);
+    await downloadArchive(game, release, paths.archivePath);
 
-    const stagedExe = path.join(stagingDirectory, 'THE_MOTEL.exe');
-    const stagedPck = path.join(stagingDirectory, 'THE_MOTEL.pck');
-    if (!(await exists(stagedExe)) || !(await exists(stagedPck))) {
-      throw new Error('Архив повреждён или в нём отсутствуют файлы игры.');
+    reportProgress(gameId, 'extract', 0, 'Распаковываем файлы игры…');
+    await fs.mkdir(paths.stagingDirectory, { recursive: true });
+    await extractZip(paths.archivePath, { dir: paths.stagingDirectory });
+
+    const requiredFiles = [game.executable, ...(game.requiredFiles || [])];
+    for (const file of requiredFiles) {
+      if (!(await exists(path.join(paths.stagingDirectory, file)))) {
+        throw new Error('В архиве отсутствует обязательный файл: ' + file);
+      }
     }
 
+    await fs.mkdir(path.dirname(paths.infoPath), { recursive: true });
     await fs.writeFile(
-      path.join(stagingDirectory, 'game-version.json'),
-      JSON.stringify({ gameVersion: release.gameVersion, releaseTag: release.tag }, null, 2),
+      path.join(paths.stagingDirectory, 'playdeck-game.json'),
+      JSON.stringify({
+        id: game.id,
+        gameVersion: release.gameVersion,
+        releaseTag: release.tag
+      }, null, 2),
       'utf8'
     );
 
-    if (await exists(gameDirectory)) await fs.rename(gameDirectory, backupDirectory);
+    if (await exists(paths.directory)) {
+      await fs.rename(paths.directory, paths.backupDirectory);
+    }
+
     try {
-      await fs.rename(stagingDirectory, gameDirectory);
-      await fs.rm(backupDirectory, { recursive: true, force: true });
+      await fs.rename(paths.stagingDirectory, paths.directory);
+      await fs.rm(paths.backupDirectory, { recursive: true, force: true });
     } catch (error) {
-      if (await exists(backupDirectory) && !(await exists(gameDirectory))) {
-        await fs.rename(backupDirectory, gameDirectory);
+      if (await exists(paths.backupDirectory) && !(await exists(paths.directory))) {
+        await fs.rename(paths.backupDirectory, paths.directory);
       }
       throw error;
     }
 
     await fs.writeFile(
-      installInfoPath,
+      paths.infoPath,
       JSON.stringify({
         gameVersion: release.gameVersion,
         releaseTag: release.tag,
@@ -199,39 +366,67 @@ async function installGame() {
       'utf8'
     );
 
-    reportProgress('complete', 100, 'Игра установлена');
-    status('THE MOTEL готов к запуску.', 'success');
-    return await checkGameUpdates();
+    reportProgress(gameId, 'complete', 100, game.title + ' установлена');
+    status(game.title + ' готова к запуску.', 'success', gameId);
+    return await checkGameUpdates(gameId);
+  } catch (error) {
+    reportProgress(gameId, 'error', 0, error && error.message ? error.message : 'Не удалось установить игру.');
+    throw error;
   } finally {
-    await fs.rm(archivePath, { force: true }).catch(() => {});
-    await fs.rm(stagingDirectory, { recursive: true, force: true }).catch(() => {});
-  }
-  } finally {
-    installInProgress = false;
+    await fs.rm(paths.archivePath, { force: true }).catch(() => {});
+    await fs.rm(paths.stagingDirectory, { recursive: true, force: true }).catch(() => {});
+    installingGames.delete(gameId);
   }
 }
-function launchGame() {
-  const executable = path.join(gameDirectory, 'THE_MOTEL.exe');
-  if (!fsSync.existsSync(executable)) throw new Error('Игра ещё не установлена.');
+
+function launchGame(gameId) {
+  const game = getGameConfig(gameId);
+  const paths = getGamePaths(game);
+  const executable = path.join(paths.directory, game.executable);
+  if (!fsSync.existsSync(executable)) {
+    throw new Error('Сначала установи игру из библиотеки PLAYDECK.');
+  }
+
   const child = spawn(executable, [], {
-    cwd: gameDirectory, detached: true, stdio: 'ignore', windowsHide: false
+    cwd: paths.directory,
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: false
   });
-  child.once('error', error => status('Не удалось запустить игру: ' + error.message, 'error'));
+  child.once('error', error => status('Не удалось запустить ' + game.title + ': ' + error.message, 'error', gameId));
   child.unref();
   return { launched: true };
 }
+
+async function openGamesFolder() {
+  await fs.mkdir(gamesRoot, { recursive: true });
+  const result = await shell.openPath(gamesRoot);
+  if (result) throw new Error(result);
+  return { opened: true };
+}
+
+async function openGameFolder(gameId) {
+  const game = getGameConfig(gameId);
+  const directory = getGamePaths(game).directory;
+  if (!(await exists(directory))) throw new Error('Папка этой игры ещё не создана.');
+  const result = await shell.openPath(directory);
+  if (result) throw new Error(result);
+  return { opened: true };
+}
+
 function configureAutoUpdater() {
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.allowPrerelease = false;
-  autoUpdater.on('checking-for-update', () => status('Проверка обновления лаунчера…'));
+
+  autoUpdater.on('checking-for-update', () => status('Проверяем обновления PLAYDECK…'));
   autoUpdater.on('update-available', info => {
     send('launcher:updater', { state: 'available', version: info.version });
-    status('Доступно обновление лаунчера: ' + info.version, 'success');
+    status('Доступно обновление PLAYDECK: ' + info.version, 'success');
   });
   autoUpdater.on('update-not-available', () => {
     send('launcher:updater', { state: 'current' });
-    status('Лаунчер обновлён до последней версии.');
+    status('Установлена последняя версия PLAYDECK.', 'success');
   });
   autoUpdater.on('download-progress', progress => {
     send('launcher:updater-progress', {
@@ -242,43 +437,66 @@ function configureAutoUpdater() {
   });
   autoUpdater.on('update-downloaded', info => {
     send('launcher:updater', { state: 'downloaded', version: info.version });
-    status('Обновление лаунчера скачано. Перезапусти его для установки.', 'success');
+    status('Обновление PLAYDECK скачано. Перезапусти лаунчер для установки.', 'success');
   });
-  autoUpdater.on('error', error => send('launcher:updater', { state: 'error', message: error.message }));
+  autoUpdater.on('error', error => {
+    send('launcher:updater', { state: 'error', message: error.message });
+    status('Ошибка обновления лаунчера: ' + error.message, 'error');
+  });
 }
+
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1120, height: 760, minWidth: 850, minHeight: 620,
-    backgroundColor: '#111311', title: 'THE MOTEL Launcher', autoHideMenuBar: true,
+    width: 1440,
+    height: 900,
+    minWidth: 980,
+    minHeight: 650,
+    backgroundColor: '#171a1f',
+    title: 'PLAYDECK',
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true, nodeIntegration: false, sandbox: true
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
     }
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.on('closed', () => { mainWindow = null; });
 }
-app.whenReady().then(() => {
+
+app.whenReady().then(async () => {
+  await fs.mkdir(gamesRoot, { recursive: true });
+  await fs.mkdir(downloadsRoot, { recursive: true });
   configureAutoUpdater();
   createWindow();
+
   if (app.isPackaged) {
     setTimeout(() => {
-      autoUpdater.checkForUpdates().catch(error => send('launcher:updater', { state: 'error', message: error.message }));
+      autoUpdater.checkForUpdates().catch(error => {
+        send('launcher:updater', { state: 'error', message: error.message });
+      });
     }, 3500);
   }
+
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
 ipcMain.handle('launcher:get-state', getLauncherState);
-ipcMain.handle('launcher:check-game', checkGameUpdates);
-ipcMain.handle('launcher:install-game', installGame);
-ipcMain.handle('launcher:launch-game', launchGame);
+ipcMain.handle('launcher:get-catalog', getCatalog);
+ipcMain.handle('launcher:check-game', (_event, gameId) => checkGameUpdates(gameId));
+ipcMain.handle('launcher:install-game', (_event, gameId) => installGame(gameId));
+ipcMain.handle('launcher:launch-game', (_event, gameId) => launchGame(gameId));
+ipcMain.handle('launcher:open-games-folder', openGamesFolder);
+ipcMain.handle('launcher:open-game-folder', (_event, gameId) => openGameFolder(gameId));
+
 ipcMain.handle('launcher:check-launcher-update', async () => {
   if (!app.isPackaged) return { available: false, development: true };
   const result = await autoUpdater.checkForUpdates();
@@ -287,10 +505,12 @@ ipcMain.handle('launcher:check-launcher-update', async () => {
     version: result && result.updateInfo ? result.updateInfo.version : null
   };
 });
+
 ipcMain.handle('launcher:download-launcher-update', async () => {
   await autoUpdater.downloadUpdate();
   return { started: true };
 });
+
 ipcMain.handle('launcher:install-launcher-update', () => {
   autoUpdater.quitAndInstall();
   return { started: true };
