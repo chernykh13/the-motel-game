@@ -5,6 +5,7 @@ const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
 const LIGHT_SWITCH_SCRIPT := preload("res://scripts/room_light_switch.gd")
 const DRAWER_SCRIPT := preload("res://scripts/room_drawer.gd")
 const SUPPLY_TERMINAL_SCRIPT := preload("res://scripts/supply_shop_terminal.gd")
+const SUPPLY_TASK_SCRIPT := preload("res://scripts/supply_maintenance_task.gd")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -538,10 +539,73 @@ func _build_service_room() -> void:
     var service_light := OmniLight3D.new()
     service_light.position = Vector3(0.0, 2.75, -14.2)
     service_light.light_color = Color(0.78, 0.84, 0.78)
-    service_light.light_energy = 0.42
+    service_light.light_energy = 0.0
+    service_light.visible = false
     service_light.omni_range = 7.0
     add_child(service_light)
     _visual_box(self, Vector3(1.3, 0.08, 0.32), Vector3(0.0, 2.90, -14.2), white, "Светильник_Служебный")
+    _build_service_maintenance_tasks(service_light)
+
+
+
+func _build_service_maintenance_tasks(service_light: OmniLight3D) -> void:
+    var spill := StaticBody3D.new()
+    spill.name = "Загрязнение_Служебного_Помещения"
+    spill.position = Vector3(2.15, 0.10, -13.35)
+    spill.set_script(SUPPLY_TASK_SCRIPT)
+    spill.set("task_id", "service_spill")
+    spill.set("supply_id", "cleaning_kit")
+    spill.set("task_title", "убрать загрязнение")
+    spill.set("task_description", "ПЯТНО НА ПОЛУ\nНужно очистить участок пола в служебном помещении.")
+    var stain_material := StandardMaterial3D.new()
+    stain_material.albedo_color = Color(0.075, 0.055, 0.038, 0.92)
+    stain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    stain_material.roughness = 1.0
+    var stain_mesh := CylinderMesh.new()
+    stain_mesh.top_radius = 0.46
+    stain_mesh.bottom_radius = 0.56
+    stain_mesh.height = 0.018
+    var stain := MeshInstance3D.new()
+    stain.name = "Пятно"
+    stain.mesh = stain_mesh
+    stain.material_override = stain_material
+    spill.add_child(stain)
+    var spill_collision := CollisionShape3D.new()
+    var spill_shape := BoxShape3D.new()
+    spill_shape.size = Vector3(0.95, 0.25, 0.95)
+    spill_collision.shape = spill_shape
+    spill.add_child(spill_collision)
+    add_child(spill)
+
+    var lamp_task := StaticBody3D.new()
+    lamp_task.name = "Неисправная_Лампа_Служебного_Помещения"
+    lamp_task.position = Vector3(3.68, 1.32, -14.2)
+    lamp_task.set_script(SUPPLY_TASK_SCRIPT)
+    lamp_task.set("task_id", "service_light")
+    lamp_task.set("supply_id", "light_bulb")
+    lamp_task.set("task_title", "заменить лампу")
+    lamp_task.set("task_description", "СЛУЖЕБНОЕ ОСВЕЩЕНИЕ\nЛампа перегорела. Для восстановления света нужна запасная лампочка.")
+    lamp_task.set("target_light", service_light)
+    var panel_mesh := BoxMesh.new()
+    panel_mesh.size = Vector3(0.10, 0.48, 0.34)
+    var panel := MeshInstance3D.new()
+    panel.mesh = panel_mesh
+    panel.material_override = _material(Color(0.075, 0.085, 0.085), 0.48)
+    lamp_task.add_child(panel)
+    var bulb_mesh := SphereMesh.new()
+    bulb_mesh.radius = 0.095
+    bulb_mesh.height = 0.19
+    var bulb := MeshInstance3D.new()
+    bulb.position = Vector3(-0.075, 0.0, 0.0)
+    bulb.mesh = bulb_mesh
+    bulb.material_override = _material(Color(0.26, 0.28, 0.27), 0.3)
+    lamp_task.add_child(bulb)
+    var lamp_collision := CollisionShape3D.new()
+    var lamp_shape := BoxShape3D.new()
+    lamp_shape.size = Vector3(0.28, 0.58, 0.44)
+    lamp_collision.shape = lamp_shape
+    lamp_task.add_child(lamp_collision)
+    add_child(lamp_task)
 
 
 func _build_lobby() -> void:
