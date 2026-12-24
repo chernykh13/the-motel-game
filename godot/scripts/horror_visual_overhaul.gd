@@ -491,8 +491,9 @@ func _add_room_details(root: Node3D) -> void:
 		var window_x := side * 6.10
 		var window_z := z + 2.43
 		var exterior_z := z + 2.55 + 0.20
-		_add_box(root, "Ночная_панорама_" + number, Vector3(1.32, 0.98, 0.025),
+		var night_panel := _add_box(root, "Ночная_панорама_" + number, Vector3(1.32, 0.98, 0.025),
 			Vector3(window_x, 1.92, exterior_z), night_sky_material)
+		night_panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 		# Distant low-rise silhouettes and a few warm windows; purely environmental dressing.
 		var skyline: Array[Dictionary] = [
@@ -503,21 +504,35 @@ func _add_room_details(root: Node3D) -> void:
 		]
 		for building in skyline:
 			var building_height := float(building["height"])
-			_add_box(root, "Ночной_силуэт_" + number, Vector3(float(building["width"]), building_height, 0.035),
+			var building_mesh := _add_box(root, "Ночной_силуэт_" + number,
+				Vector3(float(building["width"]), building_height, 0.035),
 				Vector3(window_x + float(building["offset"]), 1.41 + building_height * 0.5, exterior_z - 0.03),
 				night_silhouette_material)
+			building_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-		_add_cone(root, "Ночное_дерево_" + number, 0.15, 0.58, night_silhouette_material,
+		var tree_mesh := _add_cone(root, "Ночное_дерево_" + number, 0.15, 0.58, night_silhouette_material,
 			Vector3(window_x - 0.46, 1.70, exterior_z - 0.06))
-		_add_sphere(root, "Лунный_свет_" + number, 0.075, night_window_light_material,
+		tree_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var moon_mesh := _add_sphere(root, "Лунный_свет_" + number, 0.075, night_window_light_material,
 			Vector3(window_x + 0.36, 2.23, exterior_z - 0.075))
+		moon_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_add_box(root, "Дальний_огонёк_" + number, Vector3(0.055, 0.07, 0.012),
 			Vector3(window_x - 0.16, 1.67, exterior_z - 0.075), night_window_light_material)
 		_add_box(root, "Дальний_огонёк_" + number, Vector3(0.045, 0.055, 0.012),
 			Vector3(window_x + 0.17, 1.73, exterior_z - 0.075), night_window_light_material)
 
-		_add_box(root, "Оконное_стекло_" + number, Vector3(1.35, 1.02, 0.035),
+		var glass_pane := _add_box(root, "Оконное_стекло_" + number, Vector3(1.35, 1.02, 0.035),
 			Vector3(window_x, 1.92, window_z), window_glass_material)
+		glass_pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+		var cold_fill := OmniLight3D.new()
+		cold_fill.name = "Холодный_свет_из_окна_" + number
+		cold_fill.position = Vector3(window_x, 1.95, exterior_z - 0.20)
+		cold_fill.light_color = Color(0.38, 0.52, 0.72)
+		cold_fill.light_energy = 0.11
+		cold_fill.omni_range = 3.1
+		cold_fill.shadow_enabled = false
+		root.add_child(cold_fill)
 		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10),
 			Vector3(window_x - 0.70, 1.92, window_z - 0.025), wood_material)
 		_add_box(root, "Оконная_рама_" + number, Vector3(0.10, 1.18, 0.10),
