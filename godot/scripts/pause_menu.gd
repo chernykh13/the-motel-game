@@ -1,0 +1,224 @@
+extends CanvasLayer
+
+const SETTINGS_PATH := "user://motel_settings.cfg"
+
+var player: Node
+var camera: Camera3D
+var overlay: ColorRect
+var panel: PanelContainer
+var sensitivity_slider: HSlider
+var fov_slider: HSlider
+var sensitivity_label: Label
+var fov_label: Label
+var fullscreen_button: Button
+var is_open: bool = false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 20
+	player = get_parent()
+	if not is_instance_valid(player):
+		return
+	camera = player.get_node_or_null("Head/Camera3D") as Camera3D
+	_load_settings()
+	_build_ui()
+
+func _load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) != OK:
+		return
+	player.set("mouse_sensitivity", clampf(float(config.get_value("controls", "mouse_sensitivity", player.get("mouse_sensitivity"))), 0.0006, 0.0040))
+	var saved_fov := clampf(float(config.get_value("display", "field_of_view", camera.fov)), 65.0, 90.0)
+	camera.fov = saved_fov
+	player.set("base_camera_fov", saved_fov)
+	var fullscreen := bool(config.get_value("display", "fullscreen", false))
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	if not fullscreen:
+		DisplayServer.window_set_size(Vector2i(1280, 720))
+
+func _save_settings() -> void:
+	var config := ConfigFile.new()
+	config.set_value("controls", "mouse_sensitivity", player.get("mouse_sensitivity"))
+	config.set_value("display", "field_of_view", camera.fov)
+	config.set_value("display", "fullscreen", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
+	var error := config.save(SETTINGS_PATH)
+	if error != OK:
+		push_warning("Не удалось сохранить настройки игры.")
+
+func _build_ui() -> void:
+	overlay = ColorRect.new()
+	overlay.name = "PauseOverlay"
+	overlay.color = Color(0.0, 0.0, 0.0, 0.79)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.visible = false
+	add_child(overlay)
+
+	panel = PanelContainer.new()
+	panel.name = "PausePanel"
+	panel.anchor_left = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -250.0
+	panel.offset_top = -250.0
+	panel.offset_right = 250.0
+	panel.offset_bottom = 250.0
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.035, 0.038, 0.035, 0.99)
+	panel_style.border_color = Color(0.42, 0.33, 0.21, 0.95)
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(3)
+	panel_style.content_margin_left = 28.0
+	panel_style.content_margin_right = 28.0
+	panel_style.content_margin_top = 24.0
+	panel_style.content_margin_bottom = 22.0
+	panel.add_theme_stylebox_override("panel", panel_style)
+	overlay.add_child(panel)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	panel.add_child(layout)
+
+	var heading := Label.new()
+	heading.text = "THE MOTEL"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 28)
+	heading.add_theme_color_override("font_color", Color(0.82, 0.72, 0.54))
+	layout.add_child(heading)
+
+	var subtitle := Label.new()
+	subtitle.text = "ПАУЗА  /  НАСТРОЙКИ"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 11)
+	subtitle.add_theme_color_override("font_color", Color(0.55, 0.53, 0.46))
+	layout.add_child(subtitle)
+
+	var divider_line := ColorRect.new()
+	divider_line.custom_minimum_size = Vector2(0, 1)
+	divider_line.color = Color(0.34, 0.27, 0.18, 0.8)
+	layout.add_child(divider_line)
+
+	sensitivity_label = _add_label(layout, "ЧУВСТВИТЕЛЬНОСТЬ МЫШИ")
+	sensitivity_slider = HSlider.new()
+	sensitivity_slider.min_value = 0.0006
+	sensitivity_slider.max_value = 0.0040
+	sensitivity_slider.step = 0.0001
+	sensitivity_slider.value = float(player.get("mouse_sensitivity"))
+	sensitivity_slider.custom_minimum_size = Vector2(390, 24)
+	sensitivity_slider.value_changed.connect(_on_sensitivity_changed)
+	layout.add_child(sensitivity_slider)
+	_update_sensitivity_label(sensitivity_slider.value)
+
+	fov_label = _add_label(layout, "УГОЛ ОБЗОРА")
+	fov_slider = HSlider.new()
+	fov_slider.min_value = 65.0
+	fov_slider.max_value = 90.0
+	fov_slider.step = 1.0
+	fov_slider.value = camera.fov
+	fov_slider.custom_minimum_size = Vector2(390, 24)
+	fov_slider.value_changed.connect(_on_fov_changed)
+	layout.add_child(fov_slider)
+	_update_fov_label(fov_slider.value)
+
+	fullscreen_button = _make_button("РЕЖИМ ЭКРАНА", layout)
+	fullscreen_button.pressed.connect(_toggle_fullscreen)
+	_update_fullscreen_button()
+
+	var resume_button := _make_button("ПРОДОЛЖИТЬ", layout)
+	resume_button.pressed.connect(close_pause)
+
+	var exit_button := _make_button("ВЫЙТИ ИЗ ИГРЫ", layout)
+	exit_button.pressed.connect(_exit_game)
+
+	var footer := Label.new()
+	footer.text = "ESC — продолжить"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.add_theme_font_size_override("font_size", 10)
+	footer.add_theme_color_override("font_color", Color(0.50, 0.48, 0.42))
+	layout.add_child(footer)
+
+func _add_label(parent: VBoxContainer, value: String) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", Color(0.74, 0.68, 0.55))
+	parent.add_child(label)
+	return label
+
+func _make_button(value: String, parent: VBoxContainer) -> Button:
+	var button := Button.new()
+	button.text = value
+	button.custom_minimum_size = Vector2(390, 38)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.105, 0.105, 0.092, 1.0)
+	normal.border_color = Color(0.37, 0.30, 0.20, 0.9)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(2)
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.17, 0.15, 0.12, 1.0)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_color_override("font_color", Color(0.84, 0.77, 0.63))
+	button.add_theme_color_override("font_hover_color", Color(0.96, 0.89, 0.75))
+	parent.add_child(button)
+	return button
+
+func _on_sensitivity_changed(value: float) -> void:
+	player.set("mouse_sensitivity", value)
+	_update_sensitivity_label(value)
+
+func _on_fov_changed(value: float) -> void:
+	camera.fov = value
+	player.set("base_camera_fov", value)
+	_update_fov_label(value)
+
+func _update_sensitivity_label(value: float) -> void:
+	sensitivity_label.text = "ЧУВСТВИТЕЛЬНОСТЬ МЫШИ     " + str(snappedf(value, 0.0001))
+
+func _update_fov_label(value: float) -> void:
+	fov_label.text = "УГОЛ ОБЗОРА     " + str(roundi(value)) + "°"
+
+func _toggle_fullscreen() -> void:
+	var fullscreen := DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	if not fullscreen:
+		DisplayServer.window_set_size(Vector2i(1280, 720))
+	_update_fullscreen_button()
+	_save_settings()
+
+func _update_fullscreen_button() -> void:
+	if not is_instance_valid(fullscreen_button):
+		return
+	var fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	fullscreen_button.text = "РЕЖИМ ЭКРАНА: " + ("ПОЛНЫЙ ЭКРАН" if fullscreen else "ОКОННЫЙ")
+
+func toggle_pause() -> void:
+	if not is_instance_valid(player) or bool(player.get("is_dead")):
+		return
+	if is_open:
+		close_pause()
+	else:
+		open_pause()
+
+func open_pause() -> void:
+	if is_open:
+		return
+	is_open = true
+	overlay.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func close_pause() -> void:
+	if not is_open:
+		return
+	_save_settings()
+	get_tree().paused = false
+	is_open = false
+	overlay.visible = false
+	if is_instance_valid(player) and player.has_method("set_mouse_captured"):
+		player.call("set_mouse_captured", true)
+
+func _exit_game() -> void:
+	_save_settings()
+	get_tree().quit()
