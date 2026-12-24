@@ -18,6 +18,7 @@ extends CharacterBody3D
 @onready var reticle: Label = $HUD/Reticle
 @onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
 @onready var status_label: Label = $HUD/Status
+@onready var objective_label: Label = $HUD/Objective
 @onready var patrol_label: Label = $HUD/PatrolStatus
 @onready var inspection_label: Label = $HUD/Inspection
 @onready var room_report_label: Label = $HUD/RoomReport
@@ -181,6 +182,8 @@ func _update_hint(delta: float) -> void:
 					hint.text += "   •   R — отчёт комнаты   •   J — журнал"
 			else:
 				hint.text = str(target.get_meta("prompt", "Нажми E для взаимодействия"))
+			if not MotelState.patrol_finished:
+				hint.text += "   •   P — отметка обхода"
 			return
 
 	if current_interaction_id != 0:
@@ -242,6 +245,7 @@ func _register_patrol_checkpoint() -> void:
 		if zone != "lobby":
 			return
 		MotelState.start_patrol()
+		_update_patrol_ui()
 	var stop := MotelState.get_patrol_current_stop()
 	if stop.is_empty() or zone != str(stop.get("id", "")):
 		return
