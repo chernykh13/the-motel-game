@@ -290,13 +290,16 @@ func _ensure_audio_buses() -> void:
 func _apply_audio_settings() -> void:
 	var master_index := AudioServer.get_bus_index("Master")
 	if master_index >= 0:
-		AudioServer.set_bus_volume_linear(master_index, master_volume)
+		AudioServer.set_bus_volume_db(master_index, linear_to_db(maxf(master_volume, 0.0001)))
+		AudioServer.set_bus_mute(master_index, master_volume <= 0.0001)
 	var music_index := AudioServer.get_bus_index("Music")
 	var sfx_index := AudioServer.get_bus_index("SFX")
 	if music_index >= 0:
-		AudioServer.set_bus_volume_linear(music_index, music_volume)
+		AudioServer.set_bus_volume_db(music_index, linear_to_db(maxf(music_volume, 0.0001)))
+		AudioServer.set_bus_mute(music_index, music_volume <= 0.0001)
 	if sfx_index >= 0:
-		AudioServer.set_bus_volume_linear(sfx_index, sfx_volume)
+		AudioServer.set_bus_volume_db(sfx_index, linear_to_db(maxf(sfx_volume, 0.0001)))
+		AudioServer.set_bus_mute(sfx_index, sfx_volume <= 0.0001)
 
 
 func _update_volume_labels() -> void:
