@@ -33,17 +33,27 @@ func interact() -> void:
 		return
 	var player: Node = players[0]
 	if player.has_method("begin_guest_decision"):
-		player.call("begin_guest_decision", self, guest_name, guest_detail, guest_clue)
+		var available_rooms: Array = []
+		if manager and manager.has_method("get_available_rooms"):
+			available_rooms = manager.call("get_available_rooms")
+		player.call("begin_guest_decision", self, guest_name, guest_detail, guest_clue, available_rooms)
 
-func resolve_decision(accepted: bool) -> void:
+func resolve_decision(accepted: bool, room_number: String = "") -> void:
 	if decided:
 		return
 	decided = true
 	if manager and manager.has_method("on_guest_decision"):
-		manager.call("on_guest_decision", self, accepted)
+		manager.call("on_guest_decision", self, accepted, room_number)
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_SINE)
-	tween.tween_property(self, "scale", Vector3(0.01, 0.01, 0.01), 0.25)
+	tween.set_ease(Tween.EASE_IN_OUT)
+	if accepted and not room_number.is_empty() and manager and manager.has_method("get_room_door_position"):
+		var target_position: Vector3 = manager.call("get_room_door_position", room_number)
+		tween.tween_property(self, "position:x", target_position.x, 0.42)
+		tween.tween_property(self, "position:z", target_position.z, 0.58)
+	else:
+		tween.tween_property(self, "position:z", position.z + 2.5, 0.5)
+	tween.tween_property(self, "scale", Vector3(0.01, 0.01, 0.01), 0.22)
 	tween.tween_callback(queue_free)
 
 func _build_visitor() -> void:

@@ -16,6 +16,8 @@ var mouse_captured: bool = false
 var active_guest: Node = null
 var decision_panel: Label
 var death_panel: Label
+var status_panel: Label
+var guest_room_options: Array[String] = []
 var is_dead: bool = false
 var objective_text: String = "СМЕНА 01  •  ПРИЁМ ГОСТЕЙ"
 
@@ -43,6 +45,23 @@ func _ready() -> void:
 	decision_panel.add_theme_constant_override("shadow_offset_y", 2)
 	decision_panel.visible = false
 	hud.add_child(decision_panel)
+	status_panel = Label.new()
+	status_panel.name = "MotelStatus"
+	status_panel.anchor_left = 1.0
+	status_panel.anchor_right = 1.0
+	status_panel.offset_left = -330.0
+	status_panel.offset_top = 22.0
+	status_panel.offset_right = -24.0
+	status_panel.offset_bottom = 142.0
+	status_panel.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	status_panel.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	status_panel.add_theme_font_size_override("font_size", 14)
+	status_panel.add_theme_color_override("font_color", Color(0.88, 0.81, 0.68))
+	status_panel.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.95))
+	status_panel.add_theme_constant_override("shadow_offset_x", 2)
+	status_panel.add_theme_constant_override("shadow_offset_y", 2)
+	status_panel.text = "КАССА  180 ₽\nГОТОВЫЕ НОМЕРА  3/5\nЗАНЯТО  0\nУБОРКА  2   •   ДЕТАЛИ  2"
+	hud.add_child(status_panel)
 	death_panel = Label.new()
 	death_panel.name = "DeathScreen"
 	death_panel.anchor_left = 0.5
@@ -73,11 +92,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if active_guest != null and event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_1:
-			_resolve_guest_decision(true)
+		if event.keycode >= KEY_1 and event.keycode <= KEY_5:
+			var option_index := int(event.keycode - KEY_1)
+			if option_index < guest_room_options.size():
+				_resolve_guest_decision(true, guest_room_options[option_index])
 			get_viewport().set_input_as_handled()
 			return
-		elif event.keycode == KEY_2:
+		elif event.keycode == KEY_0:
 			_resolve_guest_decision(false)
 			get_viewport().set_input_as_handled()
 			return
@@ -138,7 +159,7 @@ func _set_mouse_captured(captured: bool) -> void:
 
 func _update_hint() -> void:
 	if active_guest != null:
-		hint.text = "1 — заселить   •   2 — отказать"
+		hint.text = "1–5 — выбрать номер   •   0 — отказать"
 		return
 	ray.force_raycast_update()
 	if ray.is_colliding():
@@ -153,28 +174,38 @@ func _update_hint() -> void:
 	var flashlight_state := "включён" if flashlight.visible else "выключен"
 	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")"
 
-func begin_guest_decision(guest: Node, guest_name: String, detail: String, clue: String) -> void:
+func begin_guest_decision(guest: Node, guest_name: String, detail: String, clue: String, available_rooms: Array) -> void:
 	if active_guest != null:
 		return
 	active_guest = guest
+	guest_room_options.clear()
+	for room_number in available_rooms:
+		guest_room_options.append(str(room_number))
 	var text := guest_name + "\n\n«" + detail + "»"
 	if not clue.is_empty():
 		text += "\n\n" + clue
-	text += "\n\n1 — ЗАСЕЛИТЬ     2 — ОТКАЗАТЬ"
+	text += "\n\nВЫБЕРИ ГОТОВЫЙ НОМЕР:"
+	if guest_room_options.is_empty():
+		text += "\nНет свободных готовых номеров."
+	else:
+		for index in range(guest_room_options.size()):
+			text += "\n" + str(index + 1) + " — НОМЕР " + guest_room_options[index]
+	text += "\n\n0 — ОТКАЗАТЬ"
 	decision_panel.text = text
 	decision_panel.visible = true
-	hint.text = "Выбери решение: 1 или 2"
+	hint.text = "Выбери номер 1–5 или нажми 0"
 	_set_mouse_captured(false)
 
-func _resolve_guest_decision(accepted: bool) -> void:
+func _resolve_guest_decision(accepted: bool, room_number: String = "") -> void:
 	if active_guest == null:
 		return
 	var guest := active_guest
 	active_guest = null
+	guest_room_options.clear()
 	decision_panel.visible = false
 	_set_mouse_captured(true)
 	if guest.has_method("resolve_decision"):
-		guest.call("resolve_decision", accepted)
+		guest.call("resolve_decision", accepted, room_number)
 
 func trigger_death() -> void:
 	if is_dead:
@@ -201,6 +232,12 @@ func show_horror_message(message: String) -> void:
 func set_objective(message: String) -> void:
 	objective_text = message
 	objective.text = message
+
+
+func set_motel_status(message: String) -> void:
+	if is_instance_valid(status_panel):
+		status_panel.text = message
+
 
 func _interact() -> void:
 	ray.force_raycast_update()

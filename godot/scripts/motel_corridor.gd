@@ -5,6 +5,7 @@ const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
 const ENTITY_SCRIPT := preload("res://scripts/corridor_entity.gd")
 const GUEST_SCRIPT := preload("res://scripts/guest_visitor.gd")
 const NIGHT_INCIDENT_SCRIPT := preload("res://scripts/night_incident.gd")
+const ROOM_SERVICE_SCRIPT := preload("res://scripts/room_service_task.gd")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -19,6 +20,10 @@ var shift_phase: String = "day"
 var player_ref: Node
 var night_incident_index: int = 0
 var night_incidents_inspected: int = 0
+var room_states: Dictionary = {}
+var cash_balance: int = 180
+var cleaning_supplies: int = 2
+var spare_parts: int = 2
 
 const DOORS: Array[Dictionary] = [
 	{"number": "01", "side": -1.0, "z": 7.5},
@@ -29,13 +34,29 @@ const DOORS: Array[Dictionary] = [
 ]
 
 func _ready() -> void:
+	_initialize_room_states()
 	_build_environment()
 	_build_corridor()
 	_build_rooms()
 	_build_doors()
+	_build_room_service_tasks()
 	_setup_first_encounter()
 	_spawn_player()
+	_refresh_motel_status()
 	_start_guest_sequence()
+
+func _initialize_room_states() -> void:
+	for door_data in DOORS:
+		var room_number := str(door_data["number"])
+		room_states[room_number] = {
+			"occupied": false,
+			"cleanliness": 100,
+			"condition": 100,
+			"guest": ""
+		}
+	room_states["02"]["cleanliness"] = 35
+	room_states["04"]["condition"] = 45
+
 
 func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -65,6 +86,18 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, node_
 	body.add_child(collision)
 	return instance
 
+
+func _decoration_box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, node_name: String) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = pos
+	parent.add_child(instance)
+	return instance
+
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
@@ -89,8 +122,13 @@ func _build_corridor() -> void:
 	var wall_mat := _material(Color(0.19, 0.17, 0.145))
 	var ceiling_mat := _material(Color(0.075, 0.073, 0.068))
 	var trim_mat := _material(Color(0.29, 0.19, 0.105))
+	var carpet_mat := _material(Color(0.115, 0.038, 0.032))
+	var carpet_edge_mat := _material(Color(0.34, 0.22, 0.12))
 
 	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, -0.1, 0.0), floor_mat, "Коридор_Пол")
+	_decoration_box(self, Vector3(1.58, 0.025, 19.5), Vector3(0.0, 0.014, 0.0), carpet_mat, "Ковровая_дорожка")
+	_decoration_box(self, Vector3(0.035, 0.008, 19.3), Vector3(-0.74, 0.031, 0.0), carpet_edge_mat, "Край_ковра_Л")
+	_decoration_box(self, Vector3(0.035, 0.008, 19.3), Vector3(0.74, 0.031, 0.0), carpet_edge_mat, "Край_ковра_П")
 	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, 3.2, 0.0), ceiling_mat, "Коридор_Потолок")
 	_box(self, Vector3(4.4, 3.2, 0.2), Vector3(0.0, 1.5, -CORRIDOR_HALF_LENGTH), wall_mat, "Дальняя_Стена")
 	_box(self, Vector3(4.4, 3.2, 0.2), Vector3(0.0, 1.5, CORRIDOR_HALF_LENGTH), wall_mat, "Входная_Стена")
@@ -150,6 +188,8 @@ func _build_rooms() -> void:
 	var bed_cover := _material(Color(0.28, 0.25, 0.21))
 	var wood := _material(Color(0.20, 0.12, 0.075))
 	var mirror := _material(Color(0.09, 0.12, 0.14), 0.35)
+	var rug_material := _material(Color(0.105, 0.034, 0.030))
+	var brass_material := _material(Color(0.42, 0.29, 0.13), 0.55)
 
 	for door_data in DOORS:
 		var side := float(door_data["side"])
@@ -158,6 +198,7 @@ func _build_rooms() -> void:
 		var center_x := side * 4.75
 
 		_box(self, Vector3(5.1, 0.2, 5.1), Vector3(center_x, -0.1, room_z), room_floor, "Номер_" + number + "_Пол")
+		_decoration_box(self, Vector3(2.65, 0.025, 2.0), Vector3(center_x, 0.014, room_z - 0.35), rug_material, "Ковёр_номера_" + number)
 		_box(self, Vector3(5.1, 0.2, 5.1), Vector3(center_x, 3.2, room_z), room_ceiling, "Номер_" + number + "_Потолок")
 		_box(self, Vector3(0.2, 3.2, 5.1), Vector3(side * 7.35, 1.5, room_z), room_wall, "Номер_" + number + "_Внешняя_Стена")
 		_box(self, Vector3(5.1, 3.2, 0.2), Vector3(center_x, 1.5, room_z - ROOM_HALF_DEPTH), room_wall, "Номер_" + number + "_Стена_A")
@@ -167,6 +208,8 @@ func _build_rooms() -> void:
 		_box(self, Vector3(1.92, 0.16, 1.28), Vector3(side * 5.55, 0.53, room_z - 0.55), bed_cover, "Покрывало_" + number)
 		_box(self, Vector3(0.9, 0.82, 0.48), Vector3(side * 6.62, 0.41, room_z + 1.45), wood, "Тумба_" + number)
 		_box(self, Vector3(0.72, 0.95, 0.07), Vector3(side * 7.23, 1.8, room_z - 0.75), mirror, "Зеркало_" + number)
+		_decoration_box(self, Vector3(0.22, 0.045, 0.22), Vector3(side * 6.62, 0.86, room_z + 1.45), brass_material, "Основание_лампы_" + number)
+		_decoration_box(self, Vector3(0.15, 0.20, 0.15), Vector3(side * 6.62, 0.99, room_z + 1.45), room_ceiling, "Абажур_" + number)
 
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(center_x, 2.55, room_z + 1.2)
@@ -192,6 +235,7 @@ func _build_doors() -> void:
 		door.set_script(DOOR_SCRIPT)
 		door.set("room_number", number)
 		door.set("open_direction", side)
+		door.call("setup", number, self)
 		door.add_to_group("interactable")
 		add_child(door)
 
@@ -224,6 +268,104 @@ func _build_doors() -> void:
 			trim_material,
 			"Дверная_Ручка"
 		)
+		var number_label := Label3D.new()
+		number_label.text = number
+		number_label.position = Vector3(side * 1.91, 2.48, room_z)
+		number_label.font_size = 42
+		number_label.pixel_size = 0.004
+		number_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		number_label.modulate = Color(0.88, 0.76, 0.55)
+		add_child(number_label)
+
+func _build_room_service_tasks() -> void:
+	for room_number in room_states.keys():
+		var room: Dictionary = room_states[room_number]
+		if int(room["cleanliness"]) < 70:
+			_spawn_room_service_task(str(room_number), "clean")
+		elif int(room["condition"]) < 70:
+			_spawn_room_service_task(str(room_number), "repair")
+
+
+func _spawn_room_service_task(room_number: String, task_type: String) -> void:
+	for door_data in DOORS:
+		if str(door_data["number"]) != room_number:
+			continue
+		var task := StaticBody3D.new()
+		task.set_script(ROOM_SERVICE_SCRIPT)
+		task.call("setup", room_number, task_type, self)
+		task.position = Vector3(float(door_data["side"]) * 3.15, 0.0, float(door_data["z"]) + 1.0)
+		add_child(task)
+		return
+
+
+func get_available_rooms() -> Array[String]:
+	var available: Array[String] = []
+	for door_data in DOORS:
+		var room_number := str(door_data["number"])
+		if get_room_status(room_number) == "ГОТОВ":
+			available.append(room_number)
+	return available
+
+
+func get_room_status(room_number: String) -> String:
+	if not room_states.has(room_number):
+		return "НЕИЗВЕСТЕН"
+	var room: Dictionary = room_states[room_number]
+	if bool(room["occupied"]):
+		return "ЗАНЯТ"
+	if int(room["cleanliness"]) < 70:
+		return "НУЖНА УБОРКА"
+	if int(room["condition"]) < 70:
+		return "НУЖЕН РЕМОНТ"
+	return "ГОТОВ"
+
+
+func get_room_door_position(room_number: String) -> Vector3:
+	for door_data in DOORS:
+		if str(door_data["number"]) == room_number:
+			return Vector3(float(door_data["side"]) * 1.32, 0.0, float(door_data["z"]))
+	return Vector3.ZERO
+
+
+func resolve_room_service_task(room_number: String, task_type: String) -> bool:
+	if not room_states.has(room_number):
+		return false
+	var room: Dictionary = room_states[room_number]
+	if task_type == "clean":
+		if cleaning_supplies <= 0:
+			if player_ref and player_ref.has_method("set_objective"):
+				player_ref.call("set_objective", "СРЕДСТВА ДЛЯ УБОРКИ ЗАКОНЧИЛИСЬ")
+			return false
+		cleaning_supplies -= 1
+		room["cleanliness"] = 100
+	elif task_type == "repair":
+		if spare_parts <= 0:
+			if player_ref and player_ref.has_method("set_objective"):
+				player_ref.call("set_objective", "ЗАПАСНЫЕ ДЕТАЛИ ЗАКОНЧИЛИСЬ")
+			return false
+		spare_parts -= 1
+		room["condition"] = 100
+	else:
+		return false
+	_refresh_motel_status()
+	if player_ref and player_ref.has_method("set_objective"):
+		player_ref.call("set_objective", "НОМЕР " + room_number + " ПОДГОТОВЛЕН")
+	return true
+
+
+func _refresh_motel_status() -> void:
+	var occupied := 0
+	for room_variant in room_states.values():
+		var room: Dictionary = room_variant
+		if bool(room["occupied"]):
+			occupied += 1
+	if player_ref and is_instance_valid(player_ref) and player_ref.has_method("set_motel_status"):
+		var status := "КАССА  " + str(cash_balance) + " ₽\n"
+		status += "ГОТОВЫЕ НОМЕРА  " + str(get_available_rooms().size()) + "/5\n"
+		status += "ЗАНЯТО  " + str(occupied) + "\n"
+		status += "УБОРКА  " + str(cleaning_supplies) + "   •   ДЕТАЛИ  " + str(spare_parts)
+		player_ref.call("set_motel_status", status)
+
 
 func _spawn_player() -> void:
 	player_ref = PLAYER_SCENE.instantiate()
@@ -258,7 +400,15 @@ func _spawn_next_guest() -> void:
 		player_ref.call("set_objective", "ДЕНЬ 01  •  ПОСЕТИТЕЛЬ " + str(guest_index + 1) + "/3")
 
 
-func on_guest_decision(visitor: Node, accepted: bool) -> void:
+func on_guest_decision(visitor: Node, accepted: bool, room_number: String = "") -> void:
+	if accepted:
+		if room_number.is_empty() or not room_states.has(room_number) or not get_available_rooms().has(room_number):
+			accepted = false
+		else:
+			var assigned_room: Dictionary = room_states[room_number]
+			assigned_room["occupied"] = true
+			assigned_room["guest"] = str(visitor.get("guest_name"))
+			cash_balance += 80
 	var message := "ПОСЕТИТЕЛЬ УШЁЛ"
 	if accepted:
 		accepted_guests += 1
@@ -274,6 +424,7 @@ func on_guest_decision(visitor: Node, accepted: bool) -> void:
 		else:
 			message = "ПОДОЗРИТЕЛЬНЫЙ ПОСЕТИТЕЛЬ УШЁЛ"
 	guest_index += 1
+	_refresh_motel_status()
 	if player_ref and player_ref.has_method("set_objective"):
 		player_ref.call("set_objective", message)
 	_continue_guest_sequence()
