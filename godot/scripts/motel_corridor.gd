@@ -4,6 +4,7 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
 const LIGHT_SWITCH_SCRIPT := preload("res://scripts/room_light_switch.gd")
 const DRAWER_SCRIPT := preload("res://scripts/room_drawer.gd")
+const SUPPLY_TERMINAL_SCRIPT := preload("res://scripts/supply_shop_terminal.gd")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -573,6 +574,7 @@ func _build_lobby() -> void:
     _box(self, Vector3(4.35, 0.13, 1.08), Vector3(0.0, 1.10, 14.95), trim, "Столешница_Регистрации")
     _visual_box(self, Vector3(0.18, 0.18, 0.06), Vector3(0.0, 1.20, 14.36), brass, "Эмблема_Стойки")
     _visual_box(self, Vector3(0.72, 0.48, 0.10), Vector3(-0.88, 1.48, 15.10), screen, "Монитор_Регистрации")
+    _build_supply_shop_terminal()
     _visual_box(self, Vector3(0.56, 0.04, 0.38), Vector3(-0.88, 1.22, 15.13), screen, "Подставка_Монитора")
     _visual_box(self, Vector3(0.38, 0.07, 0.28), Vector3(0.15, 1.20, 15.15), screen, "Клавиатура_Регистрации")
     _visual_box(self, Vector3(0.30, 0.05, 0.22), Vector3(1.10, 1.20, 15.12), brass, "Подставка_Телефона")
@@ -628,6 +630,20 @@ func _build_lobby() -> void:
         entrance_light.omni_range = 4.0
         add_child(entrance_light)
 
+
+
+func _build_supply_shop_terminal() -> void:
+	var terminal := StaticBody3D.new()
+	terminal.name = "Компьютер_Заказа_Расходников"
+	terminal.position = Vector3(-0.88, 1.48, 15.10)
+	terminal.set_script(SUPPLY_TERMINAL_SCRIPT)
+	terminal.add_to_group("interactable")
+	add_child(terminal)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.88, 0.62, 0.20)
+	collision.shape = shape
+	terminal.add_child(collision)
 
 func _build_parking_and_exterior() -> void:
     var asphalt := _material(Color(0.075, 0.082, 0.087))
