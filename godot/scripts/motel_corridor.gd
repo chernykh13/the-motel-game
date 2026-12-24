@@ -269,7 +269,7 @@ func _build_rooms() -> void:
 		_box(self, Vector3(5.1, 0.2, 5.1), Vector3(center_x, 3.2, room_z), room_ceiling, "Номер_" + number + "_Потолок")
 		_box(self, Vector3(0.2, 3.2, 5.1), Vector3(side * 7.35, 1.5, room_z), room_wall, "Номер_" + number + "_Внешняя_Стена")
 		_box(self, Vector3(5.1, 3.2, 0.2), Vector3(center_x, 1.5, room_z - ROOM_HALF_DEPTH), room_wall, "Номер_" + number + "_Стена_A")
-		_box(self, Vector3(5.1, 3.2, 0.2), Vector3(center_x, 1.5, room_z + ROOM_HALF_DEPTH), room_wall, "Номер_" + number + "_Стена_B")
+		_build_room_back_wall(center_x, room_z, side, room_wall, number)
 
 		_box(self, Vector3(2.0, 0.45, 1.35), Vector3(side * 5.55, 0.23, room_z - 0.55), bed_base, "Кровать_" + number)
 		_box(self, Vector3(1.92, 0.16, 1.28), Vector3(side * 5.55, 0.53, room_z - 0.55), bed_cover, "Покрывало_" + number)
@@ -285,6 +285,42 @@ func _build_rooms() -> void:
 		lamp.omni_range = 4.4
 		lamp.shadow_enabled = false
 		add_child(lamp)
+
+func _build_room_back_wall(center_x: float, room_z: float, side: float, material: Material, room_number: String) -> void:
+	# The rear wall has a real opening so the room window is not a dark panel
+	# placed in front of solid geometry.
+	var wall_left_x := center_x - ROOM_HALF_DEPTH
+	var wall_right_x := center_x + ROOM_HALF_DEPTH
+	var window_center_x := side * 6.10
+	var window_half_width := 0.675
+	var window_left_x := window_center_x - window_half_width
+	var window_right_x := window_center_x + window_half_width
+	var wall_z := room_z + ROOM_HALF_DEPTH
+
+	var left_width := window_left_x - wall_left_x
+	if left_width > 0.05:
+		_box(self, Vector3(left_width, 3.2, 0.2),
+			Vector3(wall_left_x + left_width * 0.5, 1.5, wall_z),
+			material, "Номер_" + room_number + "_Стена_B_Left")
+
+	var right_width := wall_right_x - window_right_x
+	if right_width > 0.05:
+		_box(self, Vector3(right_width, 3.2, 0.2),
+			Vector3(window_right_x + right_width * 0.5, 1.5, wall_z),
+			material, "Номер_" + room_number + "_Стена_B_Right")
+
+	var window_width := window_half_width * 2.0
+	var window_bottom := 1.41
+	var window_top := 2.43
+	var lower_height := window_bottom
+	var upper_height := 3.1 - window_top
+	_box(self, Vector3(window_width, lower_height, 0.2),
+		Vector3(window_center_x, lower_height * 0.5, wall_z),
+		material, "Номер_" + room_number + "_Подоконная_Стена")
+	_box(self, Vector3(window_width, upper_height, 0.2),
+		Vector3(window_center_x, window_top + upper_height * 0.5, wall_z),
+		material, "Номер_" + room_number + "_Верхняя_Стена")
+
 
 func _build_doors() -> void:
 	var door_material := _material(Color(0.105, 0.065, 0.04))
