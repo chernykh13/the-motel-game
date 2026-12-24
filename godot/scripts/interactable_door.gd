@@ -21,9 +21,12 @@ func interact() -> void:
 
 	var target_angle := deg_to_rad(open_angle * open_direction) if is_open else 0.0
 	var tween := create_tween()
-	tween.set_trans(Tween.TRANS_SINE)
+	tween.set_trans(Tween.TRANS_CUBIC)
 	tween.set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(self, "rotation:y", target_angle, 0.32)
+	tween.tween_property(self, "rotation:y", target_angle, 0.42)
+	if is_open:
+		tween.tween_property(self, "rotation:y", target_angle + deg_to_rad(2.0 * open_direction), 0.07)
+		tween.tween_property(self, "rotation:y", target_angle, 0.10)
 	tween.finished.connect(_on_tween_finished)
 
 func _on_tween_finished() -> void:
