@@ -16,6 +16,8 @@ var window_glass_material: StandardMaterial3D
 var night_sky_material: StandardMaterial3D
 var night_silhouette_material: StandardMaterial3D
 var night_window_light_material: StandardMaterial3D
+var security_camera_material: StandardMaterial3D
+var security_lens_material: StandardMaterial3D
 var lamp_material: StandardMaterial3D
 var flicker_lights: Array[OmniLight3D] = []
 var flicker_time: float = 0.0
@@ -267,6 +269,19 @@ func _create_materials() -> void:
 	night_window_light_material.emission = Color(0.26, 0.15, 0.055)
 	night_window_light_material.emission_energy_multiplier = 0.6
 
+	security_camera_material = StandardMaterial3D.new()
+	security_camera_material.albedo_color = Color(0.035, 0.042, 0.042)
+	security_camera_material.roughness = 0.72
+	security_camera_material.metallic = 0.12
+
+	security_lens_material = StandardMaterial3D.new()
+	security_lens_material.albedo_color = Color(0.012, 0.035, 0.048)
+	security_lens_material.roughness = 0.16
+	security_lens_material.metallic = 0.22
+	security_lens_material.emission_enabled = true
+	security_lens_material.emission = Color(0.008, 0.025, 0.04)
+	security_lens_material.emission_energy_multiplier = 0.25
+
 	lamp_material = StandardMaterial3D.new()
 	lamp_material.albedo_color = Color(0.94, 0.70, 0.39)
 	lamp_material.emission_enabled = true
@@ -481,6 +496,9 @@ func _add_corridor_details(root: Node3D) -> void:
 		_add_wall_lamp(root, Vector3(side * 2.0, 2.15, -5.8 + side * 0.4))
 		_add_wall_lamp(root, Vector3(side * 2.0, 2.15, 5.6 - side * 0.4))
 
+	_add_security_camera(root, "Камера_Коридор_Вход", Vector3(1.72, 2.78, 10.15), Vector3(0.0, 1.15, 0.0))
+	_add_security_camera(root, "Камера_Коридор_Дальняя", Vector3(-1.72, 2.78, -10.15), Vector3(0.0, 1.15, 0.0))
+
 	# Service equipment on empty wall segments, away from the guest doors.
 	for side in [-1.0, 1.0]:
 		var service_positions: Array[float] = [-5.0, 4.0] if side < 0.0 else [-8.0, 7.0]
@@ -617,6 +635,9 @@ func _add_room_details(root: Node3D) -> void:
 		_add_box(root, "Полотно_картины_" + number, Vector3(0.035, 0.58, 0.76),
 			Vector3(side * 7.175, 2.10, z + 0.80), fabric_material)
 
+		_add_security_camera(root, "Камера_Номер_" + number,
+			Vector3(side * 6.85, 2.55, z + 1.60), Vector3(side * 4.55, 1.0, z - 0.60))
+
 		# Bedding, curtains and everyday room objects add scale and lived-in detail.
 		_add_box(root, "Изголовье_" + number, Vector3(0.18, 0.88, 1.52),
 			Vector3(side * 6.58, 0.78, z - 0.55), wood_material)
@@ -698,6 +719,19 @@ func _add_sphere(root: Node3D, node_name: String, radius: float, material: Mater
 	instance.position = pos
 	root.add_child(instance)
 	return instance
+
+func _add_security_camera(root: Node3D, node_name: String, pos: Vector3, target: Vector3) -> void:
+	var mount := Node3D.new()
+	mount.name = node_name
+	mount.position = pos
+	root.add_child(mount)
+	mount.look_at(target, Vector3.UP)
+	_add_box(mount, node_name + "_Корпус", Vector3(0.28, 0.12, 0.18), Vector3.ZERO, security_camera_material)
+	_add_box(mount, node_name + "_Крепление", Vector3(0.08, 0.16, 0.08), Vector3(0.0, 0.10, 0.025), trim_material)
+	var lens := _add_sphere(mount, node_name + "_Объектив", 0.047, security_lens_material, Vector3(0.0, 0.0, -0.105))
+	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var indicator := _add_sphere(mount, node_name + "_Индикатор", 0.012, night_window_light_material, Vector3(0.105, 0.025, -0.094))
+	indicator.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _add_post_processing(root: Node) -> void:
 	var player := root.get_node_or_null("Player")
