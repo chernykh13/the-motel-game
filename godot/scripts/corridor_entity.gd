@@ -19,6 +19,7 @@ func _ready() -> void:
 		player = players[0] as CharacterBody3D
 		flashlight = player.get_node_or_null("Head/Camera3D/Flashlight") as SpotLight3D
 		camera = player.get_node_or_null("Head/Camera3D") as Camera3D
+		look_at(Vector3(player.global_position.x, global_position.y, player.global_position.z), Vector3.UP)
 	if hunt_enabled:
 		state = "stalking"
 		state_timer = 3.5
