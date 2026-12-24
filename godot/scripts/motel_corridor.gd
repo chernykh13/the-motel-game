@@ -6,6 +6,7 @@ const LIGHT_SWITCH_SCRIPT := preload("res://scripts/room_light_switch.gd")
 const DRAWER_SCRIPT := preload("res://scripts/room_drawer.gd")
 const SUPPLY_TERMINAL_SCRIPT := preload("res://scripts/supply_shop_terminal.gd")
 const SUPPLY_TASK_SCRIPT := preload("res://scripts/supply_maintenance_task.gd")
+const WEATHERED_SURFACE_SHADER := preload("res://shaders/weathered_surface.gdshader")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -41,6 +42,17 @@ func _material(color: Color, roughness: float = 0.92) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = roughness
 	return material
+
+func _weathered_material(color: Color, roughness: float = 0.92, stain_scale: float = 0.42, wear_strength: float = 0.20, wetness: float = 0.0) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = WEATHERED_SURFACE_SHADER
+	material.set_shader_parameter("base_color", color)
+	material.set_shader_parameter("surface_roughness", roughness)
+	material.set_shader_parameter("stain_scale", stain_scale)
+	material.set_shader_parameter("wear_strength", wear_strength)
+	material.set_shader_parameter("wetness", wetness)
+	return material
+
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, node_name: String) -> MeshInstance3D:
 	var body := StaticBody3D.new()
@@ -81,23 +93,37 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.012, 0.014, 0.018)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.12, 0.14, 0.17)
-	environment.ambient_light_energy = 0.28
+	environment.ambient_light_color = Color(0.12, 0.17, 0.15)
+	environment.ambient_light_energy = 0.23
+	environment.fog_enabled = true
+	environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	environment.fog_light_color = Color(0.055, 0.085, 0.075)
+	environment.fog_light_energy = 0.72
+	environment.fog_density = 0.012
+	environment.fog_aerial_perspective = 0.16
+	environment.fog_sky_affect = 0.0
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 0.94
+	environment.adjustment_contrast = 1.12
+	environment.adjustment_saturation = 0.72
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.46
+	environment.glow_bloom = 0.06
 	world.environment = environment
 	add_child(world)
 
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-38.0, -25.0, 0.0)
-	moon.light_color = Color(0.48, 0.55, 0.68)
-	moon.light_energy = 0.22
+	moon.light_color = Color(0.39, 0.52, 0.49)
+	moon.light_energy = 0.20
 	moon.shadow_enabled = false
 	add_child(moon)
 
 func _build_corridor() -> void:
-	var floor_mat := _material(Color(0.105, 0.095, 0.083))
-	var wall_mat := _material(Color(0.19, 0.17, 0.145))
-	var ceiling_mat := _material(Color(0.075, 0.073, 0.068))
+	var floor_mat := _weathered_material(Color(0.105, 0.095, 0.083), 0.94, 0.48, 0.25)
+	var wall_mat := _weathered_material(Color(0.19, 0.17, 0.145), 0.96, 0.30, 0.22)
+	var ceiling_mat := _weathered_material(Color(0.075, 0.073, 0.068), 0.98, 0.36, 0.16)
 	var trim_mat := _material(Color(0.29, 0.19, 0.105))
 
 	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, -0.1, 0.0), floor_mat, "Коридор_Пол")
@@ -173,9 +199,9 @@ func _build_side_wall(side: float, material: Material) -> void:
 		)
 
 func _build_rooms() -> void:
-    var room_floor := _material(Color(0.13, 0.115, 0.095))
-    var room_wall := _material(Color(0.22, 0.19, 0.155))
-    var room_ceiling := _material(Color(0.09, 0.085, 0.075))
+    var room_floor := _weathered_material(Color(0.13, 0.115, 0.095), 0.94, 0.52, 0.22)
+    var room_wall := _weathered_material(Color(0.22, 0.19, 0.155), 0.96, 0.34, 0.19)
+    var room_ceiling := _weathered_material(Color(0.09, 0.085, 0.075), 0.98, 0.40, 0.14)
     var bed_base := _material(Color(0.16, 0.12, 0.10))
     var wood := _material(Color(0.20, 0.12, 0.075))
     var mirror := _material(Color(0.08, 0.11, 0.13), 0.28)
@@ -524,8 +550,8 @@ func _spawn_player() -> void:
 
 
 func _build_service_room() -> void:
-    var floor_mat := _material(Color(0.105, 0.11, 0.105))
-    var wall_mat := _material(Color(0.16, 0.17, 0.16))
+    var floor_mat := _weathered_material(Color(0.105, 0.11, 0.105), 0.94, 0.56, 0.28)
+    var wall_mat := _weathered_material(Color(0.16, 0.17, 0.16), 0.96, 0.34, 0.20)
     var metal := _material(Color(0.31, 0.33, 0.32), 0.48)
     var dark_metal := _material(Color(0.09, 0.105, 0.105), 0.5)
     var white := _material(Color(0.67, 0.66, 0.60))
@@ -651,8 +677,8 @@ func _build_service_maintenance_tasks(service_light: OmniLight3D) -> void:
 
 
 func _build_lobby() -> void:
-    var floor_mat := _material(Color(0.20, 0.19, 0.17))
-    var wall_mat := _material(Color(0.24, 0.22, 0.19))
+    var floor_mat := _weathered_material(Color(0.20, 0.19, 0.17), 0.92, 0.46, 0.20)
+    var wall_mat := _weathered_material(Color(0.24, 0.22, 0.19), 0.95, 0.32, 0.16)
     var trim := _material(Color(0.34, 0.22, 0.12))
     var wood := _material(Color(0.16, 0.105, 0.07))
     var upholstery := _material(Color(0.23, 0.12, 0.11))
@@ -762,8 +788,8 @@ func _build_supply_shop_terminal() -> void:
 	terminal.add_child(screen_label)
 
 func _build_parking_and_exterior() -> void:
-    var asphalt := _material(Color(0.075, 0.082, 0.087))
-    var concrete := _material(Color(0.29, 0.29, 0.27))
+    var asphalt := _weathered_material(Color(0.075, 0.082, 0.087), 0.56, 0.34, 0.28, 0.52)
+    var concrete := _weathered_material(Color(0.29, 0.29, 0.27), 0.92, 0.50, 0.18)
     var line_mat := _material(Color(0.72, 0.68, 0.54))
     var grass := _material(Color(0.055, 0.095, 0.07))
     var dark_metal := _material(Color(0.075, 0.085, 0.09), 0.45)
@@ -986,8 +1012,9 @@ func _start_ambient_animations() -> void:
 			var tween := create_tween()
 			tween.set_loops()
 			tween.tween_interval(randf_range(3.0, 8.0))
-			tween.tween_property(light, "light_energy", original_energy * randf_range(0.90, 0.97), 0.07)
-			tween.tween_property(light, "light_energy", original_energy, randf_range(0.12, 0.24))
+			tween.tween_property(light, "light_energy", original_energy * randf_range(0.62, 0.80), 0.055)
+			tween.tween_property(light, "light_energy", original_energy * randf_range(0.91, 1.03), randf_range(0.08, 0.14))
+			tween.tween_property(light, "light_energy", original_energy, randf_range(0.16, 0.28))
 	# Plants and curtains move only slightly, as if air is circulating through the building.
 	for node in get_tree().get_nodes_in_group("ambient_sway"):
 		if node is Node3D:
