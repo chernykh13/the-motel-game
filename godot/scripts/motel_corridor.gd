@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
 const LIGHT_SWITCH_SCRIPT := preload("res://scripts/room_light_switch.gd")
+const DRAWER_SCRIPT := preload("res://scripts/room_drawer.gd")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -186,6 +187,7 @@ func _build_rooms() -> void:
 		_box(self, Vector3(2.0, 0.45, 1.35), Vector3(side * 5.55, 0.23, room_z - 0.55), bed_base, "Кровать_" + number)
 		_box(self, Vector3(1.92, 0.16, 1.28), Vector3(side * 5.55, 0.53, room_z - 0.55), bed_cover, "Покрывало_" + number)
 		_box(self, Vector3(0.9, 0.82, 0.48), Vector3(side * 6.62, 0.41, room_z + 1.45), wood, "Тумба_" + number)
+		_build_room_drawer(side, room_z, number)
 		_box(self, Vector3(0.72, 0.95, 0.07), Vector3(side * 7.23, 1.8, room_z - 0.75), mirror, "Зеркало_" + number)
 
 		var lamp := OmniLight3D.new()
@@ -196,6 +198,35 @@ func _build_rooms() -> void:
 		lamp.shadow_enabled = false
 		add_child(lamp)
 		_build_room_light_switch(side, room_z, number, lamp)
+
+
+func _build_room_drawer(side: float, room_z: float, number: String) -> void:
+	var drawer := StaticBody3D.new()
+	drawer.name = "Ящик_Тумбы_Номера_" + number
+	drawer.position = Vector3(side * 6.14, 0.63, room_z + 1.45)
+	drawer.set_script(DRAWER_SCRIPT)
+	drawer.set("room_number", number)
+	drawer.set("slide_direction", -side)
+	drawer.add_to_group("interactable")
+	add_child(drawer)
+
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.18, 0.28, 0.42)
+	collision.shape = shape
+	drawer.add_child(collision)
+
+	var assembly := Node3D.new()
+	assembly.name = "Выдвижная_Часть"
+	drawer.add_child(assembly)
+	drawer.set("drawer_visual", assembly)
+
+	var drawer_wood := _material(Color(0.16, 0.095, 0.055))
+	var dark_wood := _material(Color(0.055, 0.038, 0.027))
+	var brass := _material(Color(0.58, 0.40, 0.19), 0.38)
+	_visual_box(assembly, Vector3(0.07, 0.22, 0.40), Vector3(-side * 0.045, 0.0, 0.0), drawer_wood, "Фасад_Ящика")
+	_visual_box(assembly, Vector3(0.025, 0.15, 0.30), Vector3(-side * 0.085, -0.02, 0.0), dark_wood, "Внутренность_Ящика")
+	_visual_box(assembly, Vector3(0.025, 0.045, 0.12), Vector3(-side * 0.09, 0.0, 0.0), brass, "Ручка_Ящика")
 
 func _build_room_light_switch(side: float, room_z: float, number: String, room_light: OmniLight3D) -> void:
 	var switch := StaticBody3D.new()
