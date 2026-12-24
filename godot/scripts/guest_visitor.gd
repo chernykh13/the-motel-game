@@ -3,6 +3,7 @@ extends StaticBody3D
 var guest_name: String = "Незнакомец"
 var guest_detail: String = ""
 var guest_clue: String = ""
+var suspicious: bool = false
 var manager: Node
 var decided: bool = false
 
@@ -10,6 +11,7 @@ func setup(data: Dictionary, motel_manager: Node) -> void:
 	guest_name = str(data.get("name", "Незнакомец"))
 	guest_detail = str(data.get("detail", "Просит номер на одну ночь."))
 	guest_clue = str(data.get("clue", ""))
+	suspicious = bool(data.get("suspicious", false))
 	manager = motel_manager
 
 func _ready() -> void:
