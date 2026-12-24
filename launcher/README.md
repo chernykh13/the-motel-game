@@ -13,6 +13,6 @@ Build a Windows installer with npm install followed by npm run dist. The install
 
 The release workflow .github/workflows/launcher-release.yml builds Godot and Electron and publishes both files to GitHub Releases. Each workflow run creates a newer launcher version using the workflow run number. The release description includes GAME_VERSION=<short-git-hash> from the latest commit that changed the godot folder. Launcher-only changes therefore do not force a full game reinstall.
 
-The renderer runs with context isolation, Node integration disabled, and sandboxing enabled. Main-process file paths are fixed by the launcher; no arbitrary install paths or URLs are accepted from the UI.
+The renderer runs with context isolation, Node integration disabled, and sandboxing enabled. Main-process file paths are fixed by the launcher; no arbitrary install paths or URLs are accepted from the UI. Before installation, the launcher verifies the archive size and SHA-256 digest published by GitHub Releases. It installs into a staging directory and only swaps the current game folder after the archive has passed integrity and file checks.
 
 The Windows installer is currently unsigned. Windows may show a SmartScreen reputation prompt because the project does not have a code-signing certificate.
