@@ -18,7 +18,7 @@ function setProgress(phase, percent, detail) {
   progressWrap.hidden = false;
   progressBar.style.width = percent + '%';
   progressValue.textContent = percent + '%';
-  progressLabel.textContent = phase === 'download' ? 'ЗАГРУЗКА ИГРЫ' : phase === 'extract' ? 'РАСПАКОВКА' : phase === 'launcher' ? 'ОБНОВЛЕНИЕ ЛАУНЧЕРА' : 'ГОТОВО';
+  progressLabel.textContent = phase === 'download' ? 'ЗАГРУЗКА ИГРЫ' : phase === 'verify' ? 'ПРОВЕРКА АРХИВА' : phase === 'extract' ? 'РАСПАКОВКА' : phase === 'launcher' ? 'ОБНОВЛЕНИЕ ЛАУНЧЕРА' : 'ГОТОВО';
   if (detail) setStatus(detail);
   if (phase === 'complete') {
     progressValue.textContent = 'ГОТОВО';
