@@ -273,7 +273,9 @@ func _style_existing_geometry(root: Node) -> void:
 
 		if "ковров" in key or "ковёр" in key:
 			mesh_instance.material_override = carpet_material
-		elif "покрывал" in key or "матрас" in key:
+		elif "штора" in key or "одеяло" in key:
+			mesh_instance.material_override = curtain_material
+		elif "покрывал" in key or "матрас" in key or "подушка" in key:
 			mesh_instance.material_override = fabric_material
 		elif "потолок" in key:
 			mesh_instance.material_override = ceiling_material
