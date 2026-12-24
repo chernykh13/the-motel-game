@@ -14,7 +14,8 @@ func _check(condition: bool, message: String) -> bool:
 
 
 func _run_tests() -> void:
-    var state := root.get_node("MotelState")
+    var state: Node = load("res://scripts/motel_state.gd").new()
+    root.add_child(state)
     state.set("patrol_started", false)
     state.set("patrol_finished", false)
     state.set("patrol_index", 0)
@@ -53,7 +54,7 @@ func _run_tests() -> void:
     if not _check(int(state.get("patrol_index")) == stop_ids.size(), "Final patrol progress is incorrect."):
         return
 
-    var reloaded_state := load("res://scripts/motel_state.gd").new()
+    var reloaded_state: Node = load("res://scripts/motel_state.gd").new()
     root.add_child(reloaded_state)
     if not _check(bool(reloaded_state.get("patrol_finished")), "Finished patrol state was not saved to disk."):
         return
