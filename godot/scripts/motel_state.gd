@@ -208,7 +208,8 @@ func complete_patrol_stop(stop_id: String) -> bool:
 	patrol_index += 1
 	if patrol_index >= PATROL_STOPS.size():
 		patrol_finished = true
-	patrol_started = false
+		patrol_started = false
+	save_game()
 	return true
 
 func get_patrol_summary() -> String:
