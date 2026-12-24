@@ -136,7 +136,7 @@ func get_patrol_summary() -> String:
 	if patrol_finished:
 		return "НОЧНОЙ ОБХОД ЗАВЕРШЁН  •  %d/%d ТОЧЕК" % [PATROL_STOPS.size(), PATROL_STOPS.size()]
 	if not patrol_started:
-		return "ОБХОД НЕ НАЧАТ  •  ПОДОЙДИ К РЕСЕПШЕНУ И НАЖМИ P"
+		return "ОБХОД НЕ НАЧАТ  •  ВОЗЬМИ ПЛАНШЕТ НА РЕСЕПШЕНЕ"
 	var current_stop := get_patrol_current_stop()
 	var stop_name := str(current_stop.get("name", ""))
 	return "НОЧНОЙ ОБХОД  •  %d/%d  •  СЛЕДУЮЩАЯ ТОЧКА: %s" % [patrol_index, PATROL_STOPS.size(), stop_name]
