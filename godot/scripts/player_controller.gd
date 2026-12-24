@@ -43,6 +43,11 @@ var current_interaction_id: int = 0
 var current_room_number: String = ""
 var room_report_open: bool = false
 var room_journal_open: bool = false
+var patrol_tablet_taken: bool = false
+var patrol_map_open: bool = false
+var patrol_map_panel: PanelContainer
+var patrol_map_text: Label
+var carried_tablet: Node3D
 
 func _ready() -> void:
 	camera_rest_position = camera.position
@@ -51,6 +56,8 @@ func _ready() -> void:
 	hint.modulate.a = 0.58
 	reticle.pivot_offset = reticle.size * 0.5
 	_set_mouse_captured(true)
+	add_to_group("player")
+	_create_patrol_map_ui()
 	flashlight.visible = true
 	status_label.text = MotelState.get_status_summary()
 	MotelState.status_changed.connect(_on_motel_status_changed)
@@ -83,8 +90,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_room_journal()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
-		_register_patrol_checkpoint()
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M and patrol_tablet_taken:
+		_toggle_patrol_map()
 		get_viewport().set_input_as_handled()
 		return
 
@@ -118,6 +125,9 @@ func _physics_process(delta: float) -> void:
 	_update_room_report_context()
 	_update_camera_feedback(delta, sprinting, input_dir)
 	_update_hint(delta)
+	_update_patrol_checkpoint_automatically()
+	if patrol_map_open:
+		_refresh_patrol_map()
 
 func _update_camera_feedback(delta: float, sprinting: bool, input_dir: Vector2) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
@@ -194,8 +204,12 @@ func _update_hint(delta: float) -> void:
 	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")   •   J — журнал"
 	if not current_room_number.is_empty():
 		hint.text += "   •   R — отчёт комнаты"
-	if not MotelState.patrol_finished:
-		hint.text += "   •   P — отметка обхода"
+	if not patrol_tablet_taken:
+		hint.text += "   •   Планшет — на стойке ресепшена"
+	elif patrol_map_open:
+		hint.text += "   •   M — закрыть карту"
+	else:
+		hint.text += "   •   M — карта обхода"
 
 func _animate_interaction_focus(focused: bool) -> void:
 	if is_instance_valid(reticle_tween):
@@ -239,13 +253,109 @@ func _get_patrol_zone() -> String:
 		return "parking"
 	return ""
 
-func _register_patrol_checkpoint() -> void:
-	var zone := _get_patrol_zone()
+func open_patrol_tablet() -> void:
+	if patrol_tablet_taken:
+		return
+	patrol_tablet_taken = true
 	if not MotelState.patrol_started and not MotelState.patrol_finished:
-		if zone != "lobby":
-			return
 		MotelState.start_patrol()
-		_update_patrol_ui()
+	_create_carried_tablet()
+	patrol_map_open = true
+	patrol_map_panel.visible = true
+	_set_mouse_captured(false)
+	_update_patrol_ui()
+	_refresh_patrol_map()
+
+func _create_carried_tablet() -> void:
+	carried_tablet = Node3D.new()
+	carried_tablet.name = "Планшет_В_Руках"
+	camera.add_child(carried_tablet)
+	carried_tablet.position = Vector3(0.34, -0.30, -0.56)
+	carried_tablet.rotation_degrees = Vector3(-12.0, -8.0, -8.0)
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(0.28, 0.018, 0.20)
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = Color(0.075, 0.085, 0.09)
+	body_material.metallic = 0.55
+	body_material.roughness = 0.38
+	var body_instance := MeshInstance3D.new()
+	body_instance.mesh = body_mesh
+	body_instance.material_override = body_material
+	carried_tablet.add_child(body_instance)
+	var screen_mesh := BoxMesh.new()
+	screen_mesh.size = Vector3(0.255, 0.004, 0.175)
+	var screen_material := StandardMaterial3D.new()
+	screen_material.albedo_color = Color(0.12, 0.22, 0.22)
+	screen_material.emission_enabled = true
+	screen_material.emission = Color(0.08, 0.20, 0.18)
+	screen_material.emission_energy_multiplier = 0.55
+	var screen_instance := MeshInstance3D.new()
+	screen_instance.mesh = screen_mesh
+	screen_instance.material_override = screen_material
+	screen_instance.position.y = 0.011
+	carried_tablet.add_child(screen_instance)
+
+func _create_patrol_map_ui() -> void:
+	patrol_map_panel = PanelContainer.new()
+	patrol_map_panel.name = "PatrolTabletMap"
+	patrol_map_panel.visible = false
+	patrol_map_panel.set_anchors_preset(Control.PRESET_CENTER)
+	patrol_map_panel.position = Vector2(-270.0, -250.0)
+	patrol_map_panel.size = Vector2(540.0, 500.0)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.035, 0.047, 0.052, 0.97)
+	panel_style.border_color = Color(0.31, 0.43, 0.40, 1.0)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(8)
+	panel_style.content_margin_left = 22.0
+	panel_style.content_margin_right = 22.0
+	panel_style.content_margin_top = 18.0
+	panel_style.content_margin_bottom = 18.0
+	patrol_map_panel.add_theme_stylebox_override("panel", panel_style)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	patrol_map_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "MOTEL SECURITY  /  НОЧНОЙ ОБХОД"
+	heading.add_theme_color_override("font_color", Color(0.73, 0.82, 0.77))
+	heading.add_theme_font_size_override("font_size", 16)
+	layout.add_child(heading)
+	var subtitle := Label.new()
+	subtitle.text = "МАРШРУТ ПРОВЕРКИ  •  СМЕНА 01"
+	subtitle.add_theme_color_override("font_color", Color(0.48, 0.60, 0.57))
+	subtitle.add_theme_font_size_override("font_size", 11)
+	layout.add_child(subtitle)
+	var separator := HSeparator.new()
+	layout.add_child(separator)
+	patrol_map_text = Label.new()
+	patrol_map_text.custom_minimum_size = Vector2(490.0, 330.0)
+	patrol_map_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	patrol_map_text.add_theme_color_override("font_color", Color(0.86, 0.89, 0.85))
+	patrol_map_text.add_theme_font_size_override("font_size", 15)
+	layout.add_child(patrol_map_text)
+	var footer := Label.new()
+	footer.text = "M — закрыть планшет   •   ESC — освободить курсор"
+	footer.add_theme_color_override("font_color", Color(0.58, 0.65, 0.62))
+	footer.add_theme_font_size_override("font_size", 11)
+	layout.add_child(footer)
+	$HUD.add_child(patrol_map_panel)
+
+func _toggle_patrol_map() -> void:
+	patrol_map_open = not patrol_map_open
+	patrol_map_panel.visible = patrol_map_open
+	_set_mouse_captured(not patrol_map_open)
+	if patrol_map_open:
+		_refresh_patrol_map()
+
+func _refresh_patrol_map() -> void:
+	if not is_instance_valid(patrol_map_text):
+		return
+	patrol_map_text.text = MotelState.get_patrol_tablet_report()
+
+func _update_patrol_checkpoint_automatically() -> void:
+	if not patrol_tablet_taken or not MotelState.patrol_started:
+		return
+	var zone := _get_patrol_zone()
 	var stop := MotelState.get_patrol_current_stop()
 	if stop.is_empty() or zone != str(stop.get("id", "")):
 		return
@@ -253,6 +363,7 @@ func _register_patrol_checkpoint() -> void:
 		MotelState.mark_room_inspected(zone.trim_prefix("room_"))
 	MotelState.complete_patrol_stop(zone)
 	_update_patrol_ui()
+	_refresh_patrol_map()
 
 func _update_patrol_ui() -> void:
 	patrol_label.text = MotelState.get_patrol_summary()
