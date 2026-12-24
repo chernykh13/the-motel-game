@@ -601,8 +601,9 @@ func _spawn_next_guest() -> void:
 	var visitor := StaticBody3D.new()
 	visitor.set_script(GUEST_SCRIPT)
 	visitor.call("setup", guests[guest_index], self)
-	visitor.position = Vector3(0.0, 0.0, 6.65)
+	visitor.position = Vector3(0.0, 0.0, -10.0)
 	add_child(visitor)
+	visitor.call("arrive_to", 6.65, 4.5)
 	if player_ref and player_ref.has_method("set_objective"):
 		player_ref.call("set_objective", "ДЕНЬ 01  •  ПОСЕТИТЕЛЬ " + str(guest_index + 1) + "/3")
 
