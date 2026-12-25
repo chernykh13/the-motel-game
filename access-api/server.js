@@ -235,7 +235,7 @@ async function handle(req, res) {
       'SELECT u.id, u.username, u.display_name, u.created_at, ' +
       '(SELECT ar.status FROM access_requests ar WHERE ar.user_id = u.id ORDER BY ar.requested_at DESC LIMIT 1) AS request_status, ' +
       '(SELECT ar.requested_at FROM access_requests ar WHERE ar.user_id = u.id ORDER BY ar.requested_at DESC LIMIT 1) AS requested_at, ' +
-      "COALESCE(array_agg(e.game_id) FILTER (WHERE e.revoked_at IS NULL), ARRAY[]::varchar[]) AS game_ids " +
+      "COALESCE(array_agg(e.game_id) FILTER (WHERE e.revoked_at IS NULL AND e.game_id IS NOT NULL), ARRAY[]::varchar[]) AS game_ids " +
       'FROM users u LEFT JOIN entitlements e ON e.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 200'
     );
     return json(res, 200, { users: result.rows.map(row => ({
