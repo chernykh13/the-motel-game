@@ -15,7 +15,10 @@ const WEATHERED_SURFACE_SHADER := preload("res://shaders/weathered_surface.gdsha
 const AMBIENT_AUDIO_SCRIPT := preload("res://scripts/ambient_audio.gd")
 const REGISTRATION_TERMINAL_SCRIPT := preload("res://scripts/registration_terminal.gd")
 const PATROL_TABLET_SCRIPT := preload("res://scripts/patrol_tablet_pickup.gd")
-const WALLPAPER_TEXTURE := preload("res://textures/faded_wallpaper.svg")
+const WALLPAPER_TEXTURE := preload("res://textures/motel_wallpaper.svg")
+const CARPET_TEXTURE := preload("res://textures/motel_carpet.svg")
+const WOOD_TEXTURE := preload("res://textures/motel_wood.svg")
+const TILE_TEXTURE := preload("res://textures/motel_tile.svg")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -269,6 +272,20 @@ func _weathered_material(color: Color, roughness: float = 0.92, stain_scale: flo
 	return material
 
 
+func _textured_weathered_material(color: Color, texture: Texture2D, roughness: float = 0.92, wear: float = 0.20, wetness: float = 0.0, pattern_strength: float = 0.65, pattern_scale: float = 5.0) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = WEATHERED_SURFACE_SHADER
+	material.set_shader_parameter("base_color", color)
+	material.set_shader_parameter("surface_roughness", roughness)
+	material.set_shader_parameter("stain_scale", 0.58)
+	material.set_shader_parameter("wear_strength", wear)
+	material.set_shader_parameter("wetness", wetness)
+	material.set_shader_parameter("surface_pattern", texture)
+	material.set_shader_parameter("pattern_strength", pattern_strength)
+	material.set_shader_parameter("pattern_scale", pattern_scale)
+	return material
+
+
 func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, node_name: String) -> MeshInstance3D:
 	var body := StaticBody3D.new()
 	body.name = node_name + "_Body"
@@ -423,7 +440,7 @@ func _build_corridor() -> void:
 	var floor_mat := _weathered_material(Color(0.105, 0.095, 0.083), 0.94, 0.48, 0.25)
 	var wall_mat := _weathered_material(Color(0.19, 0.17, 0.145), 0.96, 0.30, 0.22, 0.0, 0.28, 12.0)
 	var ceiling_mat := _weathered_material(Color(0.075, 0.073, 0.068), 0.98, 0.36, 0.16)
-	var trim_mat := _material(Color(0.29, 0.19, 0.105))
+	var trim_mat := _textured_weathered_material(Color(0.54, 0.39, 0.26), WOOD_TEXTURE, 0.72, 0.18, 0.0, 0.72, 7.0)
 
 	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, -0.1, 0.0), floor_mat, "Коридор_Пол")
 	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, 3.2, 0.0), ceiling_mat, "Коридор_Потолок")
@@ -444,10 +461,10 @@ func _build_corridor() -> void:
 		_box(self, Vector3(0.48, 0.06, 0.22), Vector3(0.0, 2.94, z), trim_mat, "Плафон")
 
 func _build_corridor_details() -> void:
-	var carpet_mat := _material(Color(0.105, 0.025, 0.026))
-	var carpet_border := _material(Color(0.34, 0.19, 0.105))
-	var baseboard_mat := _material(Color(0.25, 0.16, 0.095))
-	var fixture_mat := _material(Color(0.18, 0.13, 0.085), 0.48)
+	var carpet_mat := _textured_weathered_material(Color(0.62, 0.48, 0.43), CARPET_TEXTURE, 0.98, 0.18, 0.0, 0.92, 18.0)
+	var carpet_border := _textured_weathered_material(Color(0.62, 0.48, 0.32), WOOD_TEXTURE, 0.82, 0.16, 0.0, 0.75, 8.0)
+	var baseboard_mat := _textured_weathered_material(Color(0.48, 0.34, 0.23), WOOD_TEXTURE, 0.78, 0.22, 0.0, 0.82, 9.0)
+	var fixture_mat := _textured_weathered_material(Color(0.35, 0.24, 0.16), WOOD_TEXTURE, 0.55, 0.12, 0.0, 0.72, 2.0)
 
 	_visual_box(self, Vector3(2.12, 0.025, 20.7), Vector3(0.0, 0.016, 0.0), carpet_mat, "Ковровая_Дорожка")
 	_visual_box(self, Vector3(0.055, 0.009, 20.7), Vector3(-1.035, 0.034, 0.0), carpet_border, "Край_Ковра_Л")
@@ -464,6 +481,93 @@ func _build_corridor_details() -> void:
 		diffuser.emission = Color(0.72, 0.34, 0.12)
 		diffuser.emission_energy_multiplier = 0.35
 		_visual_box(self, Vector3(0.48, 0.025, 0.22), Vector3(0.0, 2.82, z), diffuser, "Стекло_Светильника")
+
+
+
+	_build_corridor_wall_finish()
+
+
+func _build_corridor_wall_finish() -> void:
+	var panel_wood := _textured_weathered_material(Color(0.24, 0.15, 0.105), WOOD_TEXTURE, 0.76, 0.20, 0.0, 0.72, 2.2)
+	var panel_inset := _textured_weathered_material(Color(0.18, 0.12, 0.095), WOOD_TEXTURE, 0.82, 0.24, 0.0, 0.68, 2.8)
+	var brass := _material(Color(0.48, 0.34, 0.18), 0.38)
+	var canvas := _textured_weathered_material(Color(0.38, 0.34, 0.27), WALLPAPER_TEXTURE, 0.96, 0.28, 0.0, 0.36, 2.0)
+
+	var panel_centers := {
+		-1.0: [-10.15, -4.5, 3.5, 9.25],
+		1.0: [-8.15, -0.5, 7.65]
+	}
+	for side in [-1.0, 1.0]:
+		# Continuous chair rail and lower dado panels break up the long corridor walls.
+		_visual_box(self, Vector3(0.085, 0.10, 21.3), Vector3(side * 2.075, 1.02, 0.0), brass, "Латунный_Поручень")
+		_visual_box(self, Vector3(0.075, 0.075, 21.3), Vector3(side * 2.075, 0.24, 0.0), panel_wood, "Нижний_Плинтус")
+		for center in panel_centers[side]:
+			var panel := _visual_box(self, Vector3(0.045, 0.66, 1.12), Vector3(side * 2.078, 0.62, center), panel_inset, "Деревянная_Панель")
+			panel.rotation.y = 0.0
+			_visual_box(self, Vector3(0.035, 0.70, 0.055), Vector3(side * 2.045, 0.62, center - 0.57), brass, "Рамка_Панели")
+			_visual_box(self, Vector3(0.035, 0.70, 0.055), Vector3(side * 2.045, 0.62, center + 0.57), brass, "Рамка_Панели")
+			_visual_box(self, Vector3(0.035, 0.055, 1.18), Vector3(side * 2.045, 0.97, center), brass, "Рамка_Панели")
+			_visual_box(self, Vector3(0.035, 0.055, 1.18), Vector3(side * 2.045, 0.27, center), brass, "Рамка_Панели")
+
+	# Framed, abstract wall art: decorative set dressing only, no story clues.
+	for entry in [
+		{"side": -1.0, "z": -4.5},
+		{"side": -1.0, "z": 3.5},
+		{"side": 1.0, "z": -8.15},
+		{"side": 1.0, "z": -0.5},
+		{"side": 1.0, "z": 7.65}
+	]:
+		var side: float = entry["side"]
+		var z: float = entry["z"]
+		_visual_box(self, Vector3(0.09, 0.82, 0.70), Vector3(side * 2.08, 2.05, z), panel_wood, "Рама_Картины_Коридор")
+		_visual_box(self, Vector3(0.035, 0.68, 0.56), Vector3(side * 2.025, 2.05, z), canvas, "Холст_Картины_Коридор")
+		_visual_box(self, Vector3(0.018, 0.38, 0.16), Vector3(side * 2.002, 2.10, z - 0.08), brass, "Абстрактный_Орнамент")
+		_visual_box(self, Vector3(0.018, 0.15, 0.25), Vector3(side * 2.001, 1.92, z + 0.11), panel_inset, "Абстрактный_Орнамент")
+
+	# Warm wall sconces create pools of light across the worn wallpaper.
+	for entry in [
+		{"side": -1.0, "z": -10.0},
+		{"side": -1.0, "z": 2.5},
+		{"side": -1.0, "z": 9.5},
+		{"side": 1.0, "z": -9.0},
+		{"side": 1.0, "z": -2.0},
+		{"side": 1.0, "z": 5.5},
+		{"side": 1.0, "z": 10.0}
+	]:
+		var side: float = entry["side"]
+		var z: float = entry["z"]
+		_visual_box(self, Vector3(0.10, 0.34, 0.24), Vector3(side * 2.08, 2.24, z), panel_wood, "Основание_Бра")
+		var shade := CylinderMesh.new()
+		shade.top_radius = 0.075
+		shade.bottom_radius = 0.12
+		shade.height = 0.27
+		shade.radial_segments = 12
+		var shade_instance := MeshInstance3D.new()
+		shade_instance.mesh = shade
+		shade_instance.material_override = _material(Color(0.77, 0.61, 0.40))
+		shade_instance.position = Vector3(side * 1.94, 2.26, z)
+		add_child(shade_instance)
+		var glow := _material(Color(0.95, 0.68, 0.40), 0.3)
+		glow.emission_enabled = true
+		glow.emission = Color(0.92, 0.45, 0.18)
+		glow.emission_energy_multiplier = 0.65
+		var bulb := MeshInstance3D.new()
+		var bulb_mesh := SphereMesh.new()
+		bulb_mesh.radius = 0.045
+		bulb.mesh = bulb_mesh
+		bulb.material_override = glow
+		bulb.position = Vector3(side * 1.90, 2.22, z)
+		add_child(bulb)
+		var light := OmniLight3D.new()
+		light.position = Vector3(side * 1.82, 2.22, z)
+		light.light_color = Color(1.0, 0.66, 0.42)
+		light.light_energy = 0.28
+		light.omni_range = 4.4
+		light.omni_attenuation = 1.8
+		light.shadow_enabled = true
+		add_child(light)
+		light.add_to_group("ambient_flicker")
+
 
 func _build_side_wall(side: float, material: Material) -> void:
 	var centers: Array[float] = []
@@ -501,8 +605,8 @@ func _build_rooms() -> void:
 	var room_floor := _weathered_material(Color(0.13, 0.115, 0.095), 0.94, 0.52, 0.22)
 	var room_wall := _weathered_material(Color(0.22, 0.19, 0.155), 0.96, 0.34, 0.19, 0.0, 0.32, 12.0)
 	var room_ceiling := _weathered_material(Color(0.09, 0.085, 0.075), 0.98, 0.40, 0.14)
-	var bed_base := _material(Color(0.16, 0.12, 0.10))
-	var wood := _material(Color(0.20, 0.12, 0.075))
+	var bed_base := _textured_weathered_material(Color(0.27, 0.20, 0.15), WOOD_TEXTURE, 0.84, 0.18, 0.0, 0.62, 6.0)
+	var wood := _textured_weathered_material(Color(0.43, 0.29, 0.18), WOOD_TEXTURE, 0.78, 0.20, 0.0, 0.76, 8.0)
 	var mirror := _material(Color(0.08, 0.11, 0.13), 0.28)
 	var accents: Array[Color] = [
 		Color(0.31, 0.16, 0.14),
@@ -715,8 +819,8 @@ func _build_room_window(side: float, room_z: float, number: String) -> void:
 
 
 func _build_room_bathroom(side: float, room_z: float, number: String) -> void:
-	var tile := _material(Color(0.36, 0.35, 0.31))
-	var wood := _material(Color(0.20, 0.12, 0.075))
+	var tile := _textured_weathered_material(Color(0.72, 0.68, 0.58), TILE_TEXTURE, 0.42, 0.12, 0.08, 0.86, 5.0)
+	var wood := _textured_weathered_material(Color(0.43, 0.29, 0.18), WOOD_TEXTURE, 0.78, 0.20, 0.0, 0.76, 2.6)
 	var porcelain := _material(Color(0.76, 0.75, 0.69), 0.28)
 	var chrome := _material(Color(0.42, 0.46, 0.46), 0.24)
 	var glass := StandardMaterial3D.new()
@@ -811,8 +915,8 @@ func _build_room_light_switch(side: float, room_z: float, number: String, room_l
 	switch.add_child(collision)
 
 func _build_doors() -> void:
-	var door_material := _material(Color(0.105, 0.065, 0.04))
-	var trim_material := _material(Color(0.31, 0.21, 0.12))
+	var door_material := _textured_weathered_material(Color(0.36, 0.23, 0.14), WOOD_TEXTURE, 0.72, 0.24, 0.0, 0.84, 6.0)
+	var trim_material := _textured_weathered_material(Color(0.56, 0.40, 0.25), WOOD_TEXTURE, 0.62, 0.16, 0.0, 0.68, 2.0)
 
 	for door_data in DOORS:
 		var side := float(door_data["side"])

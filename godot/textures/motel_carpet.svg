@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#342126"/>
+<g fill="none" stroke="#85504b" stroke-width="2" opacity=".36"><path d="M0 0L128 128 256 0M0 256L128 128 256 256M-128 128L0 0 128 128 0 256zM128 128L256 0 384 128 256 256z"/></g>
+<g fill="none" stroke="#b48b6b" stroke-width="1" opacity=".28"><path d="M0 32h256M0 96h256M0 160h256M0 224h256M32 0v256M96 0v256M160 0v256M224 0v256"/></g>
+<g fill="#c29b79" opacity=".17"><circle cx="12" cy="18" r="1.4"/><circle cx="48" cy="42" r="1"/><circle cx="92" cy="12" r="1.2"/><circle cx="136" cy="50" r="1.1"/><circle cx="198" cy="20" r="1.4"/><circle cx="238" cy="62" r="1"/><circle cx="24" cy="138" r="1.1"/><circle cx="70" cy="188" r="1.4"/><circle cx="124" cy="154" r="1"/><circle cx="180" cy="220" r="1.3"/><circle cx="234" cy="178" r="1.1"/><circle cx="34" cy="238" r="1.2"/></g>
+<g stroke="#160f13" stroke-width="1" opacity=".24"><path d="M4 72l18 3m16 38l22-2m24-60l14 2m20 116l16-3m18-56l18 2m14 94l22-4m-180 44l18-2"/></g>
+</svg>

@@ -3,7 +3,7 @@ run-name: THE MOTEL Windows x64 export
 
 on:
   push:
-    branches: ['feat/3d-godot-rebuild']
+    branches: ['feat/3d-godot-rebuild', 'feat/first-person-art-overhaul']
     paths:
       - 'godot/**'
       - '.github/workflows/windows-build.yml'
@@ -180,6 +180,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Publish stable game release
+        if: github.ref_name == 'feat/3d-godot-rebuild'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
