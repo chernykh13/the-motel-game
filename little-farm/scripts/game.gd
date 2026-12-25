@@ -6,14 +6,19 @@ const SAVE_PATH = "user://little_farm_save.json"
 var player: CharacterBody3D
 var hud: CanvasLayer
 var money := 35
-var inventory := {"carrot":0,"tomato":0,"pumpkin":0,"eggs":0,"seeds":8,"grass":0}
+var inventory := {"carrot":0,"tomato":0,"pumpkin":0,"strawberry":0,"eggs":0,"milk":0,"wool":0,"seeds":8,"grass":0}
 var tool_levels := {"hoe":1,"seed":1,"water":1,"harvest":1,"mower":1}
 var crop_plots: Array[Node] = []
 var selected_tool := "hoe"
 var day_number := 1
 var clock := 0.0
+var weather_timer := 0.0
+var rain_water_timer := 0.0
+var is_raining := false
+var rain_particles: CPUParticles3D
 func _ready() -> void:
     _environment()
+    _setup_weather()
     var world := Node3D.new()
     add_child(world)
     WorldBuilder.build(world,self)
@@ -38,6 +43,19 @@ func _process(delta: float) -> void:
         var t := fposmod(clock / 150.0, 1.0)
         sun.rotation_degrees.x = lerp(-18.0,-165.0,t)
         sun.light_energy = 0.35 + 0.8 * maxf(0.0,sin(t * TAU))
+    if rain_particles and player:
+        rain_particles.global_position = player.global_position + Vector3(0,9,0)
+    weather_timer += delta
+    if weather_timer >= 55.0:
+        weather_timer = 0.0
+        is_raining = randf() < 0.42
+        if rain_particles: rain_particles.emitting = is_raining
+        if hud: hud.toast("Пошёл дождь" if is_raining else "Дождь закончился")
+    if is_raining:
+        rain_water_timer += delta
+        if rain_water_timer >= 5.0:
+            rain_water_timer = 0.0
+            for plot in crop_plots: plot.water_from_rain()
     if hud and Engine.get_process_frames() % 20 == 0: hud.refresh()
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
@@ -71,6 +89,27 @@ func _environment() -> void:
     sun.shadow_enabled = true
     sun.directional_shadow_max_distance = 42
     add_child(sun)
+func _setup_weather() -> void:
+    rain_particles = CPUParticles3D.new()
+    rain_particles.amount = 180
+    rain_particles.lifetime = 0.8
+    rain_particles.emitting = false
+    rain_particles.direction = Vector3(0,-1,0)
+    rain_particles.spread = 4.0
+    rain_particles.initial_velocity_min = 10.0
+    rain_particles.initial_velocity_max = 15.0
+    rain_particles.gravity = Vector3(0,-1.0,0)
+    rain_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+    rain_particles.emission_box_extents = Vector3(15,0,15)
+    var drop := BoxMesh.new()
+    drop.size = Vector3(0.018,0.22,0.018)
+    rain_particles.mesh = drop
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.68,0.82,0.91,0.7)
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    rain_particles.material = material
+    add_child(rain_particles)
+
 func _ray():
     var camera := player.get_node("Head/Camera3D") as Camera3D
     var query := PhysicsRayQueryParameters3D.create(camera.global_position,camera.global_position-camera.global_basis.z*4.2)
@@ -93,13 +132,16 @@ func interact() -> void:
     elif hit.collider.has_method("interact"):
         hit.collider.interact(self)
 func _market_action() -> void:
-    var earned := int(inventory.carrot)*8 + int(inventory.tomato)*12 + int(inventory.pumpkin)*20 + int(inventory.eggs)*5
+    var earned := int(inventory.carrot)*8 + int(inventory.tomato)*12 + int(inventory.pumpkin)*20 + int(inventory.strawberry)*14 + int(inventory.eggs)*5 + int(inventory.milk)*15 + int(inventory.wool)*12
     if earned > 0:
         money += earned
         inventory.carrot = 0
         inventory.tomato = 0
         inventory.pumpkin = 0
+        inventory.strawberry = 0
         inventory.eggs = 0
+        inventory.milk = 0
+        inventory.wool = 0
         hud.toast("Продано на рынке: +$%d" % earned)
     elif int(inventory.seeds) < 8 and money >= 6:
         money -= 6
