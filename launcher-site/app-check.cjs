@@ -82,7 +82,17 @@ const latestGameRelease = {
   assets: [{ name: 'THE_MOTEL-Windows-x64.zip', browser_download_url: 'https://example.test/game.zip' }]
 };
 
-test('website chooses the newest game build and the stable PLAYDECK installer independently', async () => {
+const stableGameRelease = {
+  draft: false,
+  prerelease: false,
+  tag_name: 'game-9444767-174',
+  published_at: '2026-12-25T01:04:35Z',
+  html_url: 'https://github.com/chernykh13/the-motel-game/releases/tag/game-9444767-174',
+  body: 'Stable Windows x64 release of THE MOTEL.\\n\\nGAME_VERSION=9444767\\n\\nThis release includes the game only.',
+  assets: [{ name: 'THE_MOTEL-Windows-x64.zip', browser_download_url: 'https://example.test/stable-game.zip', size: 30361732 }]
+};
+
+test('website chooses the newest stable or preview game-* build and the stable PLAYDECK installer independently', async () => {
   const olderGameRelease = {
     ...latestGameRelease,
     tag_name: 'game-1111111-150',
@@ -98,6 +108,7 @@ test('website chooses the newest game build and the stable PLAYDECK installer in
     olderGameRelease,
     launcherRelease,
     latestGameRelease,
+    stableGameRelease,
     draftGameRelease
   ]);
 
@@ -105,10 +116,10 @@ test('website chooses the newest game build and the stable PLAYDECK installer in
   assert.equal(elements['download-launcher'].href, 'https://example.test/PLAYDECK.exe');
   assert.equal(elements['download-launcher'].textContent, 'СКАЧАТЬ PLAYDECK');
   assert.equal(elements['launcher-version'].textContent, 'launcher-0.3.98');
-  assert.equal(elements['latest-version'].textContent, 'game-684af90-157');
-  assert.equal(elements['game-version'].textContent, '684af90');
-  assert.equal(elements['release-link'].href, latestGameRelease.html_url);
-  assert.match(elements['release-notes'].textContent, /game-only update/);
+  assert.equal(elements['latest-version'].textContent, 'game-9444767-174');
+  assert.equal(elements['game-version'].textContent, '9444767');
+  assert.equal(elements['release-link'].href, stableGameRelease.html_url);
+  assert.match(elements['release-notes'].textContent, /Stable Windows x64 release/);
   assert.doesNotMatch(elements['release-notes'].textContent, /GAME_VERSION=/);
   assert.equal(elements['launcher-size'].textContent, '116.2 МБ');
 });
@@ -140,4 +151,13 @@ test('website does not label the launcher as a game build when the game release 
   assert.equal(elements['launcher-version'].textContent, 'launcher-0.3.98');
   assert.equal(elements['latest-version'].textContent, 'ЕЩЁ НЕТ СБОРКИ');
   assert.equal(elements['release-date'].textContent, '24 декабря 2026 г.');
+});
+
+
+test('website also displays a stable game-* release without any prerelease flag', async () => {
+  const { elements } = await runWebsite([launcherRelease, stableGameRelease]);
+  assert.equal(elements['latest-version'].textContent, 'game-9444767-174');
+  assert.equal(elements['game-version'].textContent, '9444767');
+  assert.equal(elements['release-link'].href, stableGameRelease.html_url);
+  assert.equal(elements['download-launcher'].href, 'https://example.test/PLAYDECK.exe');
 });
