@@ -3,6 +3,7 @@ var animal_type := "chicken"
 var phase := 0.0
 var origin := Vector3.ZERO
 var body: MeshInstance3D
+var model_root: Node3D
 func _ready() -> void:
     origin=position
     phase=randf()*TAU
@@ -12,6 +13,8 @@ func _ready() -> void:
     collider.shape=shape
     collider.position.y=0.45
     add_child(collider)
+    if _load_model():
+        return
     var mesh := SphereMesh.new()
     mesh.radius=0.32 if animal_type=="chicken" else 0.48
     mesh.height=mesh.radius*2.0
@@ -57,6 +60,7 @@ func _process(delta: float) -> void:
     position.z=origin.z+cos(phase*0.7)*0.4
     rotation.y=atan2(cos(phase)*0.6,-sin(phase*0.7)*0.4)
     if body: body.position.y=(0.42 if animal_type=="chicken" else 0.62)+absf(sin(phase*4))*0.025
+    if model_root: model_root.position.y=absf(sin(phase*3))*0.018
 func interact(game: Node) -> void:
     if int(game.inventory.grass)<=0:
         game.hud.toast("Животное голодное. Накоси травы.")
@@ -78,3 +82,26 @@ func _mat(color: Color) -> StandardMaterial3D:
     mat.albedo_color=color
     mat.roughness=0.94
     return mat
+
+func _load_model() -> bool:
+    var file_name := "chicken.glb"
+    var model_scale := 0.72
+    if animal_type=="cow":
+        file_name="cow.glb"
+        model_scale=0.78
+    elif animal_type=="sheep":
+        file_name="sheep.glb"
+        model_scale=0.78
+    var path="res://assets/"+file_name
+    if not ResourceLoader.exists(path): return false
+    var packed=load(path) as PackedScene
+    if packed==null: return false
+    model_root=packed.instantiate() as Node3D
+    if model_root==null: return false
+    model_root.scale=Vector3.ONE*model_scale
+    add_child(model_root)
+    var animation_player=model_root.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    if animation_player:
+        var animations=animation_player.get_animation_list()
+        if animations.size()>0: animation_player.play(animations[0])
+    return true
