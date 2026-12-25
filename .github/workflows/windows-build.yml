@@ -179,7 +179,7 @@ jobs:
           echo "version=$GAME_VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Publish game-only prerelease
+      - name: Publish stable game release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
