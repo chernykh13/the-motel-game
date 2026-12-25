@@ -3,8 +3,12 @@
     "id": "the-motel",
     "title": "THE MOTEL",
     "subtitle": "Ночной хоррор",
-    "description": "Управляй мотелем днём, обслуживай номера и переживи ночные смены. Исследуй коридоры, проверяй камеры и следи за тем, что происходит вокруг.",
-    "genres": ["Хоррор", "Симулятор", "От первого лица"],
+    "description": "Принимай дневные заявки, заселяй постояльцев в готовые номера, поддерживай мотель в порядке и выполняй ночной обход территории.",
+    "genres": [
+      "Хоррор",
+      "Симулятор",
+      "От первого лица"
+    ],
     "platform": "Windows 10 / 11 · x64",
     "developer": "Independent Studio",
     "coverStyle": "motel",
@@ -12,7 +16,9 @@
     "repository": "chernykh13/the-motel-game",
     "archiveName": "THE_MOTEL-Windows-x64.zip",
     "executable": "THE_MOTEL.exe",
-    "requiredFiles": ["THE_MOTEL.pck"],
+    "requiredFiles": [
+      "THE_MOTEL.pck"
+    ],
     "legacyInstallPath": true
   }
 ]
