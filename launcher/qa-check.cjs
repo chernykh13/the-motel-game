@@ -183,6 +183,15 @@ test('launcher renderer element IDs and preload IPC channels are wired to the ma
   }
 });
 
+test('launcher self-update is guarded, in-place and restarts the updated app', () => {
+  assert.match(mainSource, /autoUpdater\.autoDownload = false/);
+  assert.match(mainSource, /launcherUpdateDownloadInProgress/);
+  assert.match(mainSource, /autoUpdater\.quitAndInstall\(false, true\)/);
+  assert.match(mainSource, /userData.*installDir|stored in app\.getPath\('userData'\)/s);
+  assert.match(rendererSource, /Перезапустить и обновить/);
+  assert.match(rendererSource, /state === 'downloading'/);
+});
+
 test('launcher package uses pinned stable dependencies and preserves the installer identity', () => {
   assert.equal(packageJson.dependencies['electron-updater'], '6.8.12');
   assert.equal(packageJson.dependencies['extract-zip'], '2.0.1');
