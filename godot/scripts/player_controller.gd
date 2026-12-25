@@ -61,6 +61,12 @@ var supply_shop_panel: PanelContainer
 var supply_shop_balance_label: Label
 var supply_shop_inventory_label: Label
 var supply_shop_items: VBoxContainer
+var registration_open: bool = false
+var registration_panel: PanelContainer
+var registration_summary_label: Label
+var registration_room_list: VBoxContainer
+var registration_reject_button: Button
+var day_transition_running: bool = false
 var flashlight_battery_label: Label
 var flashlight_charge: float = 100.0
 const FLASHLIGHT_DRAIN_PER_SECOND: float = 0.30
@@ -75,6 +81,7 @@ var pause_backdrop: ColorRect
 var pause_settings_panel: PanelContainer
 var pause_tween: Tween
 var master_volume_value: float = 1.0
+var graphics_quality: String = "medium"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -89,6 +96,7 @@ func _ready() -> void:
 	_create_patrol_map_ui()
 	_create_patrol_feedback_ui()
 	_create_supply_shop_ui()
+	_create_registration_ui()
 	_create_pause_menu_ui()
 	_create_flashlight_battery_hud()
 	_create_horror_post_process()
@@ -96,13 +104,19 @@ func _ready() -> void:
 	status_label.text = MotelState.get_status_summary()
 	MotelState.status_changed.connect(_on_motel_status_changed)
 	MotelState.room_state_changed.connect(_on_room_state_changed)
+	MotelState.arrival_available.connect(_on_arrival_available)
+	MotelState.shift_changed.connect(_on_shift_changed)
+	MotelState.economy_changed.connect(_on_economy_changed)
 	room_journal_label.visible = false
 	_update_patrol_ui()
+	_apply_graphics_quality()
 	_open_main_menu()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if supply_shop_open:
+		if registration_open:
+			_close_registration_desk()
+		elif supply_shop_open:
 			_close_supply_shop()
 		elif patrol_map_open:
 			_toggle_patrol_map()
@@ -119,7 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if event is InputEventMouseButton and event.pressed and not mouse_captured and not patrol_map_open and not supply_shop_open and not main_menu_open:
+	if event is InputEventMouseButton and event.pressed and not mouse_captured and not patrol_map_open and not supply_shop_open and not registration_open and not main_menu_open:
 		_set_mouse_captured(true)
 		get_viewport().set_input_as_handled()
 		return
@@ -142,7 +156,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_patrol_map()
 		get_viewport().set_input_as_handled()
 		return
-	if patrol_map_open or supply_shop_open:
+	if patrol_map_open or supply_shop_open or registration_open:
 		get_viewport().set_input_as_handled()
 		return
 
@@ -160,7 +174,7 @@ func _physics_process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	_update_flashlight_battery(delta)
-	if patrol_map_open or supply_shop_open:
+	if patrol_map_open or supply_shop_open or registration_open:
 		velocity.x = move_toward(velocity.x, 0.0, ground_deceleration * delta)
 		velocity.z = move_toward(velocity.z, 0.0, ground_deceleration * delta)
 		velocity.y = 0.0
@@ -341,8 +355,8 @@ func _create_pause_menu_ui() -> void:
 	pause_settings_panel.visible = false
 	pause_settings_panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	pause_settings_panel.set_anchors_preset(Control.PRESET_CENTER)
-	pause_settings_panel.position = Vector2(-250.0, -220.0)
-	pause_settings_panel.size = Vector2(500.0, 440.0)
+	pause_settings_panel.position = Vector2(-250.0, -250.0)
+	pause_settings_panel.size = Vector2(500.0, 500.0)
 	pause_settings_panel.add_theme_stylebox_override("panel", style.duplicate())
 	var settings_layout := VBoxContainer.new()
 	settings_layout.add_theme_constant_override("separation", 12)
@@ -381,6 +395,20 @@ func _create_pause_menu_ui() -> void:
 	sensitivity_slider.custom_minimum_size = Vector2(0.0, 28.0)
 	sensitivity_slider.value_changed.connect(_on_mouse_sensitivity_changed)
 	settings_layout.add_child(sensitivity_slider)
+
+	var quality_label := Label.new()
+	quality_label.text = "КАЧЕСТВО ГРАФИКИ"
+	quality_label.add_theme_font_size_override("font_size", 12)
+	quality_label.add_theme_color_override("font_color", Color(0.70, 0.76, 0.72))
+	settings_layout.add_child(quality_label)
+	var quality_option := OptionButton.new()
+	quality_option.custom_minimum_size = Vector2(0.0, 36.0)
+	quality_option.add_item("НИЗКОЕ", 0)
+	quality_option.add_item("СРЕДНЕЕ", 1)
+	quality_option.add_item("ВЫСОКОЕ", 2)
+	quality_option.select(maxi(0, ["low", "medium", "high"].find(graphics_quality)))
+	quality_option.item_selected.connect(_on_graphics_quality_selected)
+	settings_layout.add_child(quality_option)
 
 	var fullscreen_toggle := CheckButton.new()
 	fullscreen_toggle.text = "Полноэкранный режим"
@@ -453,15 +481,18 @@ func _load_game_settings() -> void:
 	if config.load(SETTINGS_PATH) == OK:
 		mouse_sensitivity = clampf(float(config.get_value("settings", "mouse_sensitivity", mouse_sensitivity)), 0.0007, 0.0035)
 		master_volume_value = clampf(float(config.get_value("settings", "master_volume", master_volume_value)), 0.0, 1.0)
+		graphics_quality = str(config.get_value("settings", "graphics_quality", graphics_quality))
 		var fullscreen := bool(config.get_value("settings", "fullscreen", false))
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	if not ["low", "medium", "high"].has(graphics_quality):
+		graphics_quality = "medium"
 	_apply_master_volume()
-
 
 func _save_game_settings() -> void:
 	var config := ConfigFile.new()
 	config.set_value("settings", "mouse_sensitivity", mouse_sensitivity)
 	config.set_value("settings", "master_volume", master_volume_value)
+	config.set_value("settings", "graphics_quality", graphics_quality)
 	config.set_value("settings", "fullscreen", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN)
 	var error := config.save(SETTINGS_PATH)
 	if error != OK:
@@ -486,6 +517,39 @@ func _on_mouse_sensitivity_changed(value: float) -> void:
 func _on_fullscreen_toggled(enabled: bool) -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED)
 
+
+func _on_graphics_quality_selected(index: int) -> void:
+	var levels := ["low", "medium", "high"]
+	if index < 0 or index >= levels.size():
+		return
+	graphics_quality = levels[index]
+	_apply_graphics_quality()
+	_save_game_settings()
+
+
+func _apply_graphics_quality() -> void:
+	var motel_root := get_parent()
+	if not is_instance_valid(motel_root):
+		return
+	var high_quality := graphics_quality == "high"
+	var low_quality := graphics_quality == "low"
+	for world_node in motel_root.find_children("*", "WorldEnvironment", true, false):
+		var world := world_node as WorldEnvironment
+		if world.environment == null:
+			continue
+		world.environment.glow_enabled = high_quality
+		world.environment.glow_intensity = 0.40 if high_quality else 0.0
+		world.environment.fog_enabled = not low_quality
+		world.environment.fog_density = 0.014 if high_quality else (0.008 if low_quality else 0.011)
+		world.environment.ambient_light_energy = 0.27 if low_quality else (0.23 if high_quality else 0.22)
+	flashlight.shadow_enabled = not low_quality
+	match graphics_quality:
+		"low":
+			get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+		"high":
+			get_viewport().msaa_3d = Viewport.MSAA_4X
+		_:
+			get_viewport().msaa_3d = Viewport.MSAA_2X
 
 func _open_pause_menu() -> void:
 	if pause_menu_open:
@@ -544,8 +608,10 @@ func _start_game() -> void:
 	main_menu_panel.visible = false
 	pause_settings_panel.visible = false
 	pause_backdrop.visible = false
+	MotelState.start_day_clock()
+	status_label.text = MotelState.get_status_summary()
+	_update_patrol_ui()
 	_set_mouse_captured(true)
-
 
 func _resume_game() -> void:
 	if pause_settings_open:
@@ -578,8 +644,9 @@ func _create_flashlight_battery_hud() -> void:
 	_update_flashlight_battery_hud()
 
 func _update_flashlight_battery(delta: float) -> void:
-	if flashlight.visible and not supply_shop_open and not patrol_map_open:
-		flashlight_charge = maxf(0.0, flashlight_charge - FLASHLIGHT_DRAIN_PER_SECOND * delta)
+	if flashlight.visible and not supply_shop_open and not patrol_map_open and not registration_open:
+		var drain_multiplier := MotelState.get_battery_drain_multiplier()
+		flashlight_charge = maxf(0.0, flashlight_charge - FLASHLIGHT_DRAIN_PER_SECOND * drain_multiplier * delta)
 		if flashlight_charge <= 0.0:
 			if MotelState.consume_flashlight_battery():
 				flashlight_charge = 100.0
