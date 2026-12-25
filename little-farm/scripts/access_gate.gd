@@ -19,7 +19,7 @@ func _ready() -> void:
         return
 
     var request := HTTPRequest.new()
-    request.timeout = 20.0
+    request.timeout = 60.0
     request.process_mode = Node.PROCESS_MODE_ALWAYS
     add_child(request)
 
