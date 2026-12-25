@@ -52,6 +52,11 @@ func _make_stream(effect: String) -> AudioStreamWAV:
             start_hz = 185.0
             end_hz = 145.0
             duration = 0.14
+        "footstep":
+            start_hz = 105.0
+            end_hz = 72.0
+            duration = 0.07
+            amplitude = 0.07
     var sample_rate := 22050
     var sample_count := int(sample_rate * duration)
     var bytes := PackedByteArray()
@@ -59,12 +64,12 @@ func _make_stream(effect: String) -> AudioStreamWAV:
     for i in range(sample_count):
         var t := float(i) / float(sample_rate)
         var progress := t / duration
-        var frequency := lerpf(start_hz, end_hz, progress)
-        var envelope := pow(1.0 - progress, 1.65)
-        var fundamental := sin(TAU * frequency * t)
-        var overtone := sin(TAU * frequency * 2.01 * t) * 0.18
-        var sample := clampf((fundamental + overtone) * envelope * amplitude, -1.0, 1.0)
-        bytes.encode_s16(i * 2, int(sample * 32767.0))
+        var frequency := lerpf(start_hz,end_hz,progress)
+        var envelope := pow(1.0-progress,1.65)
+        var fundamental := sin(TAU*frequency*t)
+        var overtone := sin(TAU*frequency*2.01*t)*0.18
+        var sample := clampf((fundamental+overtone)*envelope*amplitude,-1.0,1.0)
+        bytes.encode_s16(i*2,int(sample*32767.0))
     var stream := AudioStreamWAV.new()
     stream.format = AudioStreamWAV.FORMAT_16_BITS
     stream.mix_rate = sample_rate
