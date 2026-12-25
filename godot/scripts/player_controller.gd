@@ -553,12 +553,27 @@ func _apply_graphics_quality() -> void:
 		_:
 			get_viewport().msaa_3d = Viewport.MSAA_2X
 
+func _set_game_hud_visible(visible: bool) -> void:
+	status_label.visible = visible
+	objective_label.visible = visible
+	patrol_label.visible = visible and MotelState.shift_phase != "day"
+	flashlight_battery_label.visible = visible
+	hint.visible = visible
+	reticle.visible = visible
+
+
+func _set_interaction_hints_visible(visible: bool) -> void:
+	hint.visible = visible
+	reticle.visible = visible
+
+
 func _open_pause_menu() -> void:
 	if pause_menu_open:
 		return
 	pause_menu_open = true
 	pause_settings_open = false
 	MotelState.save_game()
+	_set_game_hud_visible(false)
 	get_tree().paused = true
 	mouse_captured = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -572,7 +587,6 @@ func _open_pause_menu() -> void:
 	pause_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pause_tween.tween_property(pause_menu_panel, "modulate:a", 1.0, 0.20)
 	pause_tween.parallel().tween_property(pause_menu_panel, "scale", Vector2.ONE, 0.24)
-
 
 func _show_pause_settings(show: bool) -> void:
 	pause_settings_open = show
@@ -589,6 +603,7 @@ func _open_main_menu() -> void:
 	main_menu_open = true
 	pause_menu_open = false
 	pause_settings_open = false
+	_set_game_hud_visible(false)
 	get_tree().paused = true
 	mouse_captured = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -604,7 +619,6 @@ func _open_main_menu() -> void:
 	pause_tween.tween_property(main_menu_panel, "modulate:a", 1.0, 0.24)
 	pause_tween.parallel().tween_property(main_menu_panel, "scale", Vector2.ONE, 0.28)
 
-
 func _start_game() -> void:
 	main_menu_open = false
 	pause_settings_open = false
@@ -612,6 +626,7 @@ func _start_game() -> void:
 	main_menu_panel.visible = false
 	pause_settings_panel.visible = false
 	pause_backdrop.visible = false
+	_set_game_hud_visible(true)
 	MotelState.start_day_clock()
 	status_label.text = MotelState.get_status_summary()
 	_update_patrol_ui()
@@ -626,8 +641,8 @@ func _resume_game() -> void:
 	pause_menu_panel.visible = false
 	pause_settings_panel.visible = false
 	pause_backdrop.visible = false
+	_set_game_hud_visible(true)
 	_set_mouse_captured(true)
-
 
 func _quit_to_desktop() -> void:
 	_save_game_settings()
@@ -757,12 +772,14 @@ func open_supply_shop() -> void:
 		return
 	supply_shop_open = true
 	supply_shop_panel.visible = true
+	_set_interaction_hints_visible(false)
 	_set_mouse_captured(false)
 	_refresh_supply_shop()
 
 func _close_supply_shop() -> void:
 	supply_shop_open = false
 	supply_shop_panel.visible = false
+	_set_interaction_hints_visible(true)
 	_set_mouse_captured(true)
 
 func _refresh_supply_shop() -> void:
@@ -1003,6 +1020,7 @@ func open_registration_desk() -> void:
 		_show_patrol_feedback("ЗАЯВОК ПОКА НЕТ", "Новые заявки появляются постепенно в течение дневной смены")
 		return
 	registration_open = true
+	_set_interaction_hints_visible(false)
 	registration_panel.visible = true
 	registration_panel.modulate.a = 0.0
 	registration_panel.scale = Vector2(0.97, 0.97)
@@ -1019,6 +1037,7 @@ func _close_registration_desk() -> void:
 	if is_instance_valid(registration_panel):
 		registration_panel.visible = false
 		registration_panel.scale = Vector2.ONE
+	_set_interaction_hints_visible(true)
 	_set_mouse_captured(true)
 
 
@@ -1239,6 +1258,7 @@ func _set_patrol_map_open(open: bool) -> void:
 		patrol_map_tween.kill()
 	_set_mouse_captured(not open)
 	if open:
+		_set_interaction_hints_visible(false)
 		patrol_map_panel.visible = true
 		patrol_map_panel.modulate.a = 0.0
 		patrol_map_panel.scale = Vector2(0.94, 0.94)
@@ -1255,6 +1275,7 @@ func _set_patrol_map_open(open: bool) -> void:
 		patrol_map_tween.tween_callback(func() -> void:
 			patrol_map_panel.visible = false
 			patrol_map_panel.scale = Vector2.ONE
+			_set_interaction_hints_visible(true)
 		)
 
 func _toggle_patrol_map() -> void:
