@@ -67,12 +67,12 @@ jobs:
       - name: Publish game-only prerelease
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: \${{ steps.meta.outputs.tag }}
-          target_commitish: \${{ github.sha }}
-          name: LITTLE FARM build \${{ steps.meta.outputs.version }}
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: LITTLE FARM build ${{ steps.meta.outputs.version }}
           body: |
             LITTLE FARM Windows x64 game build.
-            GAME_VERSION=\${{ steps.meta.outputs.version }}
+            GAME_VERSION=${{ steps.meta.outputs.version }}
             Game-only update. PLAYDECK does not need to be updated.
           draft: false
           prerelease: true
