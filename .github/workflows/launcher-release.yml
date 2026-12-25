@@ -36,6 +36,8 @@ jobs:
           node --check main.js
           node --check preload.js
           node --check renderer.js
+          node --check qa-check.cjs
+          node --test qa-check.cjs
           node -e "const games = require('./games.json'); if (!Array.isArray(games) || !games.length) throw new Error('Game catalog is empty'); const ids = new Set(); for (const game of games) { if (!game.id || ids.has(game.id) || !game.repository || !game.archiveName || !game.executable) throw new Error('Invalid game catalog entry'); ids.add(game.id); }"
       - name: Calculate launcher version
         id: meta
@@ -44,10 +46,16 @@ jobs:
           node -e "const fs=require('fs');const p=require('./launcher/package.json');const [major,minor]=p.version.split('.');p.version=major+'.'+minor+'.'+process.env.GITHUB_RUN_NUMBER;fs.writeFileSync('./launcher/package.json',JSON.stringify(p,null,2)+'\n');"
           VERSION="$(node -p 'require("./launcher/package.json").version')"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-      - name: Install launcher dependencies
+      - name: Generate the release lockfile
         working-directory: launcher
         shell: pwsh
-        run: npm install --no-audit --no-fund
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install the pinned launcher toolchain
+        working-directory: launcher
+        shell: pwsh
+        run: |
+          npm ci --no-audit --no-fund
+          npm ls --depth=0
       - name: Build Windows launcher installer
         working-directory: launcher
         shell: pwsh
@@ -71,6 +79,7 @@ jobs:
             launcher/release/THE-MOTEL-Launcher-Setup.exe
             launcher/release/latest.yml
             launcher/release/*.blockmap
+            launcher/package-lock.json
           if-no-files-found: error
           retention-days: 14
 
