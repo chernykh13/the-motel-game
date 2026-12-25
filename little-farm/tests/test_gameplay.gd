@@ -7,7 +7,7 @@ class MockHUD extends RefCounted:
     func refresh() -> void:
         pass
 
-class MockGame extends RefCounted:
+class MockGame extends Node:
     var inventory := {"carrot":0,"tomato":0,"pumpkin":0,"strawberry":0,"eggs":0,"milk":0,"wool":0,"seeds":8,"grass":0}
     var tool_levels := {"hoe":1,"seed":1,"water":1,"harvest":1,"mower":1}
     var crop_plots: Array[Node] = []
