@@ -47,6 +47,7 @@ static func build(root: Node3D, game: Node) -> void:
     sheep.position=Vector3(8,0,-6.5)
     root.add_child(sheep)
 static func _house(root: Node3D) -> void:
+    if _add_asset(root,"farmhouse.glb",Vector3(-7,0,1),Vector3.ONE,Vector3.ZERO): return
     var h=Node3D.new()
     h.position=Vector3(-7,0,1)
     root.add_child(h)
@@ -59,6 +60,16 @@ static func _house(root: Node3D) -> void:
     _box(h,Vector3(0.95,1.05,0.08),Vector3(1.65,1.85,-2.25),Color(0.48,0.72,0.78))
     _box(h,Vector3(6.2,0.18,1.6),Vector3(0,0.65,-3),Color(0.56,0.39,0.23))
 static func _fences(root: Node3D) -> void:
+    if ResourceLoader.exists("res://assets/fence.glb"):
+        for i in range(7):
+            var x=-7.0+i*2.1
+            _add_asset(root,"fence.glb",Vector3(x,0,-8),Vector3.ONE,Vector3.ZERO)
+            if i!=3: _add_asset(root,"fence.glb",Vector3(x,0,4.5),Vector3.ONE,Vector3.ZERO)
+        for j in range(6):
+            var z=-7.0+j*2.1
+            _add_asset(root,"fence.glb",Vector3(-8,0,z),Vector3.ONE,Vector3(0,PI/2,0))
+            _add_asset(root,"fence.glb",Vector3(7.6,0,z),Vector3.ONE,Vector3(0,PI/2,0))
+        return
     for i in range(13):
         var x=-8.0+i*1.3
         _box(root,Vector3(0.12,0.8,0.12),Vector3(x,0.4,-8),Color(0.55,0.37,0.22))
@@ -154,12 +165,17 @@ static func _decor(root: Node3D) -> void:
     for i in range(7):
         _sphere(root,0.13,Vector3(-10.2+i*0.42,0.18,-2.5),Color(0.86,0.56+0.04*(i%2),0.62))
         _sphere(root,0.08,Vector3(-10.2+i*0.42,0.28,-2.5),Color(0.95,0.78,0.38))
-    # Crates, barrels and a small tool shed.
+    # Detailed low-poly farm buildings from the CC0 asset pack.
+    if not _add_asset(root,"barn.glb",Vector3(10,0,-8),Vector3.ONE,Vector3(0,PI,0)):
+        _box(root,Vector3(3.2,2.4,2.8),Vector3(10,1.2,-8),Color(0.63,0.48,0.32))
+        _box(root,Vector3(3.5,0.2,3.0),Vector3(10,2.45,-8),Color(0.43,0.24,0.17))
+    _add_asset(root,"henhouse.glb",Vector3(4.5,0,-7),Vector3.ONE,Vector3.ZERO)
+    _add_asset(root,"silo.glb",Vector3(13,0,-6),Vector3.ONE,Vector3.ZERO)
+    _add_asset(root,"windmill.glb",Vector3(-14,0,-9),Vector3.ONE,Vector3(0,PI/2,0))
+    _add_asset(root,"crops.glb",Vector3(11,0,7),Vector3(0.35,0.35,0.35),Vector3(0,PI/2,0))
     _box(root,Vector3(0.9,0.65,0.75),Vector3(7.6,0.32,-1.2),Color(0.55,0.34,0.19))
     _box(root,Vector3(0.9,0.65,0.75),Vector3(8.5,0.32,-1.2),Color(0.66,0.43,0.24))
     _cylinder(root,0.35,0.38,0.9,Vector3(6.8,0.45,-2.0),Color(0.48,0.31,0.2))
-    _box(root,Vector3(3.2,2.4,2.8),Vector3(10,1.2,-8),Color(0.63,0.48,0.32))
-    _box(root,Vector3(3.5,0.2,3.0),Vector3(10,2.45,-8),Color(0.43,0.24,0.17))
 static func add_expansion(root: Node3D, game: Node) -> void:
     for row in range(2):
         for col in range(4):
@@ -194,3 +210,16 @@ static func add_greenhouse(root: Node3D, game: Node) -> void:
     for x in [-3.8,3.8]:
         _box(house,Vector3(0.16,3.2,0.16),Vector3(x,1.6,-2.8),Color(0.48,0.39,0.26))
         _box(house,Vector3(0.16,3.2,0.16),Vector3(x,1.6,2.8),Color(0.48,0.39,0.26))
+
+static func _add_asset(parent: Node3D,file_name: String,pos: Vector3,asset_scale: Vector3=Vector3.ONE,rot: Vector3=Vector3.ZERO) -> bool:
+    var path="res://assets/"+file_name
+    if not ResourceLoader.exists(path): return false
+    var packed=load(path) as PackedScene
+    if packed==null: return false
+    var model=packed.instantiate() as Node3D
+    if model==null: return false
+    model.position=pos
+    model.scale=asset_scale
+    model.rotation=rot
+    parent.add_child(model)
+    return true
