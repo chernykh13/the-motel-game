@@ -13,7 +13,7 @@ const TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 const pool = new Pool({ connectionString: DATABASE_URL, max: 5, idleTimeoutMillis: 30000 });
 
 if (!JWT_SECRET || JWT_SECRET.length < 32) throw new Error('JWT_SECRET must contain at least 32 characters.');
-if (!ADMIN_TOKEN || ADMIN_TOKEN.length < 32) throw new Error('ADMIN_TOKEN must contain at least 32 characters.');
+if (!/^\\d{6}$/.test(ADMIN_TOKEN)) throw new Error('ADMIN_TOKEN must contain exactly 6 digits.');
 if (!DATABASE_URL) throw new Error('DATABASE_URL is required.');
 
 const rateBuckets = new Map();
@@ -104,6 +104,7 @@ async function requireUser(req, res) {
   return result.rows[0];
 }
 function requireAdmin(req, res) {
+  if (!rateLimit(req, res, 'admin', 5, 60000)) return false;
   if (!timingSafeTextEqual(bearer(req), ADMIN_TOKEN)) {
     fail(res, 403, 'Недостаточно прав для управления доступом.');
     return false;
