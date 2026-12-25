@@ -1,5 +1,6 @@
 extends StaticBody3D
 var cut := false
+var grass_model: Node3D
 func _ready() -> void:
     for i in range(9):
         var blade := MeshInstance3D.new()
