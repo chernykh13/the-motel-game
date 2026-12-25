@@ -10,7 +10,7 @@ foreach ($line in Get-Content $manifest) {
   $target = Join-Path $destination $relative
   $folder = Split-Path -Parent $target
   New-Item -ItemType Directory -Force -Path $folder | Out-Null
-  if (Test-Path $target -and (Get-Item $target).Length -gt 0) {
+  if ((Test-Path $target) -and ((Get-Item $target).Length -gt 0)) {
     Write-Host "Using cached asset $relative"
     continue
   }
