@@ -47,7 +47,7 @@ static func build(root: Node3D, game: Node) -> void:
     sheep.position=Vector3(8,0,-6.5)
     root.add_child(sheep)
 static func _house(root: Node3D) -> void:
-    if _add_asset(root,"farmhouse.glb",Vector3(-7,0,1),Vector3.ONE,Vector3.ZERO):
+    if _add_asset(root,"buildings/house1.glb",Vector3(-7,0,1),Vector3.ONE,Vector3.ZERO):
         _add_box_collision(root,Vector3(5.2,3.0,4.4),Vector3(-7,1.5,1))
         return
     var h=Node3D.new()
@@ -81,14 +81,24 @@ static func _fences(root: Node3D) -> void:
         _box(root,Vector3(0.12,0.8,0.12),Vector3(7.6,0.4,z),Color(0.55,0.37,0.22))
 static func _trees(root: Node3D) -> void:
     var positions=[Vector3(-13,0,-8),Vector3(-15,0,0),Vector3(12,0,-8),Vector3(14,0,1),Vector3(10,0,9),Vector3(-12,0,10),Vector3(4,0,-15)]
-    for p in positions:
-        var tree=Node3D.new()
-        tree.position=p
-        root.add_child(tree)
-        _cylinder(tree,0.22,0.3,2.4,Vector3(0,1.2,0),Color(0.36,0.22,0.12))
-        _sphere(tree,1.25,Vector3(0,3,0),Color(0.27,0.46,0.24))
-        _sphere(tree,0.85,Vector3(-0.55,3.35,0.18),Color(0.35,0.55,0.28))
-        _sphere(tree,0.92,Vector3(0.55,3.28,-0.15),Color(0.31,0.51,0.25))
+    var tree_files=["nature/CommonTree_1.glb","nature/BirchTree_1.glb","nature/CommonTree_2.glb","nature/BirchTree_2.glb"]
+    for i in range(positions.size()):
+        var p: Vector3 = positions[i]
+        var file_name: String = tree_files[i%tree_files.size()]
+        var tree_scale := Vector3.ONE*(0.9 if i%2==0 else 1.05)
+        if _add_asset(root,file_name,p,tree_scale,Vector3.ZERO):
+            _add_box_collision(root,Vector3(0.45,2.1,0.45),p+Vector3(0,1.05,0))
+        else:
+            var tree=Node3D.new()
+            tree.position=p
+            root.add_child(tree)
+            _cylinder(tree,0.22,0.3,2.4,Vector3(0,1.2,0),Color(0.36,0.22,0.12))
+            _sphere(tree,1.25,Vector3(0,3,0),Color(0.27,0.46,0.24))
+            _sphere(tree,0.85,Vector3(-0.55,3.35,0.18),Color(0.35,0.55,0.28))
+            _sphere(tree,0.92,Vector3(0.55,3.28,-0.15),Color(0.31,0.51,0.25))
+    _add_asset(root,"nature/Bush_1.glb",Vector3(-4,0,4),Vector3.ONE*0.85)
+    _add_asset(root,"nature/Bush_2.glb",Vector3(3,0,4),Vector3.ONE*0.8)
+    _add_asset(root,"nature/Flowers.glb",Vector3(-2,0,3),Vector3.ONE*0.65)
 static func _market(root: Node3D) -> void:
     var stall=StaticBody3D.new()
     stall.position=Vector3(5.5,0,1)
@@ -168,18 +178,18 @@ static func _decor(root: Node3D) -> void:
         _sphere(root,0.13,Vector3(-10.2+i*0.42,0.18,-2.5),Color(0.86,0.56+0.04*(i%2),0.62))
         _sphere(root,0.08,Vector3(-10.2+i*0.42,0.28,-2.5),Color(0.95,0.78,0.38))
     # Detailed low-poly farm buildings from the CC0 asset pack.
-    if _add_asset(root,"barn.glb",Vector3(10,0,-8),Vector3.ONE,Vector3(0,PI,0)):
+    if _add_asset(root,"buildings/farm.glb",Vector3(10,0,-8),Vector3.ONE,Vector3(0,PI,0)):
         _add_box_collision(root,Vector3(3.2,2.4,2.8),Vector3(10,1.2,-8))
     else:
         _box(root,Vector3(3.2,2.4,2.8),Vector3(10,1.2,-8),Color(0.63,0.48,0.32))
         _box(root,Vector3(3.5,0.2,3.0),Vector3(10,2.45,-8),Color(0.43,0.24,0.17))
-    if _add_asset(root,"henhouse.glb",Vector3(4.5,0,-7),Vector3.ONE,Vector3.ZERO):
+    if _add_asset(root,"buildings/building1_small.glb",Vector3(4.5,0,-7),Vector3.ONE,Vector3.ZERO):
         _add_box_collision(root,Vector3(2.0,1.6,2.0),Vector3(4.5,0.8,-7))
-    if _add_asset(root,"silo.glb",Vector3(13,0,-6),Vector3.ONE,Vector3.ZERO):
+    if _add_asset(root,"buildings/building2_small.glb",Vector3(13,0,-6),Vector3.ONE,Vector3.ZERO):
         _add_box_collision(root,Vector3(1.4,3.0,1.4),Vector3(13,1.5,-6))
-    if _add_asset(root,"windmill.glb",Vector3(-14,0,-9),Vector3.ONE,Vector3(0,PI/2,0)):
+    if _add_asset(root,"buildings/windmill.glb",Vector3(-14,0,-9),Vector3.ONE,Vector3(0,PI/2,0)):
         _add_box_collision(root,Vector3(1.5,4.0,1.5),Vector3(-14,2.0,-9))
-    _add_asset(root,"crops.glb",Vector3(11,0,7),Vector3(0.35,0.35,0.35),Vector3(0,PI/2,0))
+    _add_asset(root,"nature/Flowers.glb",Vector3(11,0,7),Vector3(0.35,0.35,0.35),Vector3(0,PI/2,0))
     _box(root,Vector3(0.9,0.65,0.75),Vector3(7.6,0.32,-1.2),Color(0.55,0.34,0.19))
     _box(root,Vector3(0.9,0.65,0.75),Vector3(8.5,0.32,-1.2),Color(0.66,0.43,0.24))
     _cylinder(root,0.35,0.38,0.9,Vector3(6.8,0.45,-2.0),Color(0.48,0.31,0.2))
