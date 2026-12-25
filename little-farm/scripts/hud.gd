@@ -243,7 +243,10 @@ func show_market(value: bool) -> void:
     if value:
         if inventory_panel:
             inventory_panel.visible = false
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
         refresh_market()
+    elif game and not game.is_paused:
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func is_market_open() -> bool:
     return market_panel != null and market_panel.visible
