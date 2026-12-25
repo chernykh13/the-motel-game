@@ -4,6 +4,9 @@ const Player = preload("res://scripts/player.gd")
 const HUD = preload("res://scripts/hud.gd")
 const SAVE_PATH = "user://little_farm_save.json"
 var player: CharacterBody3D
+var world_root: Node3D
+var land_expanded := false
+var greenhouse_unlocked := false
 var hud: CanvasLayer
 var money := 35
 var inventory := {"carrot":0,"tomato":0,"pumpkin":0,"strawberry":0,"eggs":0,"milk":0,"wool":0,"seeds":8,"grass":0}
@@ -19,9 +22,9 @@ var rain_particles: CPUParticles3D
 func _ready() -> void:
     _environment()
     _setup_weather()
-    var world := Node3D.new()
-    add_child(world)
-    WorldBuilder.build(world,self)
+    world_root = Node3D.new()
+    add_child(world_root)
+    WorldBuilder.build(world_root,self)
     player = Player.new()
     add_child(player)
     player.position = Vector3(0,0.1,7)
@@ -147,6 +150,16 @@ func _market_action() -> void:
         money -= 6
         inventory.seeds += 5
         hud.toast("Куплено 5 семян за $6")
+    elif not land_expanded and money >= 100:
+        money -= 100
+        land_expanded = true
+        WorldBuilder.add_expansion(world_root,self)
+        hud.toast("Земля расширена! Открыты новые грядки.")
+    elif land_expanded and not greenhouse_unlocked and money >= 180:
+        money -= 180
+        greenhouse_unlocked = true
+        WorldBuilder.add_greenhouse(world_root,self)
+        hud.toast("Теплица построена! Теперь можно выращивать больше культур.")
     elif money >= 30:
         money -= 30
         if selected_tool == "seed":
@@ -167,7 +180,7 @@ func save_game() -> void:
         var crop_data: Array[Dictionary] = []
         for plot in crop_plots:
             crop_data.append(plot.get_save_data())
-        file.store_string(JSON.stringify({"money":money,"inventory":inventory,"day":day_number,"tool_levels":tool_levels,"crops":crop_data}))
+        file.store_string(JSON.stringify({"money":money,"inventory":inventory,"day":day_number,"tool_levels":tool_levels,"crops":crop_data,"land_expanded":land_expanded,"greenhouse_unlocked":greenhouse_unlocked}))
         file.close()
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_CLOSE_REQUEST: save_game()
@@ -181,6 +194,10 @@ func _load_game() -> void:
     money = int(data.get("money",money))
     day_number = int(data.get("day",day_number))
     for key in inventory.keys(): inventory[key] = int(data.get("inventory",{}).get(key,inventory[key]))
+    land_expanded = bool(data.get("land_expanded",false))
+    greenhouse_unlocked = bool(data.get("greenhouse_unlocked",false))
+    if land_expanded: WorldBuilder.add_expansion(world_root,self)
+    if greenhouse_unlocked: WorldBuilder.add_greenhouse(world_root,self)
     var saved_levels = data.get("tool_levels",{})
     for key in tool_levels.keys(): tool_levels[key] = int(saved_levels.get(key,tool_levels[key]))
     var saved_crops = data.get("crops",[])
