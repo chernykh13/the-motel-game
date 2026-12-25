@@ -1,0 +1,39 @@
+name: Publish stable LITTLE FARM release
+
+on:
+  push:
+    branches:
+      - feat/launcher-platform
+    paths:
+      - '.github/workflows/farm-stable-promotion.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the verified Windows build
+        run: |
+          mkdir -p dist
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://github.com/chernykh13/the-motel-game/releases/download/game-farm-580bd4f-109/LITTLE_FARM-Windows-x64.zip" \
+            --output dist/LITTLE_FARM-Windows-x64.zip
+          test -s dist/LITTLE_FARM-Windows-x64.zip
+      - name: Publish stable release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: game-farm-stable-0.1.0
+          target_commitish: ${{ github.sha }}
+          name: LITTLE FARM — Windows x64 Stable Release
+          body: |
+            LITTLE FARM — stable Windows x64 release.
+
+            This is the verified game archive, including the PLAYDECK access gate.
+            Install and update the game through PLAYDECK.
+          draft: false
+          prerelease: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: dist/LITTLE_FARM-Windows-x64.zip
