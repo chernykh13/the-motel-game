@@ -80,8 +80,17 @@ static func _fences(root: Node3D) -> void:
         _box(root,Vector3(0.12,0.8,0.12),Vector3(-8,0.4,z),Color(0.55,0.37,0.22))
         _box(root,Vector3(0.12,0.8,0.12),Vector3(7.6,0.4,z),Color(0.55,0.37,0.22))
 static func _trees(root: Node3D) -> void:
-    var positions=[Vector3(-13,0,-8),Vector3(-15,0,0),Vector3(12,0,-8),Vector3(14,0,1),Vector3(10,0,9),Vector3(-12,0,10),Vector3(4,0,-15)]
-    var tree_files=["nature/CommonTree_1.glb","nature/BirchTree_1.glb","nature/CommonTree_2.glb","nature/BirchTree_2.glb"]
+    var positions=[
+        Vector3(-13,0,-8),Vector3(-15,0,0),Vector3(12,0,-8),Vector3(14,0,1),
+        Vector3(10,0,9),Vector3(-12,0,10),Vector3(4,0,-15),Vector3(-16,0,-13),
+        Vector3(-17,0,5),Vector3(16,0,-13),Vector3(17,0,5),Vector3(16,0,14),
+        Vector3(-15,0,15),Vector3(4,0,-18),Vector3(-4,0,-18),Vector3(0,0,17),
+        Vector3(7,0,16),Vector3(-7,0,16),Vector3(18,0,-6)
+    ]
+    var tree_files=[
+        "nature/CommonTree_1.glb","nature/BirchTree_1.glb","nature/CommonTree_2.glb",
+        "nature/BirchTree_2.glb","nature/CommonTree_3.glb","nature/BirchTree_3.glb"
+    ]
     for i in range(positions.size()):
         var p: Vector3 = positions[i]
         var file_name: String = tree_files[i%tree_files.size()]
@@ -193,6 +202,35 @@ static func _decor(root: Node3D) -> void:
     _box(root,Vector3(0.9,0.65,0.75),Vector3(7.6,0.32,-1.2),Color(0.55,0.34,0.19))
     _box(root,Vector3(0.9,0.65,0.75),Vector3(8.5,0.32,-1.2),Color(0.66,0.43,0.24))
     _cylinder(root,0.35,0.38,0.9,Vector3(6.8,0.45,-2.0),Color(0.48,0.31,0.2))
+
+    # A quiet seating corner and warm lanterns give the farm a lived-in scale.
+    _box(root,Vector3(1.7,0.12,0.48),Vector3(9.1,0.55,5.6),Color(0.48,0.29,0.17))
+    _box(root,Vector3(1.7,0.12,0.18),Vector3(9.1,0.92,5.78),Color(0.55,0.35,0.21))
+    for x in [8.4,9.8]:
+        _box(root,Vector3(0.12,0.5,0.12),Vector3(x,0.25,5.6),Color(0.36,0.23,0.14))
+    for pos in [Vector3(2.6,0,5.5),Vector3(7.5,0,4.0),Vector3(-11,0,5.2)]:
+        _cylinder(root,0.055,0.075,2.05,pos+Vector3(0,1.02,0),Color(0.33,0.25,0.17))
+        var lantern := MeshInstance3D.new()
+        var lantern_mesh := SphereMesh.new()
+        lantern_mesh.radius = 0.16
+        lantern_mesh.height = 0.24
+        lantern.mesh = lantern_mesh
+        lantern.position = pos+Vector3(0,2.08,0)
+        var glow := StandardMaterial3D.new()
+        glow.albedo_color = Color(1.0,0.78,0.43)
+        glow.emission_enabled = true
+        glow.emission = Color(1.0,0.62,0.27)
+        glow.emission_energy_multiplier = 0.55
+        lantern.material_override = glow
+        root.add_child(lantern)
+    # Crates, barrels and scattered flowers break up empty ground without heavy geometry.
+    for i in range(4):
+        _box(root,Vector3(0.65,0.52,0.62),Vector3(7.6+float(i%2)*0.7,0.26,-0.1-float(i/2)*0.66),Color(0.55+float(i%2)*0.06,0.36,0.2))
+    _cylinder(root,0.28,0.31,0.8,Vector3(4.0,0.4,-1.9),Color(0.48,0.3,0.18))
+    _cylinder(root,0.28,0.31,0.8,Vector3(4.65,0.4,-1.9),Color(0.56,0.36,0.2))
+    for i in range(8):
+        var flower_pos := Vector3(-11.0+float(i%4)*0.5,0,6.2+float(i/4)*0.55)
+        _add_asset(root,"nature/Flowers.glb",flower_pos,Vector3.ONE*0.42,Vector3(0,float(i)*0.55,0))
 static func add_expansion(root: Node3D, game: Node) -> void:
     for row in range(2):
         for col in range(4):
