@@ -889,9 +889,9 @@ func _on_motel_status_changed(summary: String) -> void:
 	status_label.text = summary
 
 func _on_arrival_available(arrival_number: int) -> void:
+	_update_patrol_ui()
 	objective_label.text = "ДЕНЬ %02d  •  ЗАЯВКА %d/%d — РЕСЕПШЕН" % [MotelState.day_number, arrival_number, MotelState.MAX_DAILY_ARRIVALS]
 	_show_patrol_feedback("НОВАЯ ЗАЯВКА НА ПРОЖИВАНИЕ", "Подойди к журналу регистрации на стойке")
-	_update_patrol_ui()
 
 
 func _on_shift_changed(phase: String, current_day: int) -> void:
