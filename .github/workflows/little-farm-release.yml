@@ -4,6 +4,7 @@ on:
     branches: [feat/little-farm, feat/playdeck-access-control]
     paths:
       - 'little-farm/**'
+      - 'tools/**'
       - '.github/workflows/little-farm-release.yml'
     tags: ['game-little-farm-*']
   workflow_dispatch:
