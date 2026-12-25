@@ -1,6 +1,7 @@
 import bpy
 import math
 import os
+from mathutils import Matrix
 
 # THE MOTEL — authored corridor environment, metre scale.
 # The scene is deliberately built as bevelled, material-rich game geometry,
@@ -215,6 +216,12 @@ for side, z in [(-1.0, -6.0), (1.0, 1.0), (-1.0, 5.0)]:
     cube("PROP_Wall_Vent_Frame", (side * 2.075, 1.34, z), (0.06, 0.26, 0.46), black_metal, 0.012)
     for slat in range(5):
         cube("PROP_Wall_Vent_Slat", (side * 2.035, 1.25 + slat * 0.045, z), (0.018, 0.012, 0.38), brass, 0.003)
+
+# Convert the Y-up authoring coordinates to Blender Z-up before glTF applies its Y-up export conversion.
+# This preserves the Godot scene coordinates instead of turning the corridor on its side.
+orientation_fix = Matrix.Rotation(math.radians(90.0), 4, "X")
+for obj in list(bpy.data.objects):
+    obj.matrix_world = orientation_fix @ obj.matrix_world
 
 # Remove the default collection's orphaned camera/light and export a clean static GLB.
 for obj in list(bpy.data.objects):
