@@ -118,6 +118,10 @@ func _refresh() -> void:
             return
         _make_harvest_visual()
         last_visual_stage = 4
+    if visual.get_child_count() > 0:
+        visual.scale = Vector3(0.82,0.82,0.82)
+        var pop := create_tween()
+        pop.tween_property(visual,"scale",Vector3.ONE,0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _make_growing_visual(stage: int) -> void:
     var height := 0.16 + float(stage) * 0.12
