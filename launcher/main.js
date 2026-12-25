@@ -132,7 +132,7 @@ async function accessApi(route, options = {}) {
     method: options.method || 'GET',
     headers,
     body: options.body ? JSON.stringify(options.body) : undefined,
-    signal: AbortSignal.timeout(15000)
+    signal: AbortSignal.timeout(60000)
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
