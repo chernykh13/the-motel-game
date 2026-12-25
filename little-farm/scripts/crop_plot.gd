@@ -114,3 +114,6 @@ func apply_save_data(data: Dictionary) -> void:
     set_meta("growth_duration",float(data.get("growth_duration",22.0)))
     soil.material_override = _mat(Color(0.23,0.16,0.1) if state!="empty" else Color(0.34,0.25,0.16))
     _refresh()
+func water_from_rain() -> void:
+    if state=="seeded" or state=="growing":
+        state="watered"
