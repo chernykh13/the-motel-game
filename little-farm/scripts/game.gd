@@ -53,6 +53,7 @@ func _ready() -> void:
     hud.set_tutorial(_tutorial_text())
     hud.show_main_menu()
     has_started = false
+    get_tree().paused = true
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(delta: float) -> void:
@@ -115,6 +116,7 @@ func _unhandled_input(event: InputEvent) -> void:
                 hud.toggle_inventory()
 
 func begin_play(show_tutorial: bool) -> void:
+    get_tree().paused = false
     has_started = true
     tutorial_enabled = show_tutorial
     if hud:
