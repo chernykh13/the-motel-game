@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Notification, safeStorage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
@@ -17,6 +17,9 @@ const gamesRoot = path.join(userData, 'games');
 const downloadsRoot = path.join(userData, 'downloads');
 const legacyMotelDirectory = path.join(userData, 'game');
 const legacyMotelInfoPath = path.join(userData, 'game-install.json');
+const ACCESS_API_URL = 'https://playdeck-access-api.onrender.com';
+const authTokenPath = path.join(userData, 'auth-token.enc');
+const adminTokenPath = path.join(userData, 'admin-token.enc');
 
 let mainWindow;
 const installingGames = new Set();
@@ -26,6 +29,8 @@ let launcherUpdateDownloadInProgress = false;
 let launcherUpdateInstallStarted = false;
 let gameUpdateTimer = null;
 let launcherUpdateTimer = null;
+let accessPollTimer = null;
+const notifiedAccessIds = new Set();
 
 function validateCatalog() {
   if (!Array.isArray(GAME_CATALOG) || GAME_CATALOG.length === 0) {
@@ -96,6 +101,202 @@ function send(channel, payload) {
 function status(message, kind = 'info', gameId = null) {
   send('launcher:status', { message, kind, gameId });
 }
+
+
+async function readEncryptedSecret(filePath) {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    const encoded = await fs.readFile(filePath, 'utf8');
+    return safeStorage.decryptString(Buffer.from(encoded, 'base64'));
+  } catch {
+    return null;
+  }
+}
+
+async function writeEncryptedSecret(filePath, value) {
+  if (!safeStorage.isEncryptionAvailable()) {
+    throw new Error('Защищённое хранилище Windows недоступно. Перезапусти PLAYDECK и попробуй снова.');
+  }
+  const encrypted = safeStorage.encryptString(String(value));
+  await fs.writeFile(filePath, encrypted.toString('base64'), 'utf8');
+}
+
+async function removeEncryptedSecret(filePath) {
+  await fs.rm(filePath, { force: true }).catch(() => {});
+}
+
+async function accessApi(route, options = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (options.token) headers.Authorization = 'Bearer ' + options.token;
+  const response = await fetch(ACCESS_API_URL + route, {
+    method: options.method || 'GET',
+    headers,
+    body: options.body ? JSON.stringify(options.body) : undefined,
+    signal: AbortSignal.timeout(60000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 401 && options.token && options.authToken) {
+      await removeEncryptedSecret(authTokenPath);
+    }
+    throw new Error(payload.error || 'Сервис доступа временно недоступен. Код: ' + response.status);
+  }
+  return payload;
+}
+
+function deliverAccessNotifications(notifications) {
+  for (const item of notifications || []) {
+    const id = String(item.id || '');
+    if (!id || notifiedAccessIds.has(id)) continue;
+    notifiedAccessIds.add(id);
+    send('launcher:access-notification', item);
+    showDesktopNotification(item.title || 'PLAYDECK', item.body || 'Статус доступа изменился.');
+  }
+}
+
+async function fetchAccountState(options = {}) {
+  const token = await readEncryptedSecret(authTokenPath);
+  if (!token) {
+    return {
+      user: null,
+      access: { status: 'login_required', gameIds: [] },
+      notifications: []
+    };
+  }
+  const snapshot = await accessApi('/v1/me', { token, authToken: true });
+  if (options.notify !== false) deliverAccessNotifications(snapshot.notifications);
+  return snapshot;
+}
+
+async function getAccountState() {
+  try {
+    return await fetchAccountState();
+  } catch (error) {
+    return {
+      user: null,
+      access: { status: 'offline', gameIds: [] },
+      notifications: [],
+      error: error.message || 'Не удалось проверить доступ.'
+    };
+  }
+}
+
+async function authenticateAccount(route, credentials) {
+  const result = await accessApi(route, { method: 'POST', body: credentials });
+  await writeEncryptedSecret(authTokenPath, result.token);
+  const snapshot = await fetchAccountState();
+  send('launcher:catalog-refresh', await getCatalog());
+  return snapshot;
+}
+
+async function logoutAccount() {
+  await removeEncryptedSecret(authTokenPath);
+  const snapshot = await fetchAccountState();
+  send('launcher:catalog-refresh', await getCatalog());
+  return snapshot;
+}
+
+async function requestAccountAccess() {
+  const token = await readEncryptedSecret(authTokenPath);
+  if (!token) throw new Error('Сначала войди в аккаунт или создай его.');
+  await accessApi('/v1/access/request', { method: 'POST', token, body: {} });
+  return fetchAccountState();
+}
+
+async function adminLogin(tokenValue) {
+  const token = String(tokenValue || '').trim();
+  if (token.length < 32) throw new Error('Проверь ключ администратора.');
+  await accessApi('/v1/admin/users', { token });
+  await writeEncryptedSecret(adminTokenPath, token);
+  return { authenticated: true };
+}
+
+async function adminLogout() {
+  await removeEncryptedSecret(adminTokenPath);
+  return { authenticated: false };
+}
+
+async function adminListUsers() {
+  const token = await readEncryptedSecret(adminTokenPath);
+  if (!token) throw new Error('Сначала введи ключ администратора.');
+  return accessApi('/v1/admin/users', { token });
+}
+
+async function adminSetGrants(userId, gameIds) {
+  const token = await readEncryptedSecret(adminTokenPath);
+  if (!token) throw new Error('Сначала войди в режим администратора.');
+  const result = await accessApi('/v1/admin/users/' + encodeURIComponent(userId) + '/grants', {
+    method: 'POST', token, body: { gameIds }
+  });
+  return result;
+}
+
+async function adminRevoke(userId, gameId = null) {
+  const token = await readEncryptedSecret(adminTokenPath);
+  if (!token) throw new Error('Сначала войди в режим администратора.');
+  return accessApi('/v1/admin/users/' + encodeURIComponent(userId) + '/revoke', {
+    method: 'POST', token, body: gameId ? { gameId } : {}
+  });
+}
+
+async function requireGameAccess(gameId) {
+  const snapshot = await fetchAccountState({ notify: true });
+  if (!snapshot.user) throw new Error('Для игр нужен аккаунт PLAYDECK. Открой раздел «Доступ и аккаунт».');
+  if (!Array.isArray(snapshot.access && snapshot.access.gameIds) || !snapshot.access.gameIds.includes(gameId)) {
+    throw new Error('У тебя пока нет разрешения на эту игру. Запроси доступ в разделе «Доступ и аккаунт».');
+  }
+  return snapshot;
+}
+
+async function checkGameWithAccess(gameId) {
+  const gameState = await checkGameUpdates(gameId);
+  let snapshot;
+  try { snapshot = await fetchAccountState(); }
+  catch (error) {
+    return { ...gameState, accessGranted: false, accessStatus: 'offline', accessError: error.message, canLaunch: false, canInstall: false };
+  }
+  const allowed = Boolean(snapshot.user && snapshot.access && snapshot.access.gameIds.includes(gameId));
+  return {
+    ...gameState,
+    accessGranted: allowed,
+    accessStatus: snapshot.access ? snapshot.access.status : 'login_required',
+    canLaunch: allowed && gameState.installed,
+    canInstall: allowed && !gameState.installed
+  };
+}
+
+function startAccessMonitor() {
+  let lastAccessKey = null;
+  const poll = async () => {
+    try {
+      const snapshot = await fetchAccountState();
+      send('launcher:access-state', snapshot);
+      const accessKey = JSON.stringify({
+        userId: snapshot.user ? snapshot.user.id : null,
+        status: snapshot.access ? snapshot.access.status : 'unknown',
+        gameIds: snapshot.access ? snapshot.access.gameIds : []
+      });
+      if (accessKey !== lastAccessKey) {
+        lastAccessKey = accessKey;
+        send('launcher:catalog-refresh', await getCatalog());
+      }
+    } catch (error) {
+      const message = error.message || 'Сервис доступа недоступен.';
+      send('launcher:access-state', {
+        user: null, access: { status: 'offline', gameIds: [] },
+        notifications: [], error: message
+      });
+      if (lastAccessKey !== 'offline') {
+        lastAccessKey = 'offline';
+        send('launcher:catalog-refresh', await getCatalog());
+      }
+    }
+  };
+  setTimeout(poll, 5000);
+  accessPollTimer = setInterval(poll, 25000);
+  if (accessPollTimer.unref) accessPollTimer.unref();
+}
+
 
 async function exists(filePath) {
   try {
@@ -288,8 +489,24 @@ async function getCatalog() {
       };
     }
   }));
-  notifyGameUpdates(entries);
-  return entries;
+  let snapshot = null;
+  let accessError = null;
+  try { snapshot = await fetchAccountState(); }
+  catch (error) { accessError = error.message || 'Сервис доступа недоступен.'; }
+  const allowed = new Set(snapshot && snapshot.access ? snapshot.access.gameIds : []);
+  const securedEntries = entries.map(entry => {
+    const accessGranted = allowed.has(entry.id);
+    return {
+      ...entry,
+      accessGranted,
+      accessStatus: snapshot && snapshot.access ? snapshot.access.status : (accessError ? 'offline' : 'login_required'),
+      accessError,
+      canLaunch: accessGranted && entry.installed,
+      canInstall: accessGranted && !entry.installed
+    };
+  });
+  notifyGameUpdates(securedEntries);
+  return securedEntries;
 }
 
 function reportProgress(gameId, phase, percent, detail = '') {
@@ -372,6 +589,7 @@ async function downloadArchive(game, release, destination) {
 
 async function installGame(gameId) {
   const game = getGameConfig(gameId);
+  await requireGameAccess(gameId);
   if (installingGames.has(gameId)) {
     throw new Error('Загрузка или обновление этой игры уже выполняется.');
   }
@@ -486,8 +704,9 @@ async function installGame(gameId) {
   }
 }
 
-function launchGame(gameId) {
+async function launchGame(gameId) {
   const game = getGameConfig(gameId);
+  await requireGameAccess(gameId);
   const paths = getGamePaths(game);
   const requiredFiles = [game.executable, ...(game.requiredFiles || [])];
   for (const file of requiredFiles) {
@@ -497,11 +716,22 @@ function launchGame(gameId) {
   }
   const executable = path.join(paths.directory, game.executable);
 
+  const authToken = await readEncryptedSecret(authTokenPath);
+  if (!authToken) throw new Error('Сначала войди в аккаунт PLAYDECK.');
+  const launch = await accessApi('/v1/launch-tickets', {
+    method: 'POST', token: authToken, body: { gameId }
+  });
   const child = spawn(executable, [], {
     cwd: paths.directory,
     detached: true,
     stdio: 'ignore',
-    windowsHide: false
+    windowsHide: false,
+    env: {
+      ...process.env,
+      PLAYDECK_LAUNCH_TICKET: launch.ticket,
+      PLAYDECK_GAME_ID: gameId,
+      PLAYDECK_ACCESS_API_URL: ACCESS_API_URL
+    }
   });
   child.once('error', error => status('Не удалось запустить ' + game.title + ': ' + error.message, 'error', gameId));
   child.unref();
@@ -628,6 +858,7 @@ app.whenReady().then(async () => {
     }, 3500);
   }
   startUpdateMonitors();
+  startAccessMonitor();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -640,7 +871,17 @@ app.on('window-all-closed', () => {
 
 ipcMain.handle('launcher:get-state', getLauncherState);
 ipcMain.handle('launcher:get-catalog', getCatalog);
-ipcMain.handle('launcher:check-game', (_event, gameId) => checkGameUpdates(gameId));
+ipcMain.handle('launcher:check-game', (_event, gameId) => checkGameWithAccess(gameId));
+ipcMain.handle('launcher:get-account-state', getAccountState);
+ipcMain.handle('launcher:register', (_event, credentials) => authenticateAccount('/v1/auth/register', credentials));
+ipcMain.handle('launcher:login', (_event, credentials) => authenticateAccount('/v1/auth/login', credentials));
+ipcMain.handle('launcher:logout', logoutAccount);
+ipcMain.handle('launcher:request-access', requestAccountAccess);
+ipcMain.handle('launcher:admin-login', (_event, token) => adminLogin(token));
+ipcMain.handle('launcher:admin-logout', adminLogout);
+ipcMain.handle('launcher:admin-list-users', adminListUsers);
+ipcMain.handle('launcher:admin-set-grants', (_event, userId, gameIds) => adminSetGrants(userId, gameIds));
+ipcMain.handle('launcher:admin-revoke', (_event, userId, gameId) => adminRevoke(userId, gameId));
 ipcMain.handle('launcher:install-game', (_event, gameId) => installGame(gameId));
 ipcMain.handle('launcher:launch-game', (_event, gameId) => launchGame(gameId));
 ipcMain.handle('launcher:open-games-folder', openGamesFolder);

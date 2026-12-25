@@ -1,8 +1,12 @@
 name: LITTLE FARM Windows Build
 on:
   push:
-    branches: [feat/little-farm]
-    tags: ['game-little-farm-*']
+    branches: [feat/little-farm, feat/playdeck-access-control]
+    paths:
+      - 'little-farm/**'
+      - 'tools/**'
+      - '.github/workflows/little-farm-release.yml'
+    tags: ['game-farm-*']
   workflow_dispatch:
 permissions:
   contents: write
@@ -68,19 +72,19 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Build identity
-        if: startsWith(github.ref, 'refs/tags/game-little-farm-')
+        if: startsWith(github.ref, 'refs/tags/game-farm-') || github.ref == 'refs/heads/feat/playdeck-access-control'
         id: meta
         shell: bash
         run: |
           VERSION=$(git log -1 --format=%h -- little-farm)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Publish game-only release
-        if: startsWith(github.ref, 'refs/tags/game-little-farm-')
+        if: startsWith(github.ref, 'refs/tags/game-little-farm-') || github.ref == 'refs/heads/feat/playdeck-access-control'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: game-farm-${{ steps.meta.outputs.version }}-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: LITTLE FARM build ${{ steps.meta.outputs.version }}
+          name: LITTLE FARM build ${{ steps.meta.outputs.version }} — access test
           body: |
             LITTLE FARM Windows x64 game build.
             GAME_VERSION=${{ steps.meta.outputs.version }}

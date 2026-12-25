@@ -215,15 +215,44 @@ test('catalog rejects unsafe file names and game installation remains rollback-c
   assert.ok(backupRemoval > requiredVerification, 'Previous install backup must remain until the new install verifies');
 });
 
-test('game catalogue points to the exact Windows executable and packed data file', () => {
+test('game catalogue maps each game to its own Windows executable and data file', () => {
   assert.ok(Array.isArray(games) && games.length > 0);
+  const expected = {
+    'the-motel': { executable: 'THE_MOTEL.exe', data: 'THE_MOTEL.pck' },
+    'little-farm': { executable: 'LITTLE_FARM.exe', data: 'LITTLE_FARM.pck' }
+  };
   const ids = new Set();
   for (const game of games) {
     assert.ok(game.id && !ids.has(game.id), 'Game IDs must be unique');
     ids.add(game.id);
     assert.ok(game.repository && game.archiveName && game.executable);
     assert.ok(Array.isArray(game.requiredFiles));
-    assert.ok(game.requiredFiles.includes('THE_MOTEL.pck'));
-    assert.equal(game.executable, 'THE_MOTEL.exe');
+    assert.ok(expected[game.id], 'Unexpected game in the public catalogue: ' + game.id);
+    assert.equal(game.executable, expected[game.id].executable);
+    assert.ok(game.requiredFiles.includes(expected[game.id].data));
   }
+});
+
+test('server-side access checks protect install and launch actions', () => {
+  assert.match(mainSource, /async function requireGameAccess\(gameId\)/);
+  assert.match(mainSource, /await requireGameAccess\(gameId\)/);
+  assert.match(mainSource, /\/v1\/launch-tickets/);
+  assert.match(mainSource, /PLAYDECK_LAUNCH_TICKET/);
+  assert.match(preloadSource, /launcher:admin-set-grants/);
+  assert.match(preloadSource, /launcher:access-notification/);
+  assert.match(rendererSource, /onAccessNotification/);
+  assert.match(rendererSource, /data-admin-save/);
+  assert.match(htmlSource, /data-view="access"/);
+});
+
+test('both exported games require a short-lived single-use PLAYDECK launch ticket', () => {
+  const motelGate = fs.readFileSync(path.join(root, '..', 'godot', 'scripts', 'access_gate.gd'), 'utf8');
+  const farmGate = fs.readFileSync(path.join(root, '..', 'little-farm', 'scripts', 'access_gate.gd'), 'utf8');
+  assert.match(motelGate, /EXPECTED_GAME_ID := "the-motel"/);
+  assert.match(farmGate, /EXPECTED_GAME_ID := "little-farm"/);
+  assert.match(motelGate, /\/v1\/launch-tickets\/consume/);
+  assert.match(farmGate, /\/v1\/launch-tickets\/consume/);
+  assert.match(motelGate, /PLAYDECK_LAUNCH_TICKET/);
+  assert.match(farmGate, /PLAYDECK_LAUNCH_TICKET/);
+  assert.match(fs.readFileSync(path.join(root, '..', 'access-api', 'server.js'), 'utf8'), /used_at IS NULL AND expires_at > now\(\)/);
 });
