@@ -16,6 +16,7 @@ class MockGame extends RefCounted:
         inventory[kind] = int(inventory.get(kind,0)) + amount
 
 func _ready() -> void:
+    print("LITTLE FARM gameplay tests started")
     _run()
 
 func _expect(condition: bool, message: String) -> bool:
