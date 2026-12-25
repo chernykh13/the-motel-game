@@ -12,7 +12,7 @@
   <div class="noise"></div>
   <header class="site-header">
     <a class="brand" href="#"><span class="brand-symbol">M</span><span><b>THE MOTEL</b><small>ROUTE 09 · PENNSYLVANIA</small></span></a>
-    <nav><a href="#launcher">Лаунчер</a><a href="#updates">Обновления</a><a href="#about">О проекте</a></nav>
+    <nav aria-label="Основная навигация"><a href="#launcher">Лаунчер</a><a href="#install">Установка</a><a href="#updates">Обновления</a><a href="#about">О проекте</a></nav>
     <span class="platform-label">WINDOWS 10 / 11</span>
   </header>
   <main>
@@ -22,8 +22,8 @@
         <div class="eyebrow"><i></i> НОВАЯ СМЕНА УЖЕ БЛИЗКО</div>
         <h1>THE<br><em>MOTEL</em></h1>
         <p class="hero-lead">Ты не просто запускаешь игру. Ты возвращаешься в мотель — и лаунчер следит, чтобы всё было готово к следующей смене.</p>
-        <div class="hero-buttons"><a id="download-launcher" class="button button-primary disabled" href="#" aria-disabled="true">ПОДГОТОВКА ЗАГРУЗКИ</a><a class="button button-quiet" href="#about">УЗНАТЬ БОЛЬШЕ</a></div>
-        <div class="release-status"><span class="status-dot"></span><span id="release-status">Проверяем последнюю версию…</span></div>
+        <div class="hero-buttons"><a id="download-launcher" class="button button-primary disabled" href="https://github.com/chernykh13/the-motel-game/releases" aria-disabled="true">ПОДГОТОВКА ЗАГРУЗКИ</a><a class="button button-quiet" href="#about">УЗНАТЬ БОЛЬШЕ</a></div>
+        <div class="release-status" role="status" aria-live="polite"><span class="status-dot"></span><span id="release-status">Проверяем последнюю версию…</span></div>
       </div>
       <div class="hero-bottom"><span>AN INTERACTIVE HORROR EXPERIENCE</span><span>01 — 09</span></div>
     </section>
@@ -35,12 +35,21 @@
         <article><span>03</span><div><h3>Запуск</h3><p>Кнопка запуска всегда под рукой. Игра хранится отдельно от лаунчера.</p></div></article>
       </div>
     </section>
-    <section class="version-section" id="updates">
-      <div class="version-card"><div class="version-heading"><span class="eyebrow">ПОСЛЕДНЯЯ СБОРКА</span><span class="version-badge">WINDOWS x64</span></div><div class="version-number" id="latest-version">Проверяем…</div><div class="version-meta"><span>Версия игры</span><b id="game-version">—</b></div><div class="version-meta"><span>Опубликовано</span><b id="release-date">—</b></div><div class="version-meta"><span>Размер лаунчера</span><b id="launcher-size">—</b></div><a id="release-link" href="https://github.com/chernykh13/the-motel-game/releases" target="_blank" rel="noreferrer">ВСЕ РЕЛИЗЫ ↗</a></div>
-      <div class="version-copy"><span class="eyebrow">НЕ ПРОПУСТИ СМЕНУ</span><h2>Игра меняется.<br><em>Лаунчер тоже.</em></h2><p>Здесь будут появляться новые сборки, исправления и заметки к обновлениям. Лаунчер получает обновления отдельно от самой игры.</p><p class="fine-print">Для первой установки требуется Windows 10 или Windows 11, 64-битная система и подключение к интернету.</p></div>
+    <section class="install-section" id="install">
+      <div class="section-title"><span class="eyebrow">ПЕРВЫЙ ЗАПУСК</span><h2>Установка за три шага</h2><p>Сначала устанавливается PLAYDECK. Саму игру затем загружает лаунчер — архив вручную распаковывать не нужно.</p></div>
+      <div class="install-grid">
+        <article class="install-step"><span>01</span><div><h3>Скачай установщик</h3><p>Нажми «Скачать PLAYDECK» выше и дождись загрузки файла <b>THE-MOTEL-Launcher-Setup.exe</b>.</p></div></article>
+        <article class="install-step"><span>02</span><div><h3>Установи PLAYDECK</h3><p>Открой скачанный файл и пройди шаги установщика Windows. После завершения запусти PLAYDECK.</p></div></article>
+        <article class="install-step"><span>03</span><div><h3>Загрузи THE MOTEL</h3><p>В лаунчере выбери THE MOTEL и нажми установку. PLAYDECK загрузит игру, проверит файлы и будет показывать доступные обновления.</p></div></article>
+      </div>
+      <div class="install-note"><b>Нужно подключение к интернету.</b> Не удаляй папку игры во время обновления и закрывай PLAYDECK только после завершения загрузки.</div>
     </section>
-    <section class="notes-section"><div class="section-title"><span class="eyebrow">ИЗ ЖУРНАЛА РАЗРАБОТКИ</span><h2>Последние изменения</h2></div><div id="release-notes" class="notes-box">Пока нет опубликованных заметок.</div></section>
-    <section class="about-section" id="about"><div><span class="eyebrow">НЕ ЗАДЕРЖИВАЙСЯ НА ТРАССЕ</span><h2>В мотеле всегда<br><em>есть свободный номер.</em></h2></div><p>THE MOTEL — инди-хоррор о ночной смене в придорожном мотеле. Следи за гостями, проверяй коридоры и не игнорируй странные звуки. Разработка продолжается: новые игровые системы и контент будут приходить вместе с обновлениями.</p></section>
+    <section class="version-section" id="updates">
+      <div class="version-card"><div class="version-heading"><span class="eyebrow">КАНАЛЫ ОБНОВЛЕНИЙ</span><span class="version-badge">WINDOWS x64</span></div><div class="version-number" id="latest-version">Проверяем…</div><div class="version-meta"><span>Версия PLAYDECK</span><b id="launcher-version">—</b></div><div class="version-meta"><span>Сборка THE MOTEL</span><b id="game-version">—</b></div><div class="version-meta"><span>Опубликовано</span><b id="release-date">—</b></div><div class="version-meta"><span>Размер установщика</span><b id="launcher-size">—</b></div><a id="release-link" href="https://github.com/chernykh13/the-motel-game/releases" target="_blank" rel="noopener noreferrer">ВСЕ РЕЛИЗЫ ↗</a></div>
+      <div class="version-copy"><span class="eyebrow">НЕ ПРОПУСТИ СМЕНУ</span><h2>Игра меняется.<br><em>Лаунчер тоже.</em></h2><p>Версии PLAYDECK и самой игры публикуются отдельно. Это позволяет обновлять лаунчер независимо от игровых сборок.</p><p class="fine-print">Требуется Windows 10 или Windows 11 (64-bit) и подключение к интернету. Для установки игры оставь свободное место на диске.</p></div>
+    </section>
+    <section class="notes-section"><div class="section-title"><span class="eyebrow">ИЗ ЖУРНАЛА РАЗРАБОТКИ</span><h2>Последние изменения</h2></div><div id="release-notes" class="notes-box" aria-live="polite">Пока нет опубликованных заметок.</div></section>
+    <section class="about-section" id="about"><div><span class="eyebrow">НЕ ЗАДЕРЖИВАЙСЯ НА ТРАССЕ</span><h2>В мотеле всегда<br><em>есть свободный номер.</em></h2></div><p>THE MOTEL — атмосферный инди-хоррор о работе в придорожном мотеле. Принимай дневные заявки, поддерживай номера в порядке и выходи на ночной обход территории. Игра продолжает развиваться: новые механики и улучшения приходят вместе с обновлениями.</p></section>
   </main>
   <footer><a class="brand footer-brand" href="#"><span class="brand-symbol">M</span><span><b>THE MOTEL</b><small>ROUTE 09 · PENNSYLVANIA</small></span></a><span>ONE ROAD. ONE MOTEL. TOO MANY GUESTS.</span><a href="https://github.com/chernykh13/the-motel-game" target="_blank" rel="noreferrer">GITHUB ↗</a></footer>
   <script src="app.js"></script>
