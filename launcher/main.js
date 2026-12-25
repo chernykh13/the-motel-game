@@ -548,7 +548,7 @@ function configureAutoUpdater() {
     status('Установлена последняя версия PLAYDECK.', 'success');
   });
   autoUpdater.on('download-progress', progress => {
-    send('launcher:updater', { state: 'downloading', version: autoUpdater.updateInfo?.version || null });
+    send('launcher:updater', { state: 'downloading' });
     send('launcher:updater-progress', {
       percent: Math.round(progress.percent || 0),
       transferred: formatBytes(progress.transferred || 0),
