@@ -2,7 +2,7 @@ name: LITTLE FARM Windows Build
 on:
   push:
     branches: [feat/little-farm]
-    paths: ['little-farm/**', '.github/workflows/little-farm-release.yml']
+    tags: ['game-little-farm-*']
   workflow_dispatch:
 permissions:
   contents: write
@@ -57,23 +57,31 @@ jobs:
           if (-not (Test-Path dist/LITTLE_FARM.exe)) { throw 'EXE missing' }
           if (-not (Test-Path dist/LITTLE_FARM.pck)) { throw 'PCK missing' }
           Compress-Archive -Path dist/LITTLE_FARM.exe,dist/LITTLE_FARM.pck -DestinationPath dist/LITTLE_FARM-Windows-x64.zip -Force
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LITTLE-FARM-Windows-x64
+          path: dist/LITTLE_FARM-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
       - name: Build identity
+        if: startsWith(github.ref, 'refs/tags/game-little-farm-')
         id: meta
         shell: bash
         run: |
           VERSION=$(git log -1 --format=%h -- little-farm)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=game-little-farm-$VERSION-$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
-      - name: Publish game-only prerelease
+      - name: Publish game-only release
+        if: startsWith(github.ref, 'refs/tags/game-little-farm-')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
+          tag_name: ${{ github.ref_name }}
           target_commitish: ${{ github.sha }}
           name: LITTLE FARM build ${{ steps.meta.outputs.version }}
           body: |
             LITTLE FARM Windows x64 game build.
             GAME_VERSION=${{ steps.meta.outputs.version }}
-            Game-only update. PLAYDECK does not need to be updated.
+            This is a game-only update. PLAYDECK does not need to be updated.
           draft: false
           prerelease: true
           overwrite_files: true
