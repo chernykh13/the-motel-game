@@ -1,4 +1,4 @@
-extends SceneTree
+extends Node
 
 class MockHUD extends RefCounted:
     var messages: Array[String] = []
@@ -15,19 +15,19 @@ class MockGame extends RefCounted:
     func add_crop(kind: String, amount: int = 1) -> void:
         inventory[kind] = int(inventory.get(kind,0)) + amount
 
-func _initialize() -> void:
+func _ready() -> void:
     _run()
 
 func _expect(condition: bool, message: String) -> bool:
     if condition:
         return true
     push_error("Gameplay test failed: " + message)
-    quit(1)
+    get_tree().quit(1)
     return false
 
 func _run() -> void:
     var world := Node3D.new()
-    root.add_child(world)
+    add_child(world)
     var game := MockGame.new()
 
     var crop_script = load("res://scripts/crop_plot.gd")
@@ -74,4 +74,4 @@ func _run() -> void:
     if not _expect(game.crop_plots.size() == 15,"greenhouse adds plots"): return
 
     print("LITTLE FARM gameplay tests passed")
-    quit(0)
+    get_tree().quit(0)
