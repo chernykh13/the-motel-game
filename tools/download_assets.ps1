@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $destination = Join-Path $root 'little-farm/assets'
 New-Item -ItemType Directory -Force -Path $destination | Out-Null
+$headers = @{
+  'User-Agent' = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36'
+  'Referer' = 'https://poly.pizza/'
+}
 $assets = @{
   'farmhouse.glb' = 'https://static.poly.pizza/507be572-66bd-419e-bf29-265cce2cf724.glb'
   'barn.glb' = 'https://static.poly.pizza/e0ecaf1c-bff4-4f30-9a53-0cf0c1c90deb.glb'
@@ -17,7 +21,7 @@ $assets = @{
 foreach ($asset in $assets.GetEnumerator()) {
   $target = Join-Path $destination $asset.Key
   Write-Host "Downloading $($asset.Key)"
-  Invoke-WebRequest -Uri $asset.Value -OutFile $target
+  Invoke-WebRequest -Uri $asset.Value -Headers $headers -OutFile $target
   if (-not (Test-Path $target) -or (Get-Item $target).Length -eq 0) { throw "Asset download failed: $($asset.Key)" }
 }
 Write-Host "CC0 farm assets ready in $destination"
