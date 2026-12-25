@@ -33,11 +33,11 @@ var supply_inventory: Dictionary = {
 var completed_supply_tasks: Dictionary = {
 	"service_spill": false,
 	"service_light": false,
-	"room_clean_01": false,
-	"room_clean_02": false,
-	"room_clean_03": false,
-	"room_clean_04": false,
-	"room_clean_05": false,
+	"room_clean_01": true,
+	"room_clean_02": true,
+	"room_clean_03": true,
+	"room_clean_04": true,
+	"room_clean_05": true,
 	"parking_cleanup": false
 }
 
@@ -95,7 +95,7 @@ func load_game() -> void:
 	var loaded_tasks: Variant = config.get_value("maintenance", "completed_tasks", completed_supply_tasks)
 	if loaded_tasks is Dictionary:
 		for task_id in completed_supply_tasks.keys():
-			completed_supply_tasks[task_id] = bool(loaded_tasks.get(task_id, false))
+			completed_supply_tasks[task_id] = bool(loaded_tasks.get(task_id, completed_supply_tasks.get(task_id, true)))
 	var loaded_rooms: Variant = config.get_value("motel", "rooms", {})
 	if loaded_rooms is Dictionary:
 		rooms = loaded_rooms.duplicate(true)
