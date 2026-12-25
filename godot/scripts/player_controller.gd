@@ -88,8 +88,10 @@ func _ready() -> void:
 	_load_game_settings()
 	camera_rest_position = camera.position
 	camera.fov = base_fov
-	# Keep basic controls quietly visible; interaction prompts brighten on focus.
-	hint.modulate.a = 0.58
+	# Keep controls readable without letting the bottom hint run beyond the viewport.
+	hint.modulate.a = 0.72
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_size_override("font_size", 13)
 	reticle.pivot_offset = reticle.size * 0.5
 	_set_mouse_captured(true)
 	add_to_group("player")
@@ -540,8 +542,8 @@ func _apply_graphics_quality() -> void:
 		world.environment.glow_enabled = high_quality
 		world.environment.glow_intensity = 0.40 if high_quality else 0.0
 		world.environment.fog_enabled = not low_quality
-		world.environment.fog_density = 0.014 if high_quality else (0.008 if low_quality else 0.011)
-		world.environment.ambient_light_energy = 0.27 if low_quality else (0.23 if high_quality else 0.22)
+		# Shift exposure and fog density are controlled by MotelCorridor.
+		# Quality presets must not darken the daytime scene or flatten shift transitions.
 	flashlight.shadow_enabled = not low_quality
 	match graphics_quality:
 		"low":
@@ -672,8 +674,8 @@ func _create_supply_shop_ui() -> void:
 	supply_shop_panel.name = "SupplyShopPanel"
 	supply_shop_panel.visible = false
 	supply_shop_panel.set_anchors_preset(Control.PRESET_CENTER)
-	supply_shop_panel.position = Vector2(-330.0, -340.0)
-	supply_shop_panel.size = Vector2(660.0, 680.0)
+	supply_shop_panel.position = Vector2(-330.0, -310.0)
+	supply_shop_panel.size = Vector2(660.0, 620.0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.035, 0.045, 0.048, 0.98)
 	style.border_color = Color(0.43, 0.34, 0.22, 1.0)
@@ -681,48 +683,65 @@ func _create_supply_shop_ui() -> void:
 	style.set_corner_radius_all(8)
 	style.content_margin_left = 24.0
 	style.content_margin_right = 24.0
-	style.content_margin_top = 20.0
-	style.content_margin_bottom = 18.0
+	style.content_margin_top = 18.0
+	style.content_margin_bottom = 16.0
 	supply_shop_panel.add_theme_stylebox_override("panel", style)
+
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 12)
+	layout.add_theme_constant_override("separation", 10)
 	supply_shop_panel.add_child(layout)
+
 	var heading := Label.new()
 	heading.text = "MOTEL SUPPLY  /  ЗАКАЗ РАСХОДНИКОВ"
 	heading.add_theme_font_size_override("font_size", 19)
 	heading.add_theme_color_override("font_color", Color(0.84, 0.72, 0.52))
 	layout.add_child(heading)
+
 	var subtitle := Label.new()
 	subtitle.text = "СНАБЖЕНИЕ МОТЕЛЯ  •  ДОСТАВКА НА СКЛАД"
 	subtitle.add_theme_font_size_override("font_size", 11)
 	subtitle.add_theme_color_override("font_color", Color(0.52, 0.62, 0.59))
 	layout.add_child(subtitle)
-	var divider := HSeparator.new()
-	layout.add_child(divider)
+	layout.add_child(HSeparator.new())
+
 	supply_shop_balance_label = Label.new()
 	supply_shop_balance_label.add_theme_font_size_override("font_size", 17)
 	supply_shop_balance_label.add_theme_color_override("font_color", Color(0.88, 0.83, 0.70))
 	layout.add_child(supply_shop_balance_label)
+
+	# One scroll region contains both purchase rows and the stock/maintenance report.
+	# The close action stays outside the scroll so it is always available at 720p.
+	var content_scroll := ScrollContainer.new()
+	content_scroll.name = "SupplyContentScroll"
+	content_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(content_scroll)
+
+	var content := VBoxContainer.new()
+	content.name = "SupplyContent"
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 10)
+	content_scroll.add_child(content)
+
 	supply_shop_items = VBoxContainer.new()
 	supply_shop_items.add_theme_constant_override("separation", 8)
-	layout.add_child(supply_shop_items)
+	supply_shop_items.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(supply_shop_items)
+
 	var stock_title := Label.new()
-	stock_title.text = "ТЕКУЩИЕ ЗАПАСЫ"
+	stock_title.text = "ТЕКУЩИЕ ЗАПАСЫ И ЗАДАНИЯ СМЕНЫ"
 	stock_title.add_theme_font_size_override("font_size", 12)
 	stock_title.add_theme_color_override("font_color", Color(0.56, 0.70, 0.65))
-	layout.add_child(stock_title)
-	var stock_scroll := ScrollContainer.new()
-	stock_scroll.name = "StockAndShiftScroll"
-	stock_scroll.custom_minimum_size = Vector2(0.0, 164.0)
-	stock_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stock_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(stock_title)
+
 	supply_shop_inventory_label = Label.new()
 	supply_shop_inventory_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	supply_shop_inventory_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	supply_shop_inventory_label.add_theme_font_size_override("font_size", 13)
 	supply_shop_inventory_label.add_theme_color_override("font_color", Color(0.80, 0.84, 0.80))
-	stock_scroll.add_child(supply_shop_inventory_label)
-	layout.add_child(stock_scroll)
+	content.add_child(supply_shop_inventory_label)
+
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	layout.add_child(footer)
@@ -853,17 +872,19 @@ func _update_hint(delta: float) -> void:
 		_animate_interaction_focus(false)
 	reticle.modulate = reticle.modulate.lerp(Color(0.78, 0.80, 0.82), reticle_smoothing)
 	var flashlight_state := "включён" if flashlight.visible else "выключен"
-	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")   •   J — журнал"
+	var first_line := "WASD — движение  •  мышь — обзор  •  E — действие  •  F — фонарь (" + flashlight_state + ")  •  Q — осмотр"
+	var second_line := "J — журнал"
 	if not current_room_number.is_empty():
-		hint.text += "   •   R — отчёт комнаты"
+		second_line += "  •  R — отчёт комнаты"
 	if MotelState.shift_phase == "day":
-		hint.text += "   •   Журнал регистрации — на стойке"
+		second_line += "  •  Журнал регистрации — на стойке"
 	elif not patrol_tablet_taken:
-		hint.text += "   •   Планшет обхода — на стойке"
+		second_line += "  •  Планшет обхода — на стойке"
 	elif patrol_map_open:
-		hint.text += "   •   M — закрыть карту"
+		second_line += "  •  M — закрыть карту"
 	else:
-		hint.text += "   •   M — карта обхода"
+		second_line += "  •  M — карта обхода"
+	hint.text = first_line + "\n" + second_line
 
 func _animate_interaction_focus(focused: bool) -> void:
 	if is_instance_valid(reticle_tween):
@@ -924,8 +945,8 @@ func _create_registration_ui() -> void:
 	registration_panel.name = "RegistrationDeskPanel"
 	registration_panel.visible = false
 	registration_panel.set_anchors_preset(Control.PRESET_CENTER)
-	registration_panel.position = Vector2(-310.0, -245.0)
-	registration_panel.size = Vector2(620.0, 490.0)
+	registration_panel.position = Vector2(-310.0, -280.0)
+	registration_panel.size = Vector2(620.0, 560.0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.025, 0.034, 0.038, 0.98)
 	style.border_color = Color(0.42, 0.34, 0.23, 1.0)
@@ -1166,8 +1187,8 @@ func _create_patrol_map_ui() -> void:
 	patrol_map_panel.name = "PatrolTabletMap"
 	patrol_map_panel.visible = false
 	patrol_map_panel.set_anchors_preset(Control.PRESET_CENTER)
-	patrol_map_panel.position = Vector2(-270.0, -250.0)
-	patrol_map_panel.size = Vector2(540.0, 500.0)
+	patrol_map_panel.position = Vector2(-300.0, -310.0)
+	patrol_map_panel.size = Vector2(600.0, 620.0)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.035, 0.047, 0.052, 0.97)
 	panel_style.border_color = Color(0.31, 0.43, 0.40, 1.0)
@@ -1194,14 +1215,14 @@ func _create_patrol_map_ui() -> void:
 	var separator := HSeparator.new()
 	layout.add_child(separator)
 	patrol_map_text = Label.new()
-	patrol_map_text.custom_minimum_size = Vector2(490.0, 48.0)
+	patrol_map_text.custom_minimum_size = Vector2(540.0, 54.0)
 	patrol_map_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	patrol_map_text.add_theme_color_override("font_color", Color(0.86, 0.89, 0.85))
 	patrol_map_text.add_theme_font_size_override("font_size", 14)
 	layout.add_child(patrol_map_text)
 	patrol_map_view = Control.new()
 	patrol_map_view.set_script(load("res://scripts/patrol_map_view.gd"))
-	patrol_map_view.custom_minimum_size = Vector2(490.0, 290.0)
+	patrol_map_view.custom_minimum_size = Vector2(550.0, 350.0)
 	patrol_map_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_child(patrol_map_view)
 	var footer := Label.new()
@@ -1276,13 +1297,14 @@ func _finish_night_transition() -> void:
 	day_transition_running = false
 
 func _update_patrol_ui() -> void:
+	patrol_label.visible = MotelState.shift_phase != "day"
 	patrol_label.text = MotelState.get_patrol_summary()
 	match MotelState.shift_phase:
 		"day":
 			if MotelState.arrival_pending:
-				objective_label.text = "ДЕНЬ %02d  •  НОВАЯ ЗАЯВКА — ЖУРНАЛ НА РЕСЕПШЕНЕ" % MotelState.day_number
+				objective_label.text = "НОВАЯ ЗАЯВКА — ЖУРНАЛ НА РЕСЕПШЕНЕ"
 			else:
-				objective_label.text = "ДЕНЬ %02d  •  ПРИЁМ ЗАЯВОК И ОБСЛУЖИВАНИЕ МОТЕЛЯ" % MotelState.day_number
+				objective_label.text = "ПРИЁМ ЗАЯВОК И ОБСЛУЖИВАНИЕ МОТЕЛЯ"
 		"morning":
 			objective_label.text = "РАССВЕТ  •  СВЕРКА ИТОГОВ СМЕНЫ"
 		"night":
