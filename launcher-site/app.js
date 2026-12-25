@@ -95,8 +95,9 @@
       const launcherRelease = newestRelease(releases, release =>
         !release.prerelease && Boolean(assetFor(release, launcherAssetName))
       );
+      // A game-* release remains the game channel whether it is a
+      // prerelease candidate or a stable public release.
       const gameRelease = newestRelease(releases, release =>
-        release.prerelease &&
         /^game-/.test(String(release.tag_name || '')) &&
         Boolean(assetFor(release, gameAssetName))
       );
