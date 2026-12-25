@@ -1,0 +1,119 @@
+extends RefCounted
+const CropPlot=preload("res://scripts/crop_plot.gd")
+const GrassPatch=preload("res://scripts/grass_patch.gd")
+const Animal=preload("res://scripts/animal.gd")
+static func build(root: Node3D) -> void:
+    var ground := StaticBody3D.new()
+    ground.position.y=-0.12
+    root.add_child(ground)
+    var plane := MeshInstance3D.new()
+    var pm := PlaneMesh.new()
+    pm.size=Vector2(90,90)
+    plane.mesh=pm
+    plane.material_override=_mat(Color(0.39,0.54,0.3))
+    ground.add_child(plane)
+    var gs := BoxShape3D.new()
+    gs.size=Vector3(90,0.2,90)
+    var gc := CollisionShape3D.new()
+    gc.shape=gs
+    ground.add_child(gc)
+    _box(root,Vector3(3.2,0.08,18),Vector3(0,-0.02,0),Color(0.66,0.56,0.39))
+    _house(root)
+    _fences(root)
+    _trees(root)
+    for row in range(3):
+        for col in range(4):
+            var plot=CropPlot.new()
+            plot.position=Vector3(-2.2+col*1.55,0,-5.8+row*1.55)
+            root.add_child(plot)
+    for i in range(24):
+        var grass=GrassPatch.new()
+        grass.position=Vector3(-7+(i%6),0,-4+int(i/6)*1.2)
+        root.add_child(grass)
+    _market(root)
+    for i in range(3):
+        var chicken=Animal.new()
+        chicken.position=Vector3(4+i*0.8,0,-4+i*0.7)
+        root.add_child(chicken)
+static func _house(root: Node3D) -> void:
+    var h=Node3D.new()
+    h.position=Vector3(-7,0,1)
+    root.add_child(h)
+    _box(h,Vector3(5.4,3.2,4.4),Vector3(0,1.6,0),Color(0.79,0.69,0.52))
+    _box(h,Vector3(5.8,0.24,4.8),Vector3(0,3.1,0),Color(0.35,0.22,0.16))
+    _box(h,Vector3(5.9,0.22,2.65),Vector3(0,3.72,0),Color(0.55,0.25,0.18),Vector3(0,0,0.42))
+    _box(h,Vector3(5.9,0.22,2.65),Vector3(0,3.72,0),Color(0.55,0.25,0.18),Vector3(0,0,-0.42))
+    _box(h,Vector3(1,2.1,0.12),Vector3(0,1.05,-2.22),Color(0.35,0.22,0.13))
+    _box(h,Vector3(0.95,1.05,0.08),Vector3(-1.65,1.85,-2.25),Color(0.48,0.72,0.78))
+    _box(h,Vector3(0.95,1.05,0.08),Vector3(1.65,1.85,-2.25),Color(0.48,0.72,0.78))
+    _box(h,Vector3(6.2,0.18,1.6),Vector3(0,0.65,-3),Color(0.56,0.39,0.23))
+static func _fences(root: Node3D) -> void:
+    for i in range(13):
+        var x=-8.0+i*1.3
+        _box(root,Vector3(0.12,0.8,0.12),Vector3(x,0.4,-8),Color(0.55,0.37,0.22))
+        _box(root,Vector3(0.12,0.8,0.12),Vector3(x,0.4,4.5),Color(0.55,0.37,0.22))
+    for z in range(-8,5):
+        _box(root,Vector3(0.12,0.8,0.12),Vector3(-8,0.4,z),Color(0.55,0.37,0.22))
+        _box(root,Vector3(0.12,0.8,0.12),Vector3(7.6,0.4,z),Color(0.55,0.37,0.22))
+static func _trees(root: Node3D) -> void:
+    var positions=[Vector3(-13,0,-8),Vector3(-15,0,0),Vector3(12,0,-8),Vector3(14,0,1),Vector3(10,0,9),Vector3(-12,0,10),Vector3(4,0,-15)]
+    for p in positions:
+        var tree=Node3D.new()
+        tree.position=p
+        root.add_child(tree)
+        _cylinder(tree,0.22,0.3,2.4,Vector3(0,1.2,0),Color(0.36,0.22,0.12))
+        _sphere(tree,1.25,Vector3(0,3,0),Color(0.27,0.46,0.24))
+        _sphere(tree,0.85,Vector3(-0.55,3.35,0.18),Color(0.35,0.55,0.28))
+        _sphere(tree,0.92,Vector3(0.55,3.28,-0.15),Color(0.31,0.51,0.25))
+static func _market(root: Node3D) -> void:
+    var stall=StaticBody3D.new()
+    stall.position=Vector3(5.5,0,1)
+    stall.add_to_group("market")
+    root.add_child(stall)
+    var shape=BoxShape3D.new()
+    shape.size=Vector3(2.5,2,1)
+    var col=CollisionShape3D.new()
+    col.shape=shape
+    col.position.y=1
+    stall.add_child(col)
+    _box(stall,Vector3(2.6,0.22,1.2),Vector3(0,1.5,0),Color(0.66,0.36,0.2))
+    _box(stall,Vector3(2.8,0.18,1.5),Vector3(0,2.35,0),Color(0.77,0.45,0.25))
+    var sign=Label3D.new()
+    sign.text="FARM MARKET · E"
+    sign.position=Vector3(0,2.8,-0.62)
+    sign.font_size=42
+    sign.modulate=Color(1,0.88,0.62)
+    stall.add_child(sign)
+static func _box(parent: Node3D,size: Vector3,pos: Vector3,color: Color,rot: Vector3=Vector3.ZERO) -> void:
+    var mesh=BoxMesh.new()
+    mesh.size=size
+    var node=MeshInstance3D.new()
+    node.mesh=mesh
+    node.position=pos
+    node.rotation=rot
+    node.material_override=_mat(color)
+    parent.add_child(node)
+static func _sphere(parent: Node3D,radius: float,pos: Vector3,color: Color) -> void:
+    var mesh=SphereMesh.new()
+    mesh.radius=radius
+    mesh.height=radius*2
+    var node=MeshInstance3D.new()
+    node.mesh=mesh
+    node.position=pos
+    node.material_override=_mat(color)
+    parent.add_child(node)
+static func _cylinder(parent: Node3D,top: float,bottom: float,height: float,pos: Vector3,color: Color) -> void:
+    var mesh=CylinderMesh.new()
+    mesh.top_radius=top
+    mesh.bottom_radius=bottom
+    mesh.height=height
+    var node=MeshInstance3D.new()
+    node.mesh=mesh
+    node.position=pos
+    node.material_override=_mat(color)
+    parent.add_child(node)
+static func _mat(color: Color) -> StandardMaterial3D:
+    var mat=StandardMaterial3D.new()
+    mat.albedo_color=color
+    mat.roughness=0.92
+    return mat
