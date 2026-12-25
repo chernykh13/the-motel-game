@@ -5,6 +5,7 @@ const LOOP_SECONDS := 6.0
 const FADE_SECONDS := 0.10
 
 var listener: Node3D
+var shift_phase: String = "night"
 var interior_player: AudioStreamPlayer
 var rain_player: AudioStreamPlayer
 var wind_player: AudioStreamPlayer
@@ -16,15 +17,32 @@ func _ready() -> void:
     _create_players()
 
 
+func set_shift_phase(phase: String, _day_number: int = 1) -> void:
+    if ["day", "night", "morning"].has(phase):
+        shift_phase = phase
+
+
 func _process(_delta: float) -> void:
     if not is_instance_valid(listener):
         return
     var z := listener.global_position.z
     var outside := 1.0 if z >= 19.0 and z <= 45.0 else 0.0
+    var interior_target := -25.0
+    var rain_target := -19.0
+    var wind_target := -27.0
+    match shift_phase:
+        "day":
+            interior_target = -29.0
+            rain_target = -23.0
+            wind_target = -32.0
+        "morning":
+            interior_target = -27.0
+            rain_target = -21.0
+            wind_target = -29.0
     var blend := 1.0 - exp(-get_process_delta_time() * 2.8)
-    interior_player.volume_db = lerpf(interior_player.volume_db, lerpf(-25.0, -34.0, outside), blend)
-    rain_player.volume_db = lerpf(rain_player.volume_db, lerpf(-39.0, -19.0, outside), blend)
-    wind_player.volume_db = lerpf(wind_player.volume_db, lerpf(-38.0, -27.0, outside), blend)
+    interior_player.volume_db = lerpf(interior_player.volume_db, interior_target, blend)
+    rain_player.volume_db = lerpf(rain_player.volume_db, lerpf(-39.0, rain_target, outside), blend)
+    wind_player.volume_db = lerpf(wind_player.volume_db, lerpf(-38.0, wind_target, outside), blend)
 
 
 func _create_players() -> void:
