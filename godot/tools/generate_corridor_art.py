@@ -84,6 +84,17 @@ glass_bsdf = glass.node_tree.nodes.get("Principled BSDF")
 glass_bsdf.inputs["Emission Color"].default_value = (0.42, 0.20, 0.07, 1.0)
 glass_bsdf.inputs["Emission Strength"].default_value = 0.24
 black_metal = make_material("PROP_Blackened_Metal", (0.035, 0.043, 0.045), 0.42, 0.62)
+fabric_mat = make_material("PROP_Faded_Upholstery", (0.25, 0.12, 0.13), 0.96, noise_scale=90.0, bump_strength=0.16)
+tile_mat = make_material("ENV_Bathroom_Tile", (0.46, 0.44, 0.39), 0.48, noise_scale=18.0, bump_strength=0.08)
+porcelain = make_material("PROP_Aged_Porcelain", (0.68, 0.66, 0.59), 0.30)
+screen_mat = make_material("PROP_TV_Glass", (0.018, 0.028, 0.033), 0.18, metallic=0.08)
+accent_mats = [
+    make_material("PROP_Room_Accent_01", (0.30, 0.13, 0.12), 0.9),
+    make_material("PROP_Room_Accent_02", (0.15, 0.22, 0.19), 0.9),
+    make_material("PROP_Room_Accent_03", (0.27, 0.20, 0.12), 0.9),
+    make_material("PROP_Room_Accent_04", (0.16, 0.16, 0.25), 0.9),
+    make_material("PROP_Room_Accent_05", (0.28, 0.19, 0.15), 0.9)
+]
 
 def bevel(obj, width=0.025, segments=3):
     bpy.context.view_layer.objects.active = obj
@@ -216,6 +227,134 @@ for side, z in [(-1.0, -6.0), (1.0, 1.0), (-1.0, 5.0)]:
     cube("PROP_Wall_Vent_Frame", (side * 2.075, 1.34, z), (0.06, 0.26, 0.46), black_metal, 0.012)
     for slat in range(5):
         cube("PROP_Wall_Vent_Slat", (side * 2.035, 1.25 + slat * 0.045, z), (0.018, 0.012, 0.38), brass, 0.003)
+
+# Reception lobby: a coherent front desk, waiting area and entrance architecture.
+cube("ENV_Lobby_Floor", (0, -0.13, 14.8), (15.0, 0.22, 7.6), floor_mat, 0.018)
+cube("ENV_Lobby_Ceiling", (0, 3.20, 14.8), (15.0, 0.22, 7.6), ceiling_mat, 0.018)
+for side in (-1.0, 1.0):
+    cube("ENV_Lobby_Side_Wall", (side * 7.5, 1.5, 14.8), (0.2, 3.2, 7.6), plaster, 0.035)
+cube("ENV_Lobby_Facade_Left", (-4.65, 1.5, 18.6), (5.7, 3.2, 0.2), plaster, 0.035)
+cube("ENV_Lobby_Facade_Right", (4.65, 1.5, 18.6), (5.7, 3.2, 0.2), plaster, 0.035)
+cube("ENV_Lobby_Entrance_Header", (0, 2.94, 18.6), (15.0, 0.52, 0.2), ceiling_mat, 0.025)
+cube("TRIM_Lobby_Cornice", (0, 2.72, 18.47), (15.2, 0.16, 0.30), wood_dark, 0.025)
+cube("TRIM_Lobby_Base", (0, 0.34, 18.485), (15.0, 0.48, 0.055), brass, 0.012)
+for window_x in (-4.62, 4.62):
+    cube("PROP_Lobby_Window_Glass", (window_x, 1.78, 18.475), (2.62, 1.48, 0.045), glass, 0.008)
+    for x_offset in (-1.30, 0.0, 1.30):
+        cube("TRIM_Lobby_Window_Mullion", (window_x + x_offset, 1.78, 18.43), (0.075, 1.48, 0.10), wood_dark, 0.012)
+    cube("TRIM_Lobby_Window_Head", (window_x, 2.56, 18.43), (2.82, 0.10, 0.12), wood, 0.012)
+    cube("TRIM_Lobby_Window_Sill", (window_x, 1.00, 18.43), (2.82, 0.12, 0.12), wood, 0.012)
+for x in (-7.38, -1.98, 1.98, 7.38):
+    cube("TRIM_Lobby_Facade_Pilaster", (x, 1.31, 18.46), (0.12, 2.62, 0.16), wood_dark, 0.018)
+
+# Reception counter: bevelled joinery, inset panels, brass reveals and a stone top.
+cube("PROP_Reception_Desk_Body", (0.0, 0.62, 15.18), (4.35, 1.12, 0.88), wood_dark, 0.065)
+cube("PROP_Reception_Desk_Front", (0.0, 0.62, 15.65), (4.08, 0.88, 0.055), wood, 0.025)
+cube("TRIM_Reception_Desk_Countertop", (0.0, 1.22, 15.16), (4.62, 0.14, 1.10), brass, 0.035)
+cube("PROP_Reception_Desk_Surface", (0.0, 1.30, 15.16), (4.48, 0.055, 0.98), wood, 0.025)
+for x in (-1.42, 0.0, 1.42):
+    cube("PROP_Reception_Desk_Inset", (x, 0.63, 15.615), (1.12, 0.58, 0.028), wood_dark, 0.018)
+    for z in (15.585, 15.645):
+        cube("TRIM_Reception_Desk_Detail", (x, 0.63, z), (1.16, 0.025, 0.025), brass, 0.006)
+cube("PROP_Reception_Desk_Kickplate", (0.0, 0.13, 15.67), (3.85, 0.12, 0.035), brass, 0.012)
+cube("PROP_Reception_Desk_Sign", (0.0, 1.405, 15.15), (1.55, 0.035, 0.12), black_metal, 0.012)
+
+# Waiting area: upholstered sofa, armchairs, coffee table and a worn rug.
+cube("ENV_Lobby_Waiting_Rug", (-4.65, 0.018, 14.55), (3.4, 0.025, 2.45), carpet_mat, 0.01)
+cube("PROP_Lobby_Sofa_Base", (-4.70, 0.38, 14.45), (2.55, 0.62, 0.92), wood_dark, 0.10)
+cube("PROP_Lobby_Sofa_Seat", (-4.70, 0.72, 14.45), (2.30, 0.28, 0.78), fabric_mat, 0.12)
+cube("PROP_Lobby_Sofa_Back", (-4.70, 1.12, 14.02), (2.42, 0.90, 0.22), fabric_mat, 0.12)
+for x in (-5.85, -3.55):
+    cube("PROP_Lobby_Sofa_Arm", (x, 0.78, 14.45), (0.24, 0.84, 0.94), fabric_mat, 0.11)
+for x in (-5.42, -4.70, -3.98):
+    cube("PROP_Lobby_Sofa_Cushion", (x, 0.88, 14.40), (0.64, 0.16, 0.66), accent_mats[0], 0.10)
+cube("PROP_Lobby_Armchair_Base", (-4.65, 0.38, 16.25), (1.18, 0.58, 0.92), wood_dark, 0.09)
+cube("PROP_Lobby_Armchair_Seat", (-4.65, 0.70, 16.25), (1.02, 0.24, 0.72), fabric_mat, 0.10)
+cube("PROP_Lobby_Armchair_Back", (-4.65, 1.05, 16.62), (1.08, 0.82, 0.18), fabric_mat, 0.10)
+for x in (-5.16, -4.14):
+    cube("PROP_Lobby_Armchair_Arm", (x, 0.76, 16.25), (0.16, 0.72, 0.80), fabric_mat, 0.08)
+cube("PROP_Lobby_Coffee_Table_Top", (-2.85, 0.48, 15.30), (1.35, 0.10, 0.82), wood, 0.045)
+for x in (-3.38, -2.32):
+    for z in (14.98, 15.62):
+        cube("PROP_Lobby_Coffee_Table_Leg", (x, 0.24, z), (0.08, 0.45, 0.08), wood_dark, 0.018)
+
+# Vending machine and tall plant containers finish the lobby silhouette.
+cube("PROP_Lobby_Vending_Body", (6.20, 1.15, 12.35), (1.05, 2.30, 0.72), black_metal, 0.065)
+cube("PROP_Lobby_Vending_Glass", (6.20, 1.36, 11.975), (0.82, 1.28, 0.035), glass, 0.025)
+cube("PROP_Lobby_Vending_Display", (6.20, 2.12, 11.955), (0.55, 0.18, 0.025), screen_mat, 0.012)
+for x in (6.6, -6.4):
+    cylinder("PROP_Lobby_Plant_Pot", (x, 0.35, 17.35), 0.38, 0.62, wood_dark, vertices=24, edge=0.035)
+    sphere("PROP_Lobby_Plant_Canopy", (x, 1.20, 17.35), (0.58, 0.95, 0.58), fabric_mat)
+
+# Five guest rooms. The corridor-facing wall is intentionally open at each existing door.
+room_doors = [(-1.0, 7.5), (-1.0, -0.5), (-1.0, -8.5), (1.0, 3.5), (1.0, -4.5)]
+for room_index, (side, room_z) in enumerate(room_doors):
+    center_x = side * 4.75
+    accent = accent_mats[room_index]
+    cube("ENV_Room_Floor", (center_x, -0.13, room_z), (5.1, 0.22, 5.1), carpet_mat, 0.018)
+    cube("ENV_Room_Ceiling", (center_x, 3.20, room_z), (5.1, 0.22, 5.1), ceiling_mat, 0.018)
+    cube("ENV_Room_Side_Wall", (center_x, 1.5, room_z - 2.55), (5.1, 3.2, 0.2), plaster, 0.035)
+    cube("ENV_Room_Side_Wall", (center_x, 1.5, room_z + 2.55), (5.1, 3.2, 0.2), plaster, 0.035)
+    window_z = room_z - 0.70
+    left_edge, right_edge = window_z - 0.775, window_z + 0.775
+    left_length = left_edge - (room_z - 2.55)
+    right_length = (room_z + 2.55) - right_edge
+    cube("ENV_Room_Outer_Wall", (side * 7.35, 1.5, room_z - 2.55 + left_length * 0.5), (0.2, 3.2, left_length), plaster, 0.035)
+    cube("ENV_Room_Outer_Wall", (side * 7.35, 1.5, right_edge + right_length * 0.5), (0.2, 3.2, right_length), plaster, 0.035)
+    cube("ENV_Room_Window_Lower_Wall", (side * 7.35, 0.64, window_z), (0.2, 1.28, 1.55), plaster, 0.025)
+    cube("ENV_Room_Window_Upper_Wall", (side * 7.35, 2.82, window_z), (0.2, 0.76, 1.55), plaster, 0.025)
+    cube("PROP_Room_Window_Glass", (side * 7.22, 1.86, window_z), (0.045, 1.08, 1.42), glass, 0.008)
+    cube("TRIM_Room_Window_Head", (side * 7.22, 2.42, window_z), (0.10, 0.09, 1.72), wood, 0.012)
+    cube("TRIM_Room_Window_Sill", (side * 7.22, 1.30, window_z), (0.10, 0.10, 1.72), wood, 0.012)
+    for offset in (-0.82, 0.82):
+        cube("TRIM_Room_Window_Jamb", (side * 7.22, 1.86, window_z + offset), (0.10, 1.22, 0.10), wood, 0.012)
+    cube("PROP_Room_Radiator", (side * 6.99, 0.40, window_z), (0.25, 0.48, 1.22), black_metal, 0.035)
+    for fin in range(7):
+        cube("PROP_Room_Radiator_Fin", (side * 6.84, 0.40, window_z - 0.48 + fin * 0.16), (0.035, 0.36, 0.055), brass, 0.008)
+
+    cube("PROP_Room_Bed_Base", (side * 5.55, 0.23, room_z + 0.18), (2.08, 0.45, 1.48), wood_dark, 0.065)
+    cube("PROP_Room_Mattress", (side * 5.55, 0.53, room_z + 0.18), (2.00, 0.16, 1.40), fabric_mat, 0.085)
+    cube("PROP_Room_Pillow", (side * 5.97, 0.64, room_z - 0.24), (0.95, 0.13, 0.44), porcelain, 0.10)
+    cube("PROP_Room_Pillow", (side * 5.13, 0.64, room_z - 0.24), (0.95, 0.13, 0.44), porcelain, 0.10)
+    cube("PROP_Room_Blanket", (side * 5.55, 0.66, room_z + 0.60), (0.88, 0.05, 0.72), accent, 0.035)
+    cube("PROP_Room_Headboard", (side * 6.62, 0.94, room_z + 0.18), (0.14, 1.05, 1.66), wood, 0.045)
+    for seam in (-0.45, 0.0, 0.45):
+        cube("TRIM_Room_Headboard_Seam", (side * 6.535, 0.94, room_z + 0.18 + seam), (0.025, 0.78, 0.025), brass, 0.006)
+    cube("PROP_Room_Bedside_Table", (side * 6.93, 0.41, room_z + 0.18), (0.72, 0.82, 0.72), wood_dark, 0.045)
+    cube("TRIM_Room_Bedside_Top", (side * 6.93, 0.84, room_z + 0.18), (0.78, 0.06, 0.78), wood, 0.025)
+    cylinder("PROP_Room_Lamp_Base", (side * 6.90, 0.98, room_z + 0.18), 0.11, 0.08, brass, vertices=20)
+    cylinder("PROP_Room_Lamp_Stem", (side * 6.90, 1.13, room_z + 0.18), 0.025, 0.24, brass, vertices=16)
+    cylinder("PROP_Room_Lamp_Shade", (side * 6.90, 1.31, room_z + 0.18), 0.16, 0.22, glass, vertices=20)
+
+    cube("PROP_Room_Desk_Top", (side * 3.55, 0.70, room_z - 1.72), (1.12, 0.10, 0.58), wood, 0.035)
+    for leg_x in (-0.47, 0.47):
+        for leg_z in (-0.21, 0.21):
+            cube("PROP_Room_Desk_Leg", (side * 3.55 + leg_x, 0.34, room_z - 1.72 + leg_z), (0.07, 0.66, 0.07), wood_dark, 0.015)
+    cube("PROP_Room_Desk_Folder", (side * 3.55, 0.80, room_z - 1.72), (0.48, 0.07, 0.38), black_metal, 0.015)
+    cube("PROP_Room_Chair_Seat", (side * 3.55, 0.52, room_z - 0.95), (0.68, 0.10, 0.60), fabric_mat, 0.055)
+    cube("PROP_Room_Chair_Back", (side * 3.55, 0.87, room_z - 0.67), (0.68, 0.72, 0.10), wood, 0.045)
+    cube("PROP_Room_TV_Frame", (side * 2.32, 1.88, room_z + 0.20), (0.07, 0.62, 1.05), black_metal, 0.025)
+    cube("PROP_Room_TV_Screen", (side * 2.275, 1.88, room_z + 0.20), (0.025, 0.53, 0.93), screen_mat, 0.008)
+
+    cube("ENV_Room_Bathroom_Tile", (side * 6.20, 0.018, room_z + 1.64), (2.15, 0.025, 1.78), tile_mat, 0.008)
+    cube("ENV_Room_Bathroom_Partition", (side * 6.18, 1.075, room_z + 0.78), (2.32, 2.15, 0.12), plaster, 0.025)
+    cube("PROP_Room_Shower_Tray", (side * 5.95, 0.10, room_z + 2.12), (1.55, 0.14, 0.78), porcelain, 0.035)
+    cube("PROP_Room_Shower_Glass", (side * 5.20, 1.03, room_z + 2.10), (0.045, 1.78, 0.78), glass, 0.012)
+    cube("PROP_Room_Shower_Riser", (side * 5.18, 1.02, room_z + 2.10), (0.07, 1.90, 0.07), brass, 0.012)
+    cube("PROP_Room_Toilet_Base", (side * 6.14, 0.24, room_z + 1.48), (0.55, 0.38, 0.62), porcelain, 0.10)
+    cube("PROP_Room_Toilet_Cistern", (side * 6.14, 0.68, room_z + 1.16), (0.55, 0.54, 0.18), porcelain, 0.045)
+    cube("PROP_Room_Toilet_Seat", (side * 6.14, 0.48, room_z + 1.50), (0.58, 0.09, 0.64), black_metal, 0.035)
+    cube("PROP_Room_Vanity", (side * 6.91, 0.38, room_z + 1.62), (0.82, 0.75, 0.54), wood_dark, 0.045)
+    cube("PROP_Room_Vanity_Basin", (side * 6.91, 0.80, room_z + 1.62), (0.88, 0.10, 0.62), porcelain, 0.08)
+    cube("PROP_Room_Bath_Mirror", (side * 6.91, 1.40, room_z + 1.15), (0.52, 0.045, 0.44), glass, 0.012)
+    cube("PROP_Room_Towel_Rail", (side * 6.48, 1.30, room_z + 1.98), (0.38, 0.035, 0.055), brass, 0.012)
+    cube("PROP_Room_Towel", (side * 6.48, 1.16, room_z + 1.98), (0.34, 0.24, 0.045), porcelain, 0.02)
+
+    cube("PROP_Room_Air_Conditioner", (center_x, 2.72, room_z - 2.30), (0.86, 0.30, 0.34), porcelain, 0.035)
+    cube("PROP_Room_Air_Conditioner_Vent", (center_x, 2.62, room_z - 2.30), (0.72, 0.025, 0.08), black_metal, 0.008)
+    cube("PROP_Room_Picture_Frame", (side * 7.22, 2.12, room_z + 1.48), (0.075, 0.78, 0.68), wood_dark, 0.025)
+    cube("PROP_Room_Picture_Canvas", (side * 7.175, 2.12, room_z + 1.48), (0.025, 0.66, 0.56), canvas, 0.008)
+    cube("PROP_Room_Picture_Accent", (side * 7.155, 2.18, room_z + 1.38), (0.018, 0.34, 0.18), accent, 0.004)
 
 # Convert the Y-up authoring coordinates to Blender Z-up before glTF applies its Y-up export conversion.
 # This preserves the Godot scene coordinates instead of turning the corridor on its side.

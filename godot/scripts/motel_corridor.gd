@@ -509,6 +509,12 @@ func _apply_corridor_art_materials(root: Node) -> void:
 	var wood := _textured_weathered_material(Color(0.40, 0.27, 0.17), WOOD_TEXTURE, 0.78, 0.22, 0.0, 0.82, 7.0)
 	var dark_wood := _textured_weathered_material(Color(0.22, 0.14, 0.095), WOOD_TEXTURE, 0.84, 0.24, 0.0, 0.78, 6.0)
 	var carpet := _textured_weathered_material(Color(0.48, 0.34, 0.32), CARPET_TEXTURE, 0.98, 0.18, 0.0, 0.90, 8.0)
+	var fabric := _textured_weathered_material(Color(0.48, 0.31, 0.30), FABRIC_TEXTURE, 0.96, 0.14, 0.0, 0.86, 5.0)
+	var tile := _textured_weathered_material(Color(0.58, 0.55, 0.47), TILE_TEXTURE, 0.52, 0.14, 0.04, 0.78, 5.0)
+	var porcelain := _material(Color(0.72, 0.70, 0.63), 0.30)
+	var metal := _material(Color(0.20, 0.22, 0.22), 0.48)
+	var screen := _material(Color(0.025, 0.035, 0.04), 0.18)
+	var foliage := _material(Color(0.10, 0.18, 0.12), 0.95)
 	var floor := _textured_weathered_material(Color(0.38, 0.35, 0.30), CONCRETE_TEXTURE, 0.88, 0.22, 0.0, 0.72, 4.0)
 	var brass := _material(Color(0.48, 0.34, 0.18), 0.38)
 	var canvas := _textured_weathered_material(Color(0.38, 0.34, 0.27), WALLPAPER_TEXTURE, 0.96, 0.28, 0.0, 0.38, 2.0)
@@ -520,22 +526,51 @@ func _apply_corridor_art_materials(root: Node) -> void:
 	for child in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := child as MeshInstance3D
 		var mesh_name := mesh_instance.name.to_lower()
-		if "carpet" in mesh_name:
+		if "carpet" in mesh_name or "rug" in mesh_name or "room_floor" in mesh_name:
 			mesh_instance.material_override = carpet
 		elif "floor" in mesh_name:
-			mesh_instance.material_override = floor
+			mesh_instance.material_override = tile if "bathroom" in mesh_name else floor
+		elif "tile" in mesh_name:
+			mesh_instance.material_override = tile
+		elif "plant_canopy" in mesh_name:
+			mesh_instance.material_override = foliage
+		elif "pillow" in mesh_name or "fabric" in mesh_name or "sofa" in mesh_name or "cushion" in mesh_name or "mattress" in mesh_name or "towel" in mesh_name or "seat" in mesh_name:
+			mesh_instance.material_override = fabric
+		elif "porcelain" in mesh_name or "toilet" in mesh_name or "shower_tray" in mesh_name or "basin" in mesh_name or "air_conditioner" in mesh_name:
+			mesh_instance.material_override = porcelain
+		elif "tv_screen" in mesh_name or "vending_display" in mesh_name or "screen" in mesh_name:
+			mesh_instance.material_override = screen
 		elif "canvas" in mesh_name or "painting" in mesh_name:
 			mesh_instance.material_override = canvas
 		elif "glass" in mesh_name or "diffuser" in mesh_name or "globe" in mesh_name:
 			mesh_instance.material_override = glass
-		elif "brass" in mesh_name or "bead" in mesh_name or "vent_slat" in mesh_name:
+		elif "brass" in mesh_name or "bead" in mesh_name or "vent_slat" in mesh_name or "towel_rail" in mesh_name:
 			mesh_instance.material_override = brass
 		elif "wall" in mesh_name or "ceiling" in mesh_name or "plaster" in mesh_name:
 			mesh_instance.material_override = plaster
 		elif "dark" in mesh_name or "inset" in mesh_name:
 			mesh_instance.material_override = dark_wood
-		elif "trim" in mesh_name or "wood" in mesh_name or "frame" in mesh_name or "sconce" in mesh_name or "wainscot" in mesh_name:
+		elif "metal" in mesh_name or "radiator" in mesh_name or "vending_body" in mesh_name or "tv_frame" in mesh_name:
+			mesh_instance.material_override = metal
+		elif "trim" in mesh_name or "wood" in mesh_name or "frame" in mesh_name or "sconce" in mesh_name or "wainscot" in mesh_name or "desk" in mesh_name:
 			mesh_instance.material_override = wood
+
+
+func _hide_legacy_meshes_since(first_child_index: int) -> void:
+	for index in range(first_child_index, get_child_count()):
+		var root := get_child(index)
+		if root.is_in_group("interactable") or root.is_in_group("ambient_sway"):
+			continue
+		_hide_legacy_meshes_recursive(root)
+
+
+func _hide_legacy_meshes_recursive(node: Node) -> void:
+	if node.is_in_group("ambient_sway"):
+		return
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).visible = false
+	for child in node.get_children():
+		_hide_legacy_meshes_recursive(child)
 
 
 func _build_corridor_wall_finish() -> void:
@@ -655,6 +690,7 @@ func _build_side_wall(side: float, material: Material) -> void:
 		wall_visual.visible = not corridor_art_available
 
 func _build_rooms() -> void:
+	var legacy_start := get_child_count()
 	var room_floor := _textured_weathered_material(Color(0.46, 0.34, 0.31), CARPET_TEXTURE, 0.98, 0.20, 0.0, 0.82, 8.0)
 	var room_wall := _weathered_material(Color(0.22, 0.19, 0.155), 0.96, 0.34, 0.19, 0.0, 0.32, 12.0)
 	var room_ceiling := _weathered_material(Color(0.09, 0.085, 0.075), 0.98, 0.40, 0.14)
@@ -740,6 +776,8 @@ func _build_rooms() -> void:
 		add_child(lamp)
 		_build_room_light_switch(side, room_z, number, lamp)
 
+	if corridor_art_available:
+		_hide_legacy_meshes_since(legacy_start)
 
 
 func _build_room_decor(side: float, room_z: float, number: String, accent: Material) -> void:
@@ -793,6 +831,7 @@ func _build_room_decor(side: float, room_z: float, number: String, accent: Mater
 func _build_room_cleaning_task(side: float, room_z: float, number: String) -> void:
 	var task := StaticBody3D.new()
 	task.name = "Уборка_Номера_" + number
+	task.add_to_group("interactable")
 	task.position = Vector3(side * 4.25, 0.10, room_z + 1.35)
 	task.set_script(SUPPLY_TASK_SCRIPT)
 	task.set("task_id", "room_clean_" + number)
@@ -1249,6 +1288,7 @@ func _build_service_maintenance_tasks(service_light: OmniLight3D) -> void:
 
 
 func _build_lobby() -> void:
+	var legacy_start := get_child_count()
 	var floor_mat := _textured_weathered_material(Color(0.72, 0.67, 0.57), TILE_TEXTURE, 0.48, 0.16, 0.0, 0.72, 3.5)
 	var wall_mat := _weathered_material(Color(0.24, 0.22, 0.19), 0.95, 0.32, 0.16, 0.0, 0.18, 12.0)
 	var trim := _textured_weathered_material(Color(0.48, 0.34, 0.22), WOOD_TEXTURE, 0.68, 0.18, 0.0, 0.76, 7.0)
@@ -1399,7 +1439,8 @@ func _build_lobby() -> void:
 		entrance_light.omni_range = 4.0
 		add_child(entrance_light)
 
-
+	if corridor_art_available:
+		_hide_legacy_meshes_since(legacy_start)
 
 
 func _build_registration_terminal() -> void:
