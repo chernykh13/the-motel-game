@@ -40,14 +40,14 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -360.0
-offset_top = -96.0
-offset_right = 360.0
-offset_bottom = -56.0
+offset_left = -500.0
+offset_top = -108.0
+offset_right = 500.0
+offset_bottom = -44.0
 text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 13
 
 [node name="Reticle" type="Label" parent="HUD"]
 anchors_preset = 8
