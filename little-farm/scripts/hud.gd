@@ -1,100 +1,135 @@
 extends CanvasLayer
+
 var game: Node
 var info: Label
 var toast_label: Label
-var toast_time:=0.0
+var toast_time := 0.0
 var inventory_panel: PanelContainer
 var inventory_info: Label
 var pause_overlay: ColorRect
 var tutorial_panel: PanelContainer
 var tutorial_info: Label
 var quality_option: OptionButton
+var market_panel: PanelContainer
+var market_status: Label
+var market_buttons: Dictionary = {}
+
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
-    var panel=PanelContainer.new()
-    panel.position=Vector2(22,20)
-    panel.custom_minimum_size=Vector2(340,122)
-    var style=StyleBoxFlat.new()
-    style.bg_color=Color(0.1,0.14,0.11,0.86)
-    style.border_color=Color(0.73,0.66,0.45,0.7)
-    style.set_border_width_all(1)
-    style.set_corner_radius_all(12)
-    style.content_margin_left=16
-    style.content_margin_right=16
-    style.content_margin_top=10
-    style.content_margin_bottom=10
+    var panel := PanelContainer.new()
+    panel.position = Vector2(22,18)
+    panel.custom_minimum_size = Vector2(420,198)
+    var style := _panel_style(Color(0.10,0.14,0.11,0.88),Color(0.73,0.66,0.45,0.75),14)
     panel.add_theme_stylebox_override("panel",style)
     add_child(panel)
-    info=Label.new()
-    info.add_theme_font_size_override("font_size",17)
+    info = Label.new()
+    info.add_theme_font_size_override("font_size",14)
     info.add_theme_color_override("font_color",Color(0.96,0.91,0.76))
+    info.add_theme_constant_override("line_spacing",2)
     panel.add_child(info)
-    var help=Label.new()
+
+    var help := Label.new()
     help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-    help.position=Vector2(22,-42)
-    help.text="WASD — идти   Shift — бег   Мышь — осмотр   ЛКМ — действие   E — рынок   1–5 — инструменты   F5 — сохранить"
-    help.add_theme_font_size_override("font_size",14)
-    help.add_theme_color_override("font_color",Color(1,1,1,0.9))
+    help.position = Vector2(22,-42)
+    help.text = "WASD — движение   Shift — бег   Мышь — осмотр   ЛКМ — инструмент   E — взаимодействие   1–5 — инструменты   Tab — инвентарь"
+    help.add_theme_font_size_override("font_size",13)
+    help.add_theme_color_override("font_color",Color(1,1,1,0.92))
+    help.autowrap_mode = TextServer.AUTOWRAP_OFF
     add_child(help)
-    var cross=Label.new()
-    cross.text="·"
+
+    var cross := Label.new()
+    cross.text = "·"
     cross.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    cross.position=Vector2(-5,-18)
+    cross.position = Vector2(-5,-18)
     cross.add_theme_font_size_override("font_size",36)
+    cross.add_theme_color_override("font_color",Color(1,0.97,0.86,0.9))
     add_child(cross)
-    toast_label=Label.new()
+
+    toast_label = Label.new()
     toast_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-    toast_label.position=Vector2(-180,-86)
-    toast_label.custom_minimum_size=Vector2(360,42)
-    toast_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-    toast_label.add_theme_font_size_override("font_size",18)
+    toast_label.position = Vector2(-210,-82)
+    toast_label.custom_minimum_size = Vector2(420,42)
+    toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    toast_label.add_theme_font_size_override("font_size",17)
     toast_label.add_theme_color_override("font_color",Color(1,0.92,0.72))
     add_child(toast_label)
+
     _build_inventory()
     _build_tutorial()
     _build_pause()
+    _build_market()
     refresh()
+
+func _panel_style(background: Color, border: Color, radius: int = 12) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = background
+    style.border_color = border
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(radius)
+    style.content_margin_left = 16
+    style.content_margin_right = 16
+    style.content_margin_top = 12
+    style.content_margin_bottom = 12
+    return style
+
 func _process(delta: float) -> void:
-    if toast_time>0:
-        toast_time-=delta
-        if toast_time<=0: toast_label.text=""
+    if toast_time > 0.0:
+        toast_time -= delta
+        if toast_time <= 0.0 and toast_label:
+            toast_label.text = ""
+
 func refresh() -> void:
-    if not info or not game: return
-    var names={"hoe":"Мотыга","seed":"Семена","water":"Лейка","harvest":"Сбор","mower":"Косилка"}
-    info.text="LITTLE FARM    ДЕНЬ %d\n" % game.day_number
-    info.text+="$%d    Семена: %d\n" % [game.money,game.inventory.seeds]
-    info.text+="Морковь: %d   Томаты: %d   Тыквы: %d\n" % [game.inventory.carrot,game.inventory.tomato,game.inventory.pumpkin]
-    info.text+="Клубника: %d   Яйца: %d\n" % [game.inventory.strawberry,game.inventory.eggs]
-    info.text+="Молоко: %d   Шерсть: %d\n" % [game.inventory.milk,game.inventory.wool]
-    info.text+="Инструмент: %s · ур. %d   %s" % [names.get(game.selected_tool,game.selected_tool),game.tool_levels.get(game.selected_tool,1),("ДОЖДЬ" if game.is_raining else "ЯСНО")]
-    info.text+="Участок: %s   Теплица: %s" % [("расширен" if game.land_expanded else "стартовый"),("есть" if game.greenhouse_unlocked else "нет")]
-    if quality_option and game: quality_option.select(game.quality_level)
+    if not info or not game:
+        return
+    var names := {"hoe":"Мотыга","seed":"Семена","water":"Лейка","harvest":"Сбор","mower":"Косилка"}
+    info.text = "LITTLE FARM     ДЕНЬ %d     %s\n" % [game.day_number,("ДОЖДЬ" if game.is_raining else "ЯСНО")]
+    info.text += "Баланс: $%d     Семена: %d     Трава: %d\n" % [game.money,game.inventory.seeds,game.inventory.grass]
+    info.text += "Морковь: %d   Томаты: %d   Тыквы: %d\n" % [game.inventory.carrot,game.inventory.tomato,game.inventory.pumpkin]
+    info.text += "Клубника: %d   Кукуруза: %d   Пшеница: %d\n" % [game.inventory.strawberry,game.inventory.corn,game.inventory.wheat]
+    info.text += "Яйца: %d   Молоко: %d   Шерсть: %d\n" % [game.inventory.eggs,game.inventory.milk,game.inventory.wool]
+    info.text += "Инструмент: %s · ур. %d\n" % [names.get(game.selected_tool,game.selected_tool),game.tool_levels.get(game.selected_tool,1)]
+    info.text += "Участок: %s     Теплица: %s" % [("расширен" if game.land_expanded else "стартовый"),("есть" if game.greenhouse_unlocked else "нет")]
+    if quality_option:
+        quality_option.select(game.quality_level)
     if inventory_info:
-        inventory_info.text = "РЕСУРСЫ И ИНСТРУМЕНТЫ\n\nМорковь: %d\nТоматы: %d\nТыквы: %d\nКлубника: %d\nЯйца: %d\nМолоко: %d\nШерсть: %d\nСемена: %d\nСкошенная трава: %d\n\nМотыга: ур. %d\nСемена: ур. %d\nЛейка: ур. %d\nСбор: ур. %d\nКосилка: ур. %d" % [game.inventory.carrot,game.inventory.tomato,game.inventory.pumpkin,game.inventory.strawberry,game.inventory.corn,game.inventory.wheat,game.inventory.eggs,game.inventory.milk,game.inventory.wool,game.inventory.seeds,game.inventory.grass,game.tool_levels.hoe,game.tool_levels.seed,game.tool_levels.water,game.tool_levels.harvest,game.tool_levels.mower]
+        inventory_info.text = "РЕСУРСЫ И ИНСТРУМЕНТЫ\n\nМорковь: %d\nТоматы: %d\nТыквы: %d\nКлубника: %d\nКукуруза: %d\nПшеница: %d\nЯйца: %d\nМолоко: %d\nШерсть: %d\nСемена: %d\nСкошенная трава: %d\n\nМотыга: ур. %d\nСемена: ур. %d\nЛейка: ур. %d\nСбор: ур. %d\nКосилка: ур. %d" % [
+            game.inventory.carrot,game.inventory.tomato,game.inventory.pumpkin,game.inventory.strawberry,
+            game.inventory.corn,game.inventory.wheat,game.inventory.eggs,game.inventory.milk,game.inventory.wool,
+            game.inventory.seeds,game.inventory.grass,game.tool_levels.hoe,game.tool_levels.seed,
+            game.tool_levels.water,game.tool_levels.harvest,game.tool_levels.mower
+        ]
+    if market_panel and market_panel.visible:
+        refresh_market()
+
 func _build_inventory() -> void:
     inventory_panel = PanelContainer.new()
-    inventory_panel.position = Vector2(930,20)
-    inventory_panel.custom_minimum_size = Vector2(320,390)
+    inventory_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    inventory_panel.position = Vector2(-338,20)
+    inventory_panel.custom_minimum_size = Vector2(318,420)
     inventory_panel.visible = false
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.10,0.14,0.11,0.91)
-    style.border_color = Color(0.73,0.66,0.45,0.8)
-    style.set_border_width_all(1)
-    style.set_corner_radius_all(12)
-    style.content_margin_left = 18
-    style.content_margin_right = 18
-    style.content_margin_top = 16
-    style.content_margin_bottom = 16
-    inventory_panel.add_theme_stylebox_override("panel",style)
+    inventory_panel.add_theme_stylebox_override("panel",_panel_style(Color(0.10,0.14,0.11,0.93),Color(0.73,0.66,0.45,0.8)))
     inventory_info = Label.new()
-    inventory_info.add_theme_font_size_override("font_size",16)
+    inventory_info.add_theme_font_size_override("font_size",14)
     inventory_info.add_theme_color_override("font_color",Color(0.96,0.91,0.76))
     inventory_panel.add_child(inventory_info)
     add_child(inventory_panel)
 
+func _build_tutorial() -> void:
+    tutorial_panel = PanelContainer.new()
+    tutorial_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+    tutorial_panel.position = Vector2(-360,-184)
+    tutorial_panel.custom_minimum_size = Vector2(338,154)
+    tutorial_panel.add_theme_stylebox_override("panel",_panel_style(Color(0.10,0.14,0.11,0.91),Color(0.73,0.66,0.45,0.78)))
+    tutorial_info = Label.new()
+    tutorial_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    tutorial_info.add_theme_font_size_override("font_size",14)
+    tutorial_info.add_theme_color_override("font_color",Color(0.96,0.91,0.76))
+    tutorial_panel.add_child(tutorial_info)
+    add_child(tutorial_panel)
+
 func _build_pause() -> void:
     pause_overlay = ColorRect.new()
-    pause_overlay.color = Color(0.025,0.04,0.03,0.76)
+    pause_overlay.color = Color(0.025,0.04,0.03,0.78)
     pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
     pause_overlay.visible = false
@@ -103,16 +138,7 @@ func _build_pause() -> void:
     panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
     panel.position = Vector2(-190,-215)
     panel.custom_minimum_size = Vector2(380,430)
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.12,0.16,0.13,0.98)
-    style.border_color = Color(0.78,0.68,0.45,0.9)
-    style.set_border_width_all(1)
-    style.set_corner_radius_all(16)
-    style.content_margin_left = 28
-    style.content_margin_right = 28
-    style.content_margin_top = 24
-    style.content_margin_bottom = 24
-    panel.add_theme_stylebox_override("panel",style)
+    panel.add_theme_stylebox_override("panel",_panel_style(Color(0.12,0.16,0.13,0.99),Color(0.78,0.68,0.45,0.9),16))
     pause_overlay.add_child(panel)
     var column := VBoxContainer.new()
     column.add_theme_constant_override("separation",14)
@@ -138,7 +164,6 @@ func _build_pause() -> void:
     quality_option.add_item("Низкое · для слабых ноутбуков",0)
     quality_option.add_item("Среднее",1)
     quality_option.add_item("Высокое",2)
-    quality_option.select(1)
     quality_option.item_selected.connect(_on_quality_selected)
     column.add_child(quality_option)
     var resume := Button.new()
@@ -157,16 +182,115 @@ func _build_pause() -> void:
     exit.pressed.connect(_exit_game)
     column.add_child(exit)
 
+func _build_market() -> void:
+    market_panel = PanelContainer.new()
+    market_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    market_panel.position = Vector2(-230,-250)
+    market_panel.custom_minimum_size = Vector2(460,500)
+    market_panel.visible = false
+    market_panel.add_theme_stylebox_override("panel",_panel_style(Color(0.11,0.15,0.12,0.98),Color(0.82,0.71,0.46,0.95),16))
+    add_child(market_panel)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation",10)
+    market_panel.add_child(column)
+    var title := Label.new()
+    title.text = "ФЕРМЕРСКИЙ РЫНОК"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size",24)
+    title.add_theme_color_override("font_color",Color(0.96,0.88,0.68))
+    column.add_child(title)
+    market_status = Label.new()
+    market_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    market_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    market_status.add_theme_font_size_override("font_size",14)
+    market_status.add_theme_color_override("font_color",Color(0.86,0.88,0.78))
+    column.add_child(market_status)
+    market_buttons.sell = _add_market_button(column,"Продать всю продукцию",Callable(self,"_market_sell"))
+    market_buttons.seeds = _add_market_button(column,"Купить 5 семян · $6",Callable(self,"_market_seeds"))
+    market_buttons.upgrade = _add_market_button(column,"Улучшить выбранный инструмент · $30",Callable(self,"_market_upgrade"))
+    market_buttons.expand = _add_market_button(column,"Открыть новый участок · $100",Callable(self,"_market_expand"))
+    market_buttons.greenhouse = _add_market_button(column,"Построить теплицу · $180",Callable(self,"_market_greenhouse"))
+    var close := Button.new()
+    close.text = "Закрыть"
+    close.custom_minimum_size = Vector2(380,40)
+    close.pressed.connect(_close_market)
+    column.add_child(close)
+
+func _add_market_button(parent: VBoxContainer, caption: String, callback: Callable) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size = Vector2(380,42)
+    button.pressed.connect(callback)
+    parent.add_child(button)
+    return button
+
+func refresh_market() -> void:
+    if not market_status or not game:
+        return
+    var goods_value := int(game.inventory.carrot)*8 + int(game.inventory.tomato)*12 + int(game.inventory.pumpkin)*20 + int(game.inventory.strawberry)*14 + int(game.inventory.corn)*10 + int(game.inventory.wheat)*6 + int(game.inventory.eggs)*5 + int(game.inventory.milk)*15 + int(game.inventory.wool)*12
+    market_status.text = "Баланс: $%d   ·   Стоимость запасов: $%d\nУлучшение: %s · уровень %d/5" % [
+        game.money,goods_value,game.selected_tool,game.tool_levels[game.selected_tool]
+    ]
+    market_buttons.sell.disabled = goods_value <= 0
+    market_buttons.seeds.disabled = game.money < 6
+    market_buttons.upgrade.disabled = game.money < 30 or int(game.tool_levels[game.selected_tool]) >= 5
+    market_buttons.expand.disabled = game.land_expanded or game.money < 100
+    market_buttons.greenhouse.disabled = not game.land_expanded or game.greenhouse_unlocked or game.money < 180
+
+func show_market(value: bool) -> void:
+    if market_panel:
+        market_panel.visible = value
+    if value:
+        if inventory_panel:
+            inventory_panel.visible = false
+        refresh_market()
+
+func is_market_open() -> bool:
+    return market_panel != null and market_panel.visible
+
+func _market_sell() -> void:
+    if game:
+        game.sell_all_products()
+    refresh_market()
+
+func _market_seeds() -> void:
+    if game:
+        game.buy_seed_pack()
+    refresh_market()
+
+func _market_upgrade() -> void:
+    if game:
+        game.upgrade_selected_tool()
+    refresh_market()
+
+func _market_expand() -> void:
+    if game:
+        game.unlock_expansion()
+    refresh_market()
+
+func _market_greenhouse() -> void:
+    if game:
+        game.unlock_greenhouse()
+    refresh_market()
+
+func _close_market() -> void:
+    show_market(false)
+
 func toggle_inventory() -> void:
     if inventory_panel:
         inventory_panel.visible = not inventory_panel.visible
 
 func show_pause(value: bool) -> void:
-    if pause_overlay: pause_overlay.visible = value
-    if value and inventory_panel: inventory_panel.visible = false
+    if pause_overlay:
+        pause_overlay.visible = value
+    if value:
+        if inventory_panel:
+            inventory_panel.visible = false
+        show_market(false)
 
 func _resume_game() -> void:
-    if game: game.set_paused(false)
+    if game:
+        game.set_paused(false)
 
 func _save_game() -> void:
     if game:
@@ -174,35 +298,18 @@ func _save_game() -> void:
         toast("Сохранение записано")
 
 func _exit_game() -> void:
-    if game: game.exit_game()
-
-func _build_tutorial() -> void:
-    tutorial_panel = PanelContainer.new()
-    tutorial_panel.position = Vector2(920,520)
-    tutorial_panel.custom_minimum_size = Vector2(335,150)
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.10,0.14,0.11,0.9)
-    style.border_color = Color(0.73,0.66,0.45,0.75)
-    style.set_border_width_all(1)
-    style.set_corner_radius_all(12)
-    style.content_margin_left = 16
-    style.content_margin_right = 16
-    style.content_margin_top = 12
-    style.content_margin_bottom = 12
-    tutorial_panel.add_theme_stylebox_override("panel",style)
-    tutorial_info = Label.new()
-    tutorial_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    tutorial_info.add_theme_font_size_override("font_size",15)
-    tutorial_info.add_theme_color_override("font_color",Color(0.96,0.91,0.76))
-    tutorial_panel.add_child(tutorial_info)
-    add_child(tutorial_panel)
+    if game:
+        game.exit_game()
 
 func set_tutorial(message: String) -> void:
-    if tutorial_info: tutorial_info.text = message
+    if tutorial_info:
+        tutorial_info.text = message
 
 func _on_quality_selected(index: int) -> void:
-    if game: game.set_quality(index)
+    if game:
+        game.set_quality(index)
 
 func toast(message: String) -> void:
-    toast_label.text=message
-    toast_time=2.4
+    if toast_label:
+        toast_label.text = message
+        toast_time = 2.4
