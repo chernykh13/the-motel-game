@@ -107,7 +107,7 @@ func _setup_weather() -> void:
     var material := StandardMaterial3D.new()
     material.albedo_color = Color(0.68,0.82,0.91,0.7)
     material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    rain_particles.material = material
+    rain_particles.material_override = material
     add_child(rain_particles)
 
 func _ray():
