@@ -32,6 +32,9 @@ func _run_tests() -> void:
 	state.set("total_revenue", 0)
 	state.set("total_operating_costs", 0)
 	state.set("reputation", 50)
+	state.set("patrol_started", false)
+	state.set("patrol_finished", false)
+	state.set("patrol_index", 0)
 	state.set("last_day_number", 0)
 	state.set("upgrades", {"battery_efficiency": false, "storage_rack": false})
 	state.set("supply_inventory", {
@@ -53,6 +56,8 @@ func _run_tests() -> void:
 	state.set("rooms", {})
 	var room_numbers: Array[String] = ["01", "02", "03", "04", "05"]
 	state.call("initialize_rooms", room_numbers)
+	if not _check(not bool(state.call("start_patrol")), "Patrol must not start during the day."):
+		return
 
 	# Arrival handling: accept one guest, reject reuse of an occupied room, then accept another.
 	state.set("arrival_pending", true)
@@ -92,8 +97,6 @@ func _run_tests() -> void:
 		return
 
 	# Ordered night patrol must reject skipped stops and persist its completed route.
-	if not _check(not bool(state.call("start_patrol")) or str(state.get("shift_phase")) == "night", "Patrol must not start during the day."):
-		return
 	if not _check(bool(state.call("start_patrol")), "Patrol should start from the reception tablet at night."):
 		return
 	if not _check(not bool(state.call("complete_patrol_stop", "parking")), "Out-of-order checkpoint must be rejected."):
@@ -151,7 +154,7 @@ func _run_tests() -> void:
 		return
 	if not _check(bool(state.call("complete_supply_task", "room_clean_01", "cleaning_kit")), "Housekeeping should consume a kit and restore a room."):
 		return
-	if not _check(bool(state.get_available_rooms().has("01")), "A cleaned room should become bookable again."):
+	if not _check(bool(state.call("get_available_rooms").has("01")), "A cleaned room should become bookable again."):
 		return
 
 	var reloaded_state: Node = load("res://scripts/motel_state.gd").new()
