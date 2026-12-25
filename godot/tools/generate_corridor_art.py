@@ -142,6 +142,40 @@ def sphere(name, loc, scale, mat):
     bevel(obj, 0.0)
     return obj
 
+def curtain_panel(name, side, window_z, start_z, width, material):
+    vertices = []
+    faces = []
+    columns = 18
+    rows = 8
+    for row in range(rows + 1):
+        v = row / rows
+        y = 2.40 - v * 1.48
+        for column in range(columns + 1):
+            u = column / columns
+            fold = math.sin(u * math.pi * 8.0) * 0.035
+            gathered = math.sin(u * math.pi * 4.0) * 0.018
+            x = side * (7.12 + fold + gathered)
+            z = start_z + u * width
+            vertices.append((x, y - abs(math.sin(u * math.pi * 8.0)) * 0.018, z))
+    for row in range(rows):
+        for column in range(columns):
+            a = row * (columns + 1) + column
+            b = a + 1
+            c = b + columns + 1
+            d = a + columns + 1
+            faces.append((a, b, c, d))
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(material)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    solidify = obj.modifiers.new("Curtain_Thickness", "SOLIDIFY")
+    solidify.thickness = 0.018
+    return obj
+
 # Floor, ceiling and long architectural shell.
 cube("ENV_Corridor_Floor", (0, -0.13, 0), (4.4, 0.22, 22.0), floor_mat, 0.018)
 cube("ENV_Corridor_Ceiling", (0, 3.20, 0), (4.4, 0.22, 22.0), ceiling_mat, 0.018)
@@ -309,6 +343,11 @@ for room_index, (side, room_z) in enumerate(room_doors):
     cube("TRIM_Room_Window_Sill", (side * 7.22, 1.30, window_z), (0.10, 0.10, 1.72), wood, 0.012)
     for offset in (-0.82, 0.82):
         cube("TRIM_Room_Window_Jamb", (side * 7.22, 1.86, window_z + offset), (0.10, 1.22, 0.10), wood, 0.012)
+    cylinder("PROP_Room_Curtain_Rod", (side * 7.10, 2.48, window_z), 0.024, 1.86, brass, vertices=20, edge=0.004)
+    for end in (-0.94, 0.94):
+        sphere("PROP_Room_Curtain_Rod_End", (side * 7.10, 2.48, window_z + end), (0.055, 0.055, 0.055), brass)
+    curtain_panel("PROP_Room_Curtain_Left", side, window_z, window_z - 0.80, 0.43, fabric_mat)
+    curtain_panel("PROP_Room_Curtain_Right", side, window_z, window_z + 0.37, 0.43, accent)
     cube("PROP_Room_Radiator", (side * 6.99, 0.40, window_z), (0.25, 0.48, 1.22), black_metal, 0.035)
     for fin in range(7):
         cube("PROP_Room_Radiator_Fin", (side * 6.84, 0.40, window_z - 0.48 + fin * 0.16), (0.035, 0.36, 0.055), brass, 0.008)
