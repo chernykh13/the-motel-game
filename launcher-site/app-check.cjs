@@ -103,7 +103,7 @@ test('website chooses the newest game build and the stable PLAYDECK installer in
 
   assert.match(requestedUrl, /\/releases\?per_page=50$/);
   assert.equal(elements['download-launcher'].href, 'https://example.test/PLAYDECK.exe');
-  assert.equal(elements['download-launcher'].textContent, 'СКАЧАТЬ ЛАУНЧЕР');
+  assert.equal(elements['download-launcher'].textContent, 'СКАЧАТЬ PLAYDECK');
   assert.equal(elements['launcher-version'].textContent, 'launcher-0.3.98');
   assert.equal(elements['latest-version'].textContent, 'game-684af90-157');
   assert.equal(elements['game-version'].textContent, '684af90');
