@@ -38,3 +38,4 @@ nature/Flowers.glb|https://raw.githubusercontent.com/trebeljahr/quaternius-showc
 nature/Grass.glb|https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/Grass.glb
 nature/Grass_2.glb|https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/Grass_2.glb
 nature/Grass_Short.glb|https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/nature_pack/Grass_Short.glb
+fence.glb|https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/medieval_village_pack/Fence.glb
