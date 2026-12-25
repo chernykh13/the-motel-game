@@ -25,7 +25,7 @@ func _process(delta: float) -> void:
     if state=="watered" or state=="growing":
         state = "growing"
         growth += delta
-        if growth>=22:
+        if growth>=maxf(8.0,22.0-(int(get_meta("water_level",1))-1)*3):
             state = "grown"
             _refresh()
 func use_tool(tool: String,game: Node) -> String:
@@ -39,7 +39,7 @@ func use_tool(tool: String,game: Node) -> String:
         "seed":
             if state=="tilled" and int(game.inventory.seeds)>0:
                 game.inventory.seeds-=1
-                crop_type="carrot" if randi()%2==0 else "tomato"
+                crop_type=["carrot","tomato","pumpkin","strawberry"][randi()%4]
                 state="seeded"
                 growth=0
                 _refresh()
@@ -82,7 +82,11 @@ func _refresh() -> void:
         fm.height=0.2
         fruit.mesh=fm
         fruit.position.y=0.18
-        fruit.material_override=_mat(Color(0.93,0.36,0.19) if crop_type=="tomato" else Color(0.91,0.58,0.19))
+        var fruit_color := Color(0.91,0.58,0.19)
+        if crop_type=="tomato": fruit_color=Color(0.93,0.25,0.18)
+        elif crop_type=="pumpkin": fruit_color=Color(0.95,0.42,0.12)
+        elif crop_type=="strawberry": fruit_color=Color(0.85,0.13,0.24)
+        fruit.material_override=_mat(fruit_color)
         visual.add_child(fruit)
 func _stem() -> void:
     var stem := MeshInstance3D.new()
@@ -99,3 +103,12 @@ func _mat(color: Color) -> StandardMaterial3D:
     mat.albedo_color=color
     mat.roughness=0.95
     return mat
+
+func get_save_data() -> Dictionary:
+    return {"state":state,"crop_type":crop_type,"growth":growth}
+func apply_save_data(data: Dictionary) -> void:
+    state = str(data.get("state","empty"))
+    crop_type = str(data.get("crop_type","carrot"))
+    growth = float(data.get("growth",0.0))
+    soil.material_override = _mat(Color(0.23,0.16,0.1) if state!="empty" else Color(0.34,0.25,0.16))
+    _refresh()
