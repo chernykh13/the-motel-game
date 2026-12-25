@@ -1,0 +1,92 @@
+name: LITTLE FARM Windows Build
+on:
+  push:
+    branches: [feat/little-farm]
+    tags: ['game-little-farm-*']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: little-farm-release
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download CC0 farm art assets
+        shell: pwsh
+        run: ./tools/download_assets.ps1
+      - name: Install Godot 4.3
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '4.3'
+          $url = "https://github.com/godotengine/godot/releases/download/$version-stable"
+          $dir = Join-Path $env:RUNNER_TEMP 'godot'
+          $bin = Join-Path $dir 'bin'
+          $templates = Join-Path $env:APPDATA "Godot/export_templates/$version.stable"
+          New-Item -ItemType Directory -Force -Path $bin, $templates | Out-Null
+          Invoke-WebRequest "$url/Godot_v$version-stable_win64.exe.zip" -OutFile (Join-Path $dir 'godot.zip')
+          Expand-Archive (Join-Path $dir 'godot.zip') $bin -Force
+          Invoke-WebRequest "$url/Godot_v$version-stable_export_templates.tpz" -OutFile (Join-Path $dir 'templates.zip')
+          Expand-Archive (Join-Path $dir 'templates.zip') (Join-Path $dir 'templates') -Force
+          Copy-Item (Join-Path $dir 'templates/templates/*') $templates -Recurse -Force
+          $exe = Get-ChildItem $bin -Filter 'Godot_v4.3-stable_win64_console.exe' -Recurse | Select-Object -First 1
+          if (-not $exe) { throw 'Godot executable missing' }
+          "GODOT_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+      - name: Import and validate
+        shell: pwsh
+        run: |
+          & $env:GODOT_EXE --headless --path little-farm --editor --quit
+          if ($LASTEXITCODE -ne 0) { throw 'Godot validation failed' }
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          $output = & $env:GODOT_EXE --headless --path little-farm --quit-after 300 2>&1
+          $output | ForEach-Object { Write-Host $_ }
+          if ($LASTEXITCODE -ne 0) { throw 'LITTLE FARM smoke test failed' }
+          if (($output -join [Environment]::NewLine) -match 'SCRIPT ERROR:|Parse Error:') { throw 'Godot script error detected' }
+      - name: Export Windows x64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & $env:GODOT_EXE --headless --path little-farm --export-release "Windows Desktop" ../dist/LITTLE_FARM.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Windows export failed' }
+          if (-not (Test-Path dist/LITTLE_FARM.exe)) { throw 'EXE missing' }
+          if (-not (Test-Path dist/LITTLE_FARM.pck)) { throw 'PCK missing' }
+          Compress-Archive -Path dist/LITTLE_FARM.exe,dist/LITTLE_FARM.pck -DestinationPath dist/LITTLE_FARM-Windows-x64.zip -Force
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LITTLE-FARM-Windows-x64
+          path: dist/LITTLE_FARM-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Build identity
+        if: startsWith(github.ref, 'refs/tags/game-little-farm-')
+        id: meta
+        shell: bash
+        run: |
+          VERSION=$(git log -1 --format=%h -- little-farm)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Publish game-only release
+        if: startsWith(github.ref, 'refs/tags/game-little-farm-')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: LITTLE FARM build ${{ steps.meta.outputs.version }}
+          body: |
+            LITTLE FARM Windows x64 game build.
+            GAME_VERSION=${{ steps.meta.outputs.version }}
+            This is a game-only update. PLAYDECK does not need to be updated.
+          draft: false
+          prerelease: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: dist/LITTLE_FARM-Windows-x64.zip

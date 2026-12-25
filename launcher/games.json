@@ -20,5 +20,26 @@
       "THE_MOTEL.pck"
     ],
     "legacyInstallPath": true
+  },
+  {
+    "id": "little-farm",
+    "title": "LITTLE FARM",
+    "subtitle": "Уютная ферма от первого лица",
+    "description": "Возрождай собственную ферму: обрабатывай землю, выращивай овощи, ухаживай за участком и продавай урожай, чтобы развивать хозяйство.",
+    "genres": [
+      "Симулятор",
+      "Ферма",
+      "От первого лица"
+    ],
+    "platform": "Windows 10 / 11 · x64",
+    "developer": "Independent Studio",
+    "coverStyle": "farm",
+    "featured": false,
+    "repository": "chernykh13/the-motel-game",
+    "archiveName": "LITTLE_FARM-Windows-x64.zip",
+    "executable": "LITTLE_FARM.exe",
+    "requiredFiles": [
+      "LITTLE_FARM.pck"
+    ]
   }
 ]

@@ -90,15 +90,21 @@ function status(item) {
 
 function art(item, extra = '') {
   const motel = item.coverStyle === 'motel';
-  return '<div class="game-art ' + (motel ? 'art-motel' : 'art-default') + ' ' + esc(extra) +
-    '" role="img" aria-label="Обложка игры ' + esc(item.title) + '">' +
-    (motel
-      ? '<div class="art-moon"></div><div class="art-building"><div class="art-roof"></div>' +
-        '<div class="art-sign">MOTEL<small>VACANCY</small></div><div class="art-windows">' +
-        '<span class="art-window lit"></span><span class="art-window"></span><span class="art-window"></span>' +
-        '<span class="art-window lit"></span></div></div><div class="art-road"></div><div class="art-grain"></div>'
+  const farm = item.coverStyle === 'farm';
+  const style = motel ? 'art-motel' : (farm ? 'art-farm' : 'art-default');
+  const artwork = motel
+    ? '<div class="art-moon"></div><div class="art-building"><div class="art-roof"></div>' +
+      '<div class="art-sign">MOTEL<small>VACANCY</small></div><div class="art-windows">' +
+      '<span class="art-window lit"></span><span class="art-window"></span><span class="art-window"></span>' +
+      '<span class="art-window lit"></span></div></div><div class="art-road"></div><div class="art-grain"></div>'
+    : (farm
+      ? '<div class="farm-sun"></div><div class="farm-hills"></div><div class="farm-house"><i></i><b></b></div>' +
+        '<div class="farm-field"><i></i><i></i><i></i><i></i><i></i></div>' +
+        '<div class="farm-tree"><i></i></div><div class="farm-art-title">LITTLE FARM</div>'
       : '<div class="art-default-lines"></div><div class="art-default-shape"></div>' +
-        '<span class="art-default-title">' + esc(item.title) + '</span>') + '</div>';
+        '<span class="art-default-title">' + esc(item.title) + '</span>');
+  return '<div class="game-art ' + style + ' ' + esc(extra) +
+    '" role="img" aria-label="Обложка игры ' + esc(item.title) + '">' + artwork + '</div>';
 }
 
 function primaryAction(item, extra = '') {
