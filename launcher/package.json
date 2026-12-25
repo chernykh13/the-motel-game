@@ -10,12 +10,12 @@
     "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
-    "electron-updater": "^6.8.11",
-    "extract-zip": "latest"
+    "electron-updater": "6.8.12",
+    "extract-zip": "2.0.1"
   },
   "devDependencies": {
-    "electron": "latest",
-    "electron-builder": "latest"
+    "electron": "45.8.2",
+    "electron-builder": "26.18.1"
   },
   "build": {
     "appId": "com.themotel.launcher",
