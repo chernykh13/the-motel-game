@@ -221,7 +221,7 @@ function downloadRow(item, isRecent = false) {
 
 function updatesView() {
   const pendingGames = games.filter(item => item.installed && item.online && item.updateAvailable);
-  const hasLauncherUpdate = updaterState === 'available' || updaterState === 'downloaded';
+  const hasLauncherUpdate = updaterState === 'available' || updaterState === 'downloading' || updaterState === 'downloaded';
   const gameRows = pendingGames.map(item => {
     return '<article class="update-item"><div class="update-icon game">G</div><div class="update-main">' +
       '<strong>' + esc(item.title) + '</strong><span>Установлена ' + esc(item.gameRelease || 'неизвестная версия') +
@@ -235,11 +235,15 @@ function updatesView() {
     ? '<article class="update-item"><div class="update-icon launcher">P</div><div class="update-main">' +
       '<strong>PLAYDECK</strong><span>' +
       (updaterState === 'downloaded' ? 'Обновление ' + esc(updaterVersion || '') + ' уже скачано' :
-        'Доступна версия ' + esc(updaterVersion || '')) +
-      '</span><small>Для завершения установки потребуется перезапуск лаунчера</small></div>' +
+        updaterState === 'downloading' ? 'Загрузка обновления ' + esc(updaterVersion || '') :
+          'Доступна версия ' + esc(updaterVersion || '')) +
+      '</span><small>' + (updaterState === 'downloaded' ? 'Перезапусти PLAYDECK — обновление установится автоматически.' :
+        updaterState === 'downloading' ? 'Можно продолжать пользоваться лаунчером, игры не затрагиваются.' :
+          'Загрузи обновление, затем перезапусти лаунчер.') + '</small></div>' +
       '<button class="primary-button update-action" type="button" data-check-launcher-update">' +
       '<img src="assets/icons/update-now.svg" alt=""><span>' +
-      (updaterState === 'downloaded' ? 'Перезапустить' : 'Скачать обновление') +
+      (updaterState === 'downloaded' ? 'Перезапустить и обновить' :
+        updaterState === 'downloading' ? 'Загрузка…' : 'Скачать обновление') +
       '</span></button></article>'
     : '<article class="update-item launcher-current"><div class="update-icon launcher">P</div>' +
       '<div class="update-main"><strong>PLAYDECK</strong><span>Лаунчер работает отдельно от обновлений игр</span>' +
@@ -469,7 +473,8 @@ function setUpdaterStatus(next, version) {
   updateDot.hidden = next !== 'available' && next !== 'downloaded';
   updateLabel.textContent = next === 'available'
     ? 'Скачать обновление ' + (version || '')
-    : next === 'downloaded' ? 'Перезапустить' : 'Обновить лаунчер';
+    : next === 'downloading' ? 'Загрузка обновления…'
+      : next === 'downloaded' ? 'Перезапустить и обновить' : 'Обновить лаунчер';
   if (typeof render === 'function') render();
 }
 
@@ -477,8 +482,13 @@ async function checkUpdater() {
   updateButton.disabled = true;
   try {
     if (updaterState === 'available') {
+      setUpdaterStatus('downloading', updaterVersion);
       await window.launcher.downloadLauncherUpdate();
-      toast('Началась загрузка обновления PLAYDECK.');
+      toast('Началась загрузка обновления PLAYDECK. Игры и сохранения не затрагиваются.');
+      return;
+    }
+    if (updaterState === 'downloading') {
+      toast('Обновление PLAYDECK уже загружается.');
       return;
     }
     if (updaterState === 'downloaded') {
@@ -638,6 +648,8 @@ window.launcher.onUpdater(payload => {
   if (payload.state === 'available') {
     setUpdaterStatus('available', payload.version);
     toast('Доступно обновление PLAYDECK: ' + payload.version + '. Его установка не затрагивает игры.', 'success');
+  } else if (payload.state === 'downloading') {
+    setUpdaterStatus('downloading', payload.version);
   } else if (payload.state === 'downloaded') {
     setUpdaterStatus('downloaded', payload.version);
     toast('Обновление скачано. Перезапусти PLAYDECK для установки.', 'success');
@@ -645,7 +657,8 @@ window.launcher.onUpdater(payload => {
   else if (payload.state === 'error') toast('Обновление PLAYDECK: ' + payload.message, 'error');
 });
 window.launcher.onUpdaterProgress(payload => {
-  updateLabel.textContent = 'Загрузка ' + Math.round(payload.percent || 0) + '%';
+  const percent = Math.max(0, Math.min(100, Math.round(payload.percent || 0)));
+  updateLabel.textContent = 'Загрузка ' + percent + '%';
 });
 
 refresh();

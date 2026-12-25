@@ -22,6 +22,8 @@ let mainWindow;
 const installingGames = new Set();
 const knownGameUpdates = new Map();
 let notifiedLauncherVersion = null;
+let launcherUpdateDownloadInProgress = false;
+let launcherUpdateInstallStarted = false;
 let gameUpdateTimer = null;
 let launcherUpdateTimer = null;
 
@@ -523,6 +525,8 @@ async function openGameFolder(gameId) {
 }
 
 function configureAutoUpdater() {
+  // Download only after the user chooses to update. The installer then replaces
+  // PLAYDECK in place; games and userData live outside the application directory.
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.allowPrerelease = false;
@@ -544,6 +548,7 @@ function configureAutoUpdater() {
     status('Установлена последняя версия PLAYDECK.', 'success');
   });
   autoUpdater.on('download-progress', progress => {
+    send('launcher:updater', { state: 'downloading' });
     send('launcher:updater-progress', {
       percent: Math.round(progress.percent || 0),
       transferred: formatBytes(progress.transferred || 0),
@@ -551,6 +556,7 @@ function configureAutoUpdater() {
     });
   });
   autoUpdater.on('update-downloaded', info => {
+    launcherUpdateDownloadInProgress = false;
     send('launcher:updater', { state: 'downloaded', version: info.version });
     status('Обновление PLAYDECK скачано. Перезапусти лаунчер для установки.', 'success');
   });
@@ -650,11 +656,25 @@ ipcMain.handle('launcher:check-launcher-update', async () => {
 });
 
 ipcMain.handle('launcher:download-launcher-update', async () => {
-  await autoUpdater.downloadUpdate();
-  return { started: true };
+  if (!app.isPackaged) throw new Error('Обновление доступно только в установленной версии PLAYDECK.');
+  if (launcherUpdateInstallStarted) throw new Error('Установка обновления уже началась.');
+  if (launcherUpdateDownloadInProgress) return { started: false, alreadyRunning: true };
+  launcherUpdateDownloadInProgress = true;
+  try {
+    await autoUpdater.downloadUpdate();
+    return { started: true };
+  } catch (error) {
+    launcherUpdateDownloadInProgress = false;
+    throw error;
+  }
 });
 
 ipcMain.handle('launcher:install-launcher-update', () => {
-  autoUpdater.quitAndInstall();
+  if (!app.isPackaged) throw new Error('Обновление доступно только в установленной версии PLAYDECK.');
+  if (launcherUpdateInstallStarted) return { started: false, alreadyRunning: true };
+  launcherUpdateInstallStarted = true;
+  // NSIS applies the update over the current installation and starts PLAYDECK again.
+  // The game library and saves are stored in app.getPath('userData'), not in installDir.
+  autoUpdater.quitAndInstall(false, true);
   return { started: true };
 });
