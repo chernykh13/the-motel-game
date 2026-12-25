@@ -13,6 +13,9 @@ var quality_option: OptionButton
 var market_panel: PanelContainer
 var market_status: Label
 var market_buttons: Dictionary = {}
+var main_menu: ColorRect
+var tutorial_completed := false
+var toast_tween: Tween
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
@@ -58,6 +61,7 @@ func _ready() -> void:
     _build_tutorial()
     _build_pause()
     _build_market()
+    _build_main_menu()
     refresh()
 
 func _panel_style(background: Color, border: Color, radius: int = 12) -> StyleBoxFlat:
@@ -316,3 +320,108 @@ func toast(message: String) -> void:
     if toast_label:
         toast_label.text = message
         toast_time = 2.4
+        toast_label.modulate.a = 0.0
+        var tween := create_tween()
+        tween.tween_property(toast_label,"modulate:a",1.0,0.16)
+        tween.tween_interval(2.0)
+        tween.tween_property(toast_label,"modulate:a",0.0,0.24)
+
+
+func _build_main_menu() -> void:
+    main_menu = ColorRect.new()
+    main_menu.name = "MainMenu"
+    main_menu.color = Color(0.035,0.055,0.04,0.94)
+    main_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    main_menu.mouse_filter = Control.MOUSE_FILTER_STOP
+    add_child(main_menu)
+    var backdrop := ColorRect.new()
+    backdrop.color = Color(0.20,0.29,0.19,0.22)
+    backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    main_menu.add_child(backdrop)
+    var panel := PanelContainer.new()
+    panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    panel.position = Vector2(-230,-280)
+    panel.custom_minimum_size = Vector2(460,560)
+    panel.add_theme_stylebox_override("panel",_panel_style(Color(0.10,0.15,0.11,0.98),Color(0.82,0.72,0.49,0.95),22))
+    main_menu.add_child(panel)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation",13)
+    panel.add_child(column)
+    var eyebrow := Label.new()
+    eyebrow.text = "YOUR LITTLE PLACE IN THE WORLD"
+    eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    eyebrow.add_theme_font_size_override("font_size",11)
+    eyebrow.add_theme_color_override("font_color",Color(0.72,0.79,0.64))
+    column.add_child(eyebrow)
+    var title := Label.new()
+    title.text = "LITTLE FARM"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size",42)
+    title.add_theme_color_override("font_color",Color(0.97,0.87,0.64))
+    column.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "Маленькая ферма. Большая история."
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size",15)
+    subtitle.add_theme_color_override("font_color",Color(0.84,0.87,0.77))
+    column.add_child(subtitle)
+    var spacer := Control.new()
+    spacer.custom_minimum_size.y = 22
+    column.add_child(spacer)
+    var continue_button := _add_market_button(column,"Продолжить ферму",Callable(self,"_start_game"))
+    continue_button.custom_minimum_size = Vector2(390,52)
+    continue_button.add_theme_font_size_override("font_size",18)
+    var guide_button := _add_market_button(column,"Начать с обучением",Callable(self,"_start_tutorial"))
+    guide_button.custom_minimum_size = Vector2(390,46)
+    var settings_label := Label.new()
+    settings_label.text = "НАСТРОЙКИ ГРАФИКИ"
+    settings_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    settings_label.add_theme_font_size_override("font_size",11)
+    settings_label.add_theme_color_override("font_color",Color(0.72,0.79,0.64))
+    column.add_child(settings_label)
+    var menu_quality := OptionButton.new()
+    menu_quality.add_item("Низкое · слабые ноутбуки",0)
+    menu_quality.add_item("Среднее",1)
+    menu_quality.add_item("Высокое",2)
+    menu_quality.select(game.quality_level if game else 1)
+    menu_quality.item_selected.connect(_on_quality_selected)
+    column.add_child(menu_quality)
+    var controls := Label.new()
+    controls.text = "WASD движение  ·  мышь осмотр  ·  Shift бег\nЛКМ инструмент  ·  E действие  ·  Tab инвентарь"
+    controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    controls.add_theme_font_size_override("font_size",12)
+    controls.add_theme_color_override("font_color",Color(0.76,0.8,0.72))
+    column.add_child(controls)
+    var quit := _add_market_button(column,"Выйти",Callable(self,"_exit_game"))
+    quit.custom_minimum_size = Vector2(390,38)
+    main_menu.modulate.a = 0.0
+    var tween := create_tween()
+    tween.tween_property(main_menu,"modulate:a",1.0,0.45)
+
+func show_main_menu() -> void:
+    if main_menu:
+        main_menu.visible = true
+    if info:
+        info.visible = false
+    if tutorial_panel:
+        tutorial_panel.visible = false
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _start_game() -> void:
+    if game:
+        game.begin_play(false)
+
+func _start_tutorial() -> void:
+    if game:
+        game.begin_play(true)
+
+func hide_main_menu() -> void:
+    if main_menu:
+        var tween := create_tween()
+        tween.tween_property(main_menu,"modulate:a",0.0,0.22)
+        tween.tween_callback(func(): main_menu.visible = false)
+    if info:
+        info.visible = true
+    if tutorial_panel:
+        tutorial_panel.visible = true
