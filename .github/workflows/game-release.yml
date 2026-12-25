@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/launcher-platform
+      - feat/playdeck-access-control
     paths:
       - 'godot/**'
       - '.github/workflows/game-release.yml'
