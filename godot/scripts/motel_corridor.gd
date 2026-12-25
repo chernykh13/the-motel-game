@@ -145,6 +145,7 @@ func _run_visual_qa() -> void:
 	MotelState.arrivals_handled = 0
 	_apply_shift_visuals("day", false)
 	player.call("_update_patrol_ui")
+	player.call("_on_motel_status_changed", MotelState.get_status_summary())
 	player.call("open_registration_desk")
 	await get_tree().create_timer(0.4, true).timeout
 	await _capture_visual_qa_image(output_dir.path_join(screenshots[3]), failures)
@@ -165,6 +166,7 @@ func _run_visual_qa() -> void:
 	MotelState.patrol_index = 0
 	_apply_shift_visuals("night", false)
 	player.call("_update_patrol_ui")
+	player.call("_on_motel_status_changed", MotelState.get_status_summary())
 	player.call("open_patrol_tablet")
 	await get_tree().create_timer(0.45, true).timeout
 	await _capture_visual_qa_image(output_dir.path_join(screenshots[5]), failures)
