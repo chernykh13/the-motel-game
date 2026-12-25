@@ -1,0 +1,200 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const root = __dirname;
+const mainSource = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+const preloadSource = fs.readFileSync(path.join(root, 'preload.js'), 'utf8');
+const rendererSource = fs.readFileSync(path.join(root, 'renderer.js'), 'utf8');
+const htmlSource = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const games = JSON.parse(fs.readFileSync(path.join(root, 'games.json'), 'utf8'));
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+
+function extractFunction(source, start, end) {
+  const startIndex = source.indexOf(start);
+  assert.notEqual(startIndex, -1, 'Expected function was not found: ' + start);
+  const endIndex = source.indexOf(end, startIndex);
+  assert.notEqual(endIndex, -1, 'Function end marker was not found: ' + end);
+  return source.slice(startIndex, endIndex);
+}
+
+const fetchLatestReleaseSource = extractFunction(
+  mainSource,
+  'async function fetchLatestRelease(game) {',
+  '\nasync function checkGameUpdates'
+);
+
+async function callFetchLatestRelease(releases) {
+  const sandbox = {
+    fetch: async url => {
+      assert.match(url, /api\.github\.com\/repos\/chernykh13\/the-motel-game\/releases\?per_page=50$/);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => releases
+      };
+    }
+  };
+  vm.runInNewContext(
+    fetchLatestReleaseSource + '\nthis.fetchLatestRelease = fetchLatestRelease;',
+    sandbox
+  );
+  return sandbox.fetchLatestRelease({
+    repository: 'chernykh13/the-motel-game',
+    archiveName: 'THE_MOTEL-Windows-x64.zip'
+  });
+}
+
+const installerRelease = {
+  draft: false,
+  prerelease: false,
+  tag_name: 'launcher-0.3.98',
+  published_at: '2026-12-24T20:51:48Z',
+  assets: [{ name: 'THE-MOTEL-Launcher-Setup.exe', browser_download_url: 'https://example.test/PLAYDECK.exe', size: 1200 }]
+};
+
+const legacyGameRelease = {
+  draft: false,
+  prerelease: false,
+  tag_name: '0.2.94',
+  name: 'Legacy bundled release',
+  published_at: '2026-12-24T19:59:47Z',
+  html_url: 'https://github.com/chernykh13/the-motel-game/releases/tag/0.2.94',
+  body: 'GAME_VERSION=oldversion',
+  assets: [{
+    name: 'THE_MOTEL-Windows-x64.zip',
+    browser_download_url: 'https://example.test/legacy.zip',
+    size: 100,
+    digest: 'sha256:' + 'a'.repeat(64)
+  }]
+};
+
+const previewGameRelease = {
+  draft: false,
+  prerelease: true,
+  tag_name: 'game-aaaaaaaa-173',
+  name: 'Preview build',
+  published_at: '2026-12-25T01:02:34Z',
+  html_url: 'https://github.com/chernykh13/the-motel-game/releases/tag/game-aaaaaaaa-173',
+  body: 'GAME_VERSION=aaaaaaaa',
+  assets: [{
+    name: 'THE_MOTEL-Windows-x64.zip',
+    browser_download_url: 'https://example.test/preview.zip',
+    size: 110,
+    digest: 'sha256:' + 'b'.repeat(64)
+  }]
+};
+
+const stableGameRelease = {
+  draft: false,
+  prerelease: false,
+  tag_name: 'game-bbbbbbbb-174',
+  name: 'Stable Windows release',
+  published_at: '2026-12-25T01:04:35Z',
+  html_url: 'https://github.com/chernykh13/the-motel-game/releases/tag/game-bbbbbbbb-174',
+  body: 'Stable release.\n\nGAME_VERSION=bbbbbbbb',
+  assets: [{
+    name: 'THE_MOTEL-Windows-x64.zip',
+    browser_download_url: 'https://example.test/stable.zip',
+    size: 120,
+    digest: 'sha256:' + 'c'.repeat(64)
+  }]
+};
+
+test('PLAYDECK selects the newest stable game-* release, ahead of older previews and legacy bundles', async () => {
+  const draft = {
+    ...stableGameRelease,
+    draft: true,
+    tag_name: 'game-cccccccc-999',
+    published_at: '2026-12-25T03:00:00Z'
+  };
+  const release = await callFetchLatestRelease([
+    legacyGameRelease,
+    installerRelease,
+    previewGameRelease,
+    stableGameRelease,
+    draft
+  ]);
+
+  assert.equal(release.tag, 'game-bbbbbbbb-174');
+  assert.equal(release.gameVersion, 'bbbbbbbb');
+  assert.equal(release.asset.url, 'https://example.test/stable.zip');
+  assert.equal(release.asset.size, 120);
+  assert.equal(release.asset.sha256, 'c'.repeat(64));
+  assert.equal(release.releaseUrl, stableGameRelease.html_url);
+});
+
+test('PLAYDECK still supports the old stable release format when no game-* tag exists', async () => {
+  const release = await callFetchLatestRelease([installerRelease, legacyGameRelease]);
+  assert.equal(release.tag, '0.2.94');
+  assert.equal(release.gameVersion, 'oldversion');
+  assert.equal(release.asset.url, 'https://example.test/legacy.zip');
+});
+
+test('PLAYDECK exposes a missing checksum so the installer can fail closed', async () => {
+  const releaseWithoutDigest = {
+    ...stableGameRelease,
+    assets: [{
+      name: 'THE_MOTEL-Windows-x64.zip',
+      browser_download_url: 'https://example.test/no-digest.zip',
+      size: 120
+    }]
+  };
+  const release = await callFetchLatestRelease([releaseWithoutDigest]);
+  assert.equal(release.asset.sha256, null);
+  assert.match(mainSource, /Сервер не предоставил контрольную сумму архива/);
+});
+
+test('launcher renderer element IDs and preload IPC channels are wired to the main process', () => {
+  const rendererIds = [...rendererSource.matchAll(/getElementById\(['"]([^'"]+)['"]\)/g)]
+    .map(match => match[1]);
+  const missingIds = [...new Set(rendererIds)].filter(id => !htmlSource.includes('id="' + id + '"'));
+  assert.deepEqual(missingIds, [], 'Renderer expects missing HTML elements');
+
+  const ipcChannels = [...preloadSource.matchAll(/ipcRenderer\.invoke\(['"]([^'"]+)['"]/g)]
+    .map(match => match[1]);
+  assert.ok(ipcChannels.length >= 8, 'Expected the preload bridge to expose launcher actions');
+  for (const channel of ipcChannels) {
+    assert.ok(
+      mainSource.includes("ipcMain.handle('" + channel + "'") ||
+      mainSource.includes('ipcMain.handle("' + channel + '"'),
+      'No main-process handler for IPC channel: ' + channel
+    );
+  }
+});
+
+test('launcher package uses pinned stable dependencies and preserves the installer identity', () => {
+  assert.equal(packageJson.dependencies['electron-updater'], '6.8.12');
+  assert.equal(packageJson.dependencies['extract-zip'], '2.0.1');
+  assert.equal(packageJson.devDependencies.electron, '45.8.2');
+  assert.equal(packageJson.devDependencies['electron-builder'], '26.18.1');
+  assert.equal(packageJson.build.appId, 'com.themotel.launcher');
+  assert.equal(packageJson.build.artifactName, 'THE-MOTEL-Launcher-Setup.exe');
+  assert.equal(packageJson.build.win.target[0].arch[0], 'x64');
+  assert.equal(packageJson.build.nsis.deleteAppDataOnUninstall, false);
+});
+
+test('catalog rejects unsafe file names and game installation remains rollback-capable', () => {
+  assert.match(mainSource, /path\.basename\(game\.archiveName\) !== game\.archiveName/);
+  assert.match(mainSource, /file\.split\(\[\\\\\/\]\/\)\.includes\('\.\.'\)/);
+  assert.match(mainSource, /Проверка установленной игры не пройдена/);
+  const backupRemoval = mainSource.indexOf('await fs.rm(paths.backupDirectory');
+  const requiredVerification = mainSource.indexOf('const installedState = await getGameLocalState(game)', backupRemoval - 1200);
+  assert.ok(backupRemoval > 0, 'Previous installation backup should be cleaned after a successful install');
+  assert.ok(requiredVerification > 0, 'New installation must be verified before its backup is removed');
+});
+
+test('game catalogue points to the exact Windows executable and packed data file', () => {
+  assert.ok(Array.isArray(games) && games.length > 0);
+  const ids = new Set();
+  for (const game of games) {
+    assert.ok(game.id && !ids.has(game.id), 'Game IDs must be unique');
+    ids.add(game.id);
+    assert.ok(game.repository && game.archiveName && game.executable);
+    assert.ok(Array.isArray(game.requiredFiles));
+    assert.ok(game.requiredFiles.includes('THE_MOTEL.pck'));
+    assert.equal(game.executable, 'THE_MOTEL.exe');
+  }
+});
