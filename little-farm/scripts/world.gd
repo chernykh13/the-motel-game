@@ -35,8 +35,17 @@ static func build(root: Node3D, game: Node) -> void:
     _decor(root)
     for i in range(3):
         var chicken=Animal.new()
+        chicken.animal_type="chicken"
         chicken.position=Vector3(4+i*0.8,0,-4+i*0.7)
         root.add_child(chicken)
+    var cow=Animal.new()
+    cow.animal_type="cow"
+    cow.position=Vector3(10,0,-5)
+    root.add_child(cow)
+    var sheep=Animal.new()
+    sheep.animal_type="sheep"
+    sheep.position=Vector3(8,0,-6.5)
+    root.add_child(sheep)
 static func _house(root: Node3D) -> void:
     var h=Node3D.new()
     h.position=Vector3(-7,0,1)
