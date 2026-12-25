@@ -8,6 +8,8 @@ const SUPPLY_TERMINAL_SCRIPT := preload("res://scripts/supply_shop_terminal.gd")
 const SUPPLY_TASK_SCRIPT := preload("res://scripts/supply_maintenance_task.gd")
 const WEATHERED_SURFACE_SHADER := preload("res://shaders/weathered_surface.gdshader")
 const AMBIENT_AUDIO_SCRIPT := preload("res://scripts/ambient_audio.gd")
+const REGISTRATION_TERMINAL_SCRIPT := preload("res://scripts/registration_terminal.gd")
+const PATROL_TABLET_SCRIPT := preload("res://scripts/patrol_tablet_pickup.gd")
 const WALLPAPER_TEXTURE := preload("res://textures/faded_wallpaper.svg")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
@@ -873,6 +875,8 @@ func _build_lobby() -> void:
 	_visual_box(self, Vector3(0.18, 0.18, 0.06), Vector3(0.0, 1.20, 14.36), brass, "Эмблема_Стойки")
 	_visual_box(self, Vector3(0.72, 0.48, 0.10), Vector3(-0.88, 1.48, 15.10), screen, "Монитор_Регистрации")
 	_build_supply_shop_terminal()
+	_build_registration_terminal()
+	_build_patrol_tablet()
 	_visual_box(self, Vector3(0.56, 0.04, 0.38), Vector3(-0.88, 1.22, 15.13), screen, "Подставка_Монитора")
 	_visual_box(self, Vector3(0.38, 0.07, 0.28), Vector3(0.15, 1.20, 15.15), screen, "Клавиатура_Регистрации")
 	_visual_box(self, Vector3(0.30, 0.05, 0.22), Vector3(1.10, 1.20, 15.12), brass, "Подставка_Телефона")
@@ -937,6 +941,65 @@ func _build_lobby() -> void:
 		entrance_light.omni_range = 4.0
 		add_child(entrance_light)
 
+
+
+
+func _build_registration_terminal() -> void:
+	var terminal := StaticBody3D.new()
+	terminal.name = "Журнал_Регистрации"
+	terminal.position = Vector3(1.62, 1.245, 15.10)
+	terminal.set_script(REGISTRATION_TERMINAL_SCRIPT)
+	terminal.add_to_group("interactable")
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.86, 0.28, 0.58)
+	collision.shape = shape
+	terminal.add_child(collision)
+	var cover := _material(Color(0.12, 0.075, 0.045), 0.92)
+	var paper := _material(Color(0.62, 0.56, 0.43), 0.96)
+	var brass := _material(Color(0.50, 0.36, 0.18), 0.52)
+	_visual_box(terminal, Vector3(0.62, 0.07, 0.42), Vector3.ZERO, cover, "Обложка_Журнала")
+	_visual_box(terminal, Vector3(0.52, 0.012, 0.34), Vector3(0.0, 0.041, -0.015), paper, "Страница_Журнала")
+	_visual_box(terminal, Vector3(0.035, 0.014, 0.35), Vector3(-0.29, 0.046, 0.0), brass, "Корешок_Журнала")
+	var label := Label3D.new()
+	label.name = "Надпись_Журнала"
+	label.text = "GUEST REGISTER"
+	label.font_size = 24
+	label.pixel_size = 0.0025
+	label.modulate = Color(0.72, 0.66, 0.52)
+	label.position = Vector3(0.0, 0.052, -0.02)
+	terminal.add_child(label)
+	add_child(terminal)
+
+
+func _build_patrol_tablet() -> void:
+	var tablet := StaticBody3D.new()
+	tablet.name = "Планшет_Ночного_Обхода"
+	tablet.position = Vector3(0.48, 1.265, 14.48)
+	tablet.set_script(PATROL_TABLET_SCRIPT)
+	tablet.add_to_group("interactable")
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.68, 0.20, 0.82)
+	collision.shape = shape
+	tablet.add_child(collision)
+	var body_material := _material(Color(0.035, 0.055, 0.058), 0.45)
+	var screen_material := StandardMaterial3D.new()
+	screen_material.albedo_color = Color(0.055, 0.16, 0.15)
+	screen_material.emission_enabled = true
+	screen_material.emission = Color(0.035, 0.22, 0.17)
+	screen_material.emission_energy_multiplier = 0.48
+	_visual_box(tablet, Vector3(0.58, 0.065, 0.72), Vector3.ZERO, body_material, "Корпус_Планшета")
+	_visual_box(tablet, Vector3(0.49, 0.012, 0.60), Vector3(0.0, 0.039, 0.0), screen_material, "Экран_Планшета")
+	var label := Label3D.new()
+	label.name = "Экранная_Надпись"
+	label.text = "MOTEL\nSECURITY"
+	label.font_size = 26
+	label.pixel_size = 0.0026
+	label.modulate = Color(0.56, 0.91, 0.78)
+	label.position = Vector3(0.0, 0.048, 0.0)
+	tablet.add_child(label)
+	add_child(tablet)
 
 
 func _build_supply_shop_terminal() -> void:
