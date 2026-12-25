@@ -888,6 +888,35 @@ func _interact() -> void:
 func _on_motel_status_changed(summary: String) -> void:
 	status_label.text = summary
 
+func _on_arrival_available(arrival_number: int) -> void:
+	objective_label.text = "ДЕНЬ %02d  •  ЗАЯВКА %d/%d — РЕСЕПШЕН" % [MotelState.day_number, arrival_number, MotelState.MAX_DAILY_ARRIVALS]
+	_show_patrol_feedback("НОВАЯ ЗАЯВКА НА ПРОЖИВАНИЕ", "Подойди к журналу регистрации на стойке")
+	_update_patrol_ui()
+
+
+func _on_shift_changed(phase: String, current_day: int) -> void:
+	if phase == "night":
+		if registration_open:
+			_close_registration_desk()
+		_show_patrol_feedback("ДНЕВНАЯ СМЕНА ЗАВЕРШЕНА", "Возьми планшет на стойке и начни ночной обход")
+	elif phase == "morning":
+		_show_patrol_feedback("ОБХОД ЗАВЕРШЁН", "Подготовка следующего дня")
+	elif phase == "day":
+		patrol_tablet_taken = false
+		if is_instance_valid(carried_tablet):
+			carried_tablet.queue_free()
+			carried_tablet = null
+		_show_patrol_feedback("ДЕНЬ %02d" % current_day, MotelState.get_day_report())
+	_update_patrol_ui()
+	status_label.text = MotelState.get_status_summary()
+
+
+func _on_economy_changed() -> void:
+	status_label.text = MotelState.get_status_summary()
+	if supply_shop_open:
+		_refresh_supply_shop()
+
+
 func _create_registration_ui() -> void:
 	registration_panel = PanelContainer.new()
 	registration_panel.name = "RegistrationDeskPanel"
@@ -1013,13 +1042,6 @@ func _resolve_registration(accept: bool, room_number: String) -> void:
 	else:
 		_show_patrol_feedback("ЗАЯВКА ОТКЛОНЕНА", "Ожидай следующую заявку")
 	_update_patrol_ui()
-
-
-func _finish_night_transition() -> void:
-	await get_tree().create_timer(4.0).timeout
-	if MotelState.shift_phase == "morning":
-		MotelState.advance_to_next_day()
-	day_transition_running = false
 
 
 func _get_patrol_zone() -> String:
