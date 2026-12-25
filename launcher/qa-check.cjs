@@ -62,7 +62,7 @@ const legacyGameRelease = {
   name: 'Legacy bundled release',
   published_at: '2026-12-24T19:59:47Z',
   html_url: 'https://github.com/chernykh13/the-motel-game/releases/tag/0.2.94',
-  body: 'GAME_VERSION=oldversion',
+  body: 'GAME_VERSION=abc1234',
   assets: [{
     name: 'THE_MOTEL-Windows-x64.zip',
     browser_download_url: 'https://example.test/legacy.zip',
@@ -129,9 +129,27 @@ test('PLAYDECK selects the newest stable game-* release, ahead of older previews
 test('PLAYDECK still supports the old stable release format when no game-* tag exists', async () => {
   const release = await callFetchLatestRelease([installerRelease, legacyGameRelease]);
   assert.equal(release.tag, '0.2.94');
-  assert.equal(release.gameVersion, 'oldversion');
+  assert.equal(release.gameVersion, 'abc1234');
   assert.equal(release.asset.url, 'https://example.test/legacy.zip');
 });
+
+test('PLAYDECK falls back to the legacy release tag when no GAME_VERSION metadata exists', async () => {
+  const legacyWithoutMetadata = {
+    ...legacyGameRelease,
+    tag_name: '0.2.93',
+    body: 'Legacy packaged release without explicit game metadata.',
+    assets: [{
+      name: 'THE_MOTEL-Windows-x64.zip',
+      browser_download_url: 'https://example.test/legacy-no-metadata.zip',
+      size: 100,
+      digest: 'sha256:' + 'd'.repeat(64)
+    }]
+  };
+  const release = await callFetchLatestRelease([installerRelease, legacyWithoutMetadata]);
+  assert.equal(release.tag, '0.2.93');
+  assert.equal(release.gameVersion, '0.2.93');
+});
+
 
 test('PLAYDECK exposes a missing checksum so the installer can fail closed', async () => {
   const releaseWithoutDigest = {
