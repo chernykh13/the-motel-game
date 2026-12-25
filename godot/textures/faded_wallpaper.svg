@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <g fill="none" stroke="#b3aa8d" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" opacity="0.34">
+    <path d="M64 8 C49 18 49 34 64 44 C79 34 79 18 64 8 Z"/>
+    <path d="M64 84 C49 94 49 110 64 120 C79 110 79 94 64 84 Z"/>
+    <path d="M8 64 C18 49 34 49 44 64 C34 79 18 79 8 64 Z"/>
+    <path d="M84 64 C94 49 110 49 120 64 C110 79 94 79 84 64 Z"/>
+    <path d="M64 44 L64 84 M44 64 L84 64"/>
+    <path d="M64 44 C55 52 54 58 64 64 C74 58 73 52 64 44 Z"/>
+    <path d="M64 84 C55 76 54 70 64 64 C74 70 73 76 64 84 Z"/>
+    <path d="M44 64 C52 55 58 54 64 64 C58 74 52 73 44 64 Z"/>
+    <path d="M84 64 C76 55 70 54 64 64 C70 74 76 73 84 64 Z"/>
+    <path d="M18 18 C28 20 34 26 36 36 C26 34 20 28 18 18 Z"/>
+    <path d="M110 18 C100 20 94 26 92 36 C102 34 108 28 110 18 Z"/>
+    <path d="M18 110 C28 108 34 102 36 92 C26 94 20 100 18 110 Z"/>
+    <path d="M110 110 C100 108 94 102 92 92 C102 94 108 100 110 110 Z"/>
+    <path d="M26 26 L36 36 M102 36 L112 26 M26 102 L36 92 M102 92 L112 102"/>
+    <path d="M0 0 L12 0 L0 12 Z M128 0 L116 0 L128 12 Z M0 128 L12 128 L0 116 Z M128 128 L116 128 L128 116 Z"/>
+  </g>
+  <g fill="#c6b997" opacity="0.22">
+    <circle cx="64" cy="64" r="2.1"/>
+    <circle cx="0" cy="64" r="1.5"/><circle cx="128" cy="64" r="1.5"/>
+    <circle cx="64" cy="0" r="1.5"/><circle cx="64" cy="128" r="1.5"/>
+    <circle cx="32" cy="32" r="1.2"/><circle cx="96" cy="32" r="1.2"/>
+    <circle cx="32" cy="96" r="1.2"/><circle cx="96" cy="96" r="1.2"/>
+  </g>
+</svg>

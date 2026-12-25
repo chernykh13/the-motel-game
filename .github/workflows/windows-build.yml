@@ -1,0 +1,201 @@
+name: Windows playable build
+run-name: THE MOTEL Windows x64 export
+
+on:
+  push:
+    branches: ['feat/3d-godot-rebuild']
+    paths:
+      - 'godot/**'
+      - '.github/workflows/windows-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Godot can cross-export Windows from Linux with the official Windows templates.
+# A Linux runner avoids requiring a Windows-hosted runner for this build.
+concurrency:
+  group: the-motel-windows-v2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export-windows:
+    name: Export THE MOTEL for Windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reject stale branch builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest_sha="$(git ls-remote origin "refs/heads/${GITHUB_REF_NAME}" | cut -f1)"
+          if [[ "$latest_sha" != "$GITHUB_SHA" ]]; then
+            echo "Skipping stale build $GITHUB_SHA; branch head is $latest_sha."
+            exit 1
+          fi
+
+      - name: Install Godot 4.3 and Windows export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="4.3"
+          RELEASE_URL="https://github.com/godotengine/godot/releases/download/${VERSION}-stable"
+          GODOT_DIR="$RUNNER_TEMP/godot"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${VERSION}.stable"
+
+          mkdir -p "$GODOT_DIR/bin" "$GODOT_DIR/templates" "$TEMPLATE_DIR"
+          curl -fL "$RELEASE_URL/Godot_v${VERSION}-stable_linux.x86_64.zip" -o "$GODOT_DIR/godot.zip"
+          unzip -q "$GODOT_DIR/godot.zip" -d "$GODOT_DIR/bin"
+          chmod +x "$GODOT_DIR/bin/Godot_v${VERSION}-stable_linux.x86_64"
+
+          curl -fL "$RELEASE_URL/Godot_v${VERSION}-stable_export_templates.tpz" -o "$GODOT_DIR/templates.tpz"
+          unzip -q "$GODOT_DIR/templates.tpz" -d "$GODOT_DIR/templates"
+          cp -a "$GODOT_DIR/templates/templates/." "$TEMPLATE_DIR/"
+
+          echo "GODOT_EXE=$GODOT_DIR/bin/Godot_v${VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+          "$GODOT_DIR/bin/Godot_v${VERSION}-stable_linux.x86_64" --version
+
+      - name: Validate Godot project
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_EXE" --headless --path godot --editor --quit 2>&1 | tee godot-validation.log
+          if grep -E "SCRIPT ERROR:|ERROR:" godot-validation.log; then
+            echo "Godot reported script or project errors."
+            exit 1
+          fi
+
+      - name: Test patrol progression and save persistence
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 60s "$GODOT_EXE" --headless --path godot --script res://tests/test_motel_state.gd --quit-after 10 2>&1 | tee patrol-test.log
+          grep -q "MotelState tests passed" patrol-test.log
+
+      - name: Smoke-test playable scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_EXE" --headless --path godot --quit-after 5 2>&1 | tee godot-smoke.log
+          # Godot 4.3's headless dummy renderer can emit a known non-fatal
+          # mesh_get_surface_count null-RID warning when tearing down MeshInstance3D.
+          # Fail on actual script/load/compile errors, not that renderer-only quirk.
+          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:|Compile Error:" godot-smoke.log; then
+            echo "Playable scene reported script or resource-load errors."
+            exit 1
+          fi
+
+      - name: Capture desktop visuals and key UI states
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          mkdir -p /tmp/motel-visual
+          timeout 90s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT_EXE" \
+            --path godot \
+            --display-driver x11 \
+            --rendering-method gl_compatibility \
+            --rendering-driver opengl3 \
+            -- --visual-qa 2>&1 | tee godot-visual-capture.log
+          grep -q "Visual QA passed" godot-visual-capture.log
+          test "$(find /tmp/motel-visual -maxdepth 1 -name '*.png' | wc -l)" -eq 6
+      - name: Upload visual QA screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: THE-MOTEL-Visual-QA-${{ github.run_number }}
+          path: /tmp/motel-visual/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Export standalone Windows game
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          "$GODOT_EXE" --headless --path godot --export-release "Windows Desktop" "$GITHUB_WORKSPACE/dist/THE_MOTEL.exe"
+          test -s dist/THE_MOTEL.exe
+          test -s dist/THE_MOTEL.pck
+          python3 - <<'PY'
+          from pathlib import Path
+          executable = Path("dist/THE_MOTEL.exe").read_bytes()
+          if executable[:2] != b"MZ":
+              raise SystemExit("Exported file is not a Windows PE executable")
+          print(f"Windows executable verified: {len(executable):,} bytes")
+          print(f"Game data verified: {Path('dist/THE_MOTEL.pck').stat().st_size:,} bytes")
+          PY
+
+      - name: Add launch instructions and package game
+        shell: bash
+        run: |
+          cat > dist/ИНСТРУКЦИЯ.txt <<'EOF'
+          THE MOTEL — Windows x64
+
+          1. Распакуйте весь архив в отдельную папку.
+          2. Запустите THE_MOTEL.exe.
+          3. Не отделяйте THE_MOTEL.pck от исполняемого файла.
+
+          При запуске нажми «ВОЙТИ В МОТЕЛЬ».
+
+          Управление:
+          WASD — движение
+          Мышь — осмотр
+          Shift — бег
+          E — взаимодействие
+          F — фонарик
+          Q — осмотреть объект
+          R — отчёт комнаты
+          J — журнал осмотра
+          M — карта ночного обхода
+          Esc — пауза, настройки и выход
+
+          В меню паузы можно продолжить игру, изменить громкость, чувствительность мыши и полноэкранный режим.
+          EOF
+          cd dist
+          zip -q THE_MOTEL-Windows-x64.zip THE_MOTEL.exe THE_MOTEL.pck ИНСТРУКЦИЯ.txt
+
+      - name: Upload downloadable game
+        uses: actions/upload-artifact@v4
+        with:
+          name: THE-MOTEL-Windows-x64
+          path: dist/THE_MOTEL-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Calculate game build identity
+        id: meta
+        shell: bash
+        run: |
+          GAME_VERSION="$(git log -1 --format=%h -- godot)"
+          if [ -z "$GAME_VERSION" ]; then
+            echo "Could not determine the latest game source revision."
+            exit 1
+          fi
+          TAG="game-${GAME_VERSION}-${GITHUB_RUN_NUMBER}"
+          echo "version=$GAME_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Publish stable game release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: THE MOTEL Windows Release ${{ steps.meta.outputs.version }}
+          body: |
+            THE MOTEL Windows x64 game build.
+
+            GAME_VERSION=${{ steps.meta.outputs.version }}
+
+            Stable Windows x64 release of THE MOTEL.
+
+            This release includes the game only. PLAYDECK is distributed and updated separately.
+          draft: false
+          prerelease: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/THE_MOTEL-Windows-x64.zip

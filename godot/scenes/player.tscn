@@ -1,0 +1,144 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="1"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
+radius = 0.32
+height = 1.75
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.88, 0)
+shape = SubResource("CapsuleShape_player")
+
+[node name="Head" type="Node3D" parent="."]
+position = Vector3(0, 1.62, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Head"]
+current = true
+fov = 76.0
+
+[node name="Flashlight" type="SpotLight3D" parent="Head/Camera3D"]
+position = Vector3(0, 0, -0.12)
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 2.1
+spot_range = 13.0
+spot_angle = 33.0
+shadow_enabled = true
+
+[node name="InteractionRay" type="RayCast3D" parent="Head/Camera3D"]
+target_position = Vector3(0, 0, -2.6)
+enabled = true
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Hint" type="Label" parent="HUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -500.0
+offset_top = -108.0
+offset_right = 500.0
+offset_bottom = -44.0
+text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 13
+
+[node name="Reticle" type="Label" parent="HUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -8.0
+offset_top = -14.0
+offset_right = 8.0
+offset_bottom = 14.0
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 22
+
+[node name="Objective" type="Label" parent="HUD"]
+offset_left = 28.0
+offset_top = 24.0
+offset_right = 520.0
+offset_bottom = 56.0
+text = "СМЕНА 01  •  ОСМОТРЕТЬ МОТЕЛЬ"
+theme_override_font_sizes/font_size = 14
+
+[node name="Status" type="Label" parent="HUD"]
+offset_left = 28.0
+offset_top = 58.0
+offset_right = 720.0
+offset_bottom = 84.0
+text = "ОБСТАНОВКА МОТЕЛЯ"
+theme_override_font_sizes/font_size = 13
+
+[node name="PatrolStatus" type="Label" parent="HUD"]
+offset_left = 28.0
+offset_top = 88.0
+offset_right = 850.0
+offset_bottom = 112.0
+text = "ОБХОД НЕ НАЧАТ"
+theme_override_colors/font_color = Color(0.82, 0.72, 0.56, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="RoomJournal" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -390.0
+offset_top = 96.0
+offset_right = -28.0
+offset_bottom = 310.0
+text = "ЖУРНАЛ ОСМОТРА МОТЕЛЯ"
+horizontal_alignment = 0
+vertical_alignment = 1
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.92, 0.88, 0.8, 1)
+theme_override_font_sizes/font_size = 14
+
+[node name="RoomReport" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -330.0
+offset_top = 330.0
+offset_right = -28.0
+offset_bottom = 500.0
+text = "ОСМОТР НОМЕРА"
+horizontal_alignment = 0
+vertical_alignment = 1
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.92, 0.88, 0.8, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="Inspection" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -190.0
+offset_right = 330.0
+offset_bottom = -112.0
+text = "ОСМОТР"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.92, 0.88, 0.8, 1)
+theme_override_font_sizes/font_size = 16
