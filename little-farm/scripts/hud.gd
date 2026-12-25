@@ -124,11 +124,24 @@ func _build_tutorial() -> void:
     tutorial_panel.position = Vector2(-360,-184)
     tutorial_panel.custom_minimum_size = Vector2(338,154)
     tutorial_panel.add_theme_stylebox_override("panel",_panel_style(Color(0.10,0.14,0.11,0.91),Color(0.73,0.66,0.45,0.78)))
+    var tutorial_column := VBoxContainer.new()
+    tutorial_column.add_theme_constant_override("separation",7)
+    tutorial_panel.add_child(tutorial_column)
+    var tutorial_heading := Label.new()
+    tutorial_heading.text = "ПУТЕВОДИТЕЛЬ"
+    tutorial_heading.add_theme_font_size_override("font_size",11)
+    tutorial_heading.add_theme_color_override("font_color",Color(0.77,0.82,0.65))
+    tutorial_column.add_child(tutorial_heading)
     tutorial_info = Label.new()
     tutorial_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     tutorial_info.add_theme_font_size_override("font_size",14)
     tutorial_info.add_theme_color_override("font_color",Color(0.96,0.91,0.76))
-    tutorial_panel.add_child(tutorial_info)
+    tutorial_column.add_child(tutorial_info)
+    var hide_tutorial := Button.new()
+    hide_tutorial.text = "Скрыть подсказки"
+    hide_tutorial.custom_minimum_size.y = 30
+    hide_tutorial.pressed.connect(func(): tutorial_panel.visible = false)
+    tutorial_column.add_child(hide_tutorial)
     add_child(tutorial_panel)
 
 func _build_pause() -> void:
