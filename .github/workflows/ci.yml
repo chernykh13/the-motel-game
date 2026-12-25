@@ -33,3 +33,22 @@ jobs:
             install.log
             build.log
           if-no-files-found: ignore
+
+  godot-validation:
+    name: Validate LITTLE FARM with Godot 4.3
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.3 headless
+        run: |
+          curl -L --fail --silent --show-error https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.3-stable_linux.x86_64
+      - name: Import and parse project
+        run: godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path little-farm --editor --quit
+      - name: Run headless scene smoke test
+        run: |
+          set -o pipefail
+          godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path little-farm --quit-after 300 2>&1 | tee little-farm-godot.log
+          ! grep -E "SCRIPT ERROR:|Parse Error:" little-farm-godot.log
