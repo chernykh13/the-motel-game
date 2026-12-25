@@ -130,13 +130,30 @@ func _run_visual_qa() -> void:
 		"02-settings.png",
 		"03-registration.png",
 		"04-supplies.png",
-		"05-night-patrol-tablet.png"
+		"05-night-patrol-tablet.png",
+		"06-room-interior.png",
+		"07-reception-lobby.png"
 	]
 
 	await _capture_visual_qa_image(output_dir.path_join(screenshots[0]), failures)
 	player.call("_start_game")
 	await get_tree().create_timer(0.65, true).timeout
-	await _capture_visual_qa_image(output_dir.path_join(screenshots[1]), failures)
+		await _capture_visual_qa_image(output_dir.path_join(screenshots[1]), failures)
+
+	# Capture actual first-person views inside authored spaces, not only UI overlays.
+	player.position = Vector3(-3.05, 0.1, 7.5)
+	player.rotation.y = PI * 0.5
+	await get_tree().create_timer(0.35, true).timeout
+	await _capture_visual_qa_image(output_dir.path_join(screenshots[6]), failures)
+
+	player.position = Vector3(0.0, 0.1, 12.0)
+	player.rotation.y = PI
+	await get_tree().create_timer(0.35, true).timeout
+	await _capture_visual_qa_image(output_dir.path_join(screenshots[7]), failures)
+
+	player.position = Vector3(0.0, 0.1, 9.0)
+	player.rotation.y = 0.0
+	await get_tree().create_timer(0.25, true).timeout
 
 	player.call("_open_pause_menu")
 	await get_tree().create_timer(0.35, true).timeout
