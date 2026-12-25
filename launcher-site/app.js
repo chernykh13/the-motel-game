@@ -1,10 +1,13 @@
 (() => {
   const repository = 'chernykh13/the-motel-game';
+  const releasesUrl = 'https://github.com/' + repository + '/releases';
   const apiUrl = 'https://api.github.com/repos/' + repository + '/releases?per_page=50';
   const launcherAssetName = 'THE-MOTEL-Launcher-Setup.exe';
   const gameAssetName = 'THE_MOTEL-Windows-x64.zip';
+
   const download = document.getElementById('download-launcher');
   const status = document.getElementById('release-status');
+  const launcherVersion = document.getElementById('launcher-version');
   const latestVersion = document.getElementById('latest-version');
   const gameVersion = document.getElementById('game-version');
   const releaseDate = document.getElementById('release-date');
@@ -13,27 +16,31 @@
   const releaseLink = document.getElementById('release-link');
 
   function formatBytes(bytes) {
-    if (!bytes) return '—';
-    return (bytes / 1024 / 1024).toFixed(1) + ' МБ';
+    if (!Number.isFinite(Number(bytes)) || Number(bytes) <= 0) return '—';
+    return (Number(bytes) / 1024 / 1024).toFixed(1) + ' МБ';
   }
 
   function formatDate(value) {
     if (!value) return '—';
-    try {
-      return new Intl.DateTimeFormat('ru-RU', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      }).format(new Date(value));
-    } catch {
-      return '—';
-    }
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return new Intl.DateTimeFormat('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).format(date);
   }
 
   function newestRelease(releases, predicate) {
     return releases
       .filter(release => !release.draft && predicate(release))
       .sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0))[0] || null;
+  }
+
+  function assetFor(release, name) {
+    return release && Array.isArray(release.assets)
+      ? release.assets.find(asset => asset.name === name) || null
+      : null;
   }
 
   function readGameVersion(release) {
@@ -44,69 +51,89 @@
     return tagMatch ? tagMatch[1] : '—';
   }
 
+  function cleanNotes(value) {
+    return String(value || '')
+      .replace(/^GAME_VERSION=[a-f0-9._-]+\s*$/gim, '')
+      .replace(/^#{1,6}\s*/gm, '')
+      .replace(/^\s*[-*]\s+/gm, '• ')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/\r\n/g, '\n')
+      .trim()
+      .slice(0, 2400);
+  }
+
+  function setDownloadLink(url, label, isFile) {
+    download.href = url;
+    download.classList.remove('disabled');
+    download.setAttribute('aria-disabled', 'false');
+    download.textContent = label;
+    if (isFile) {
+      download.setAttribute('download', launcherAssetName);
+      download.removeAttribute('target');
+    } else {
+      download.removeAttribute('download');
+      download.setAttribute('target', '_blank');
+      download.setAttribute('rel', 'noopener noreferrer');
+    }
+  }
+
   async function loadRelease() {
     try {
       const response = await fetch(apiUrl, {
         headers: { Accept: 'application/vnd.github+json' }
       });
-      if (!response.ok) throw new Error('Не удалось получить список сборок. Код: ' + response.status);
+      if (!response.ok) {
+        throw new Error('Сервис версий временно недоступен. Код: ' + response.status);
+      }
 
       const releases = await response.json();
-      if (!Array.isArray(releases)) throw new Error('Сервер вернул неверный список релизов.');
+      if (!Array.isArray(releases)) {
+        throw new Error('Сервис версий вернул неверный ответ.');
+      }
 
-      // PLAYDECK and the game use separate release channels.
+      // PLAYDECK and the game are published independently.
       const launcherRelease = newestRelease(releases, release =>
-        !release.prerelease &&
-        Array.isArray(release.assets) &&
-        release.assets.some(asset => asset.name === launcherAssetName)
+        !release.prerelease && Boolean(assetFor(release, launcherAssetName))
       );
-      if (!launcherRelease) throw new Error('Установщик PLAYDECK ещё не опубликован.');
-
       const gameRelease = newestRelease(releases, release =>
         release.prerelease &&
         /^game-/.test(String(release.tag_name || '')) &&
-        Array.isArray(release.assets) &&
-        release.assets.some(asset => asset.name === gameAssetName)
+        Boolean(assetFor(release, gameAssetName))
       );
 
-      const launcherAsset = launcherRelease.assets.find(asset => asset.name === launcherAssetName);
-      download.href = launcherAsset.browser_download_url;
-      download.classList.remove('disabled');
-      download.setAttribute('aria-disabled', 'false');
-      download.textContent = 'СКАЧАТЬ ЛАУНЧЕР';
-      download.setAttribute('download', launcherAssetName);
+      if (!launcherRelease) {
+        throw new Error('Пока не найден опубликованный установщик PLAYDECK.');
+      }
 
-      latestVersion.textContent = gameRelease
-        ? (gameRelease.tag_name || '—')
-        : (launcherRelease.tag_name || '—');
+      const launcherAsset = assetFor(launcherRelease, launcherAssetName);
+      setDownloadLink(launcherAsset.browser_download_url, 'СКАЧАТЬ PLAYDECK', true);
+
+      launcherVersion.textContent = launcherRelease.tag_name || '—';
+      latestVersion.textContent = gameRelease ? (gameRelease.tag_name || '—') : 'ЕЩЁ НЕТ СБОРКИ';
       gameVersion.textContent = readGameVersion(gameRelease);
       releaseDate.textContent = formatDate(
-        gameRelease ? gameRelease.published_at : launcherRelease.published_at
+        (gameRelease && gameRelease.published_at) || launcherRelease.published_at
       );
       launcherSize.textContent = formatBytes(launcherAsset.size);
 
       status.textContent = gameRelease
-        ? 'Игра и лаунчер доступны · ' + gameRelease.tag_name
-        : 'PLAYDECK доступен · ' + launcherRelease.tag_name;
+        ? 'PLAYDECK и THE MOTEL доступны для установки · ' + launcherRelease.tag_name
+        : 'PLAYDECK доступен · сборка игры появится отдельно';
 
       releaseLink.href = (gameRelease && gameRelease.html_url) ||
-        launcherRelease.html_url ||
-        'https://github.com/' + repository + '/releases';
-
-      const notesSource = gameRelease || launcherRelease;
-      const body = String(notesSource.body || '')
-        .replace(/^GAME_VERSION=[a-f0-9._-]+\s*$/gim, '')
-        .trim();
-      notes.textContent = body || 'Для этой версии пока нет заметок к обновлению.';
+        launcherRelease.html_url || releasesUrl;
+      notes.textContent = cleanNotes((gameRelease && gameRelease.body) || launcherRelease.body) ||
+        'Для этой версии пока нет заметок к обновлению.';
     } catch (error) {
-      latestVersion.textContent = 'СКОРО';
+      launcherVersion.textContent = 'ПРОВЕРКА НЕДОСТУПНА';
+      latestVersion.textContent = '—';
       gameVersion.textContent = '—';
-      status.textContent = error.message || 'Не удалось подключиться к серверу обновлений.';
-      notes.textContent = 'Новая сборка появится здесь после публикации.';
-      download.textContent = 'СБОРКА ГОТОВИТСЯ';
-      download.classList.add('disabled');
-      download.setAttribute('aria-disabled', 'true');
-      download.addEventListener('click', event => event.preventDefault(), { once: true });
+      releaseDate.textContent = '—';
+      launcherSize.textContent = '—';
+      status.textContent = error.message || 'Не удалось проверить последнюю версию.';
+      notes.textContent = 'Автоматическая проверка временно недоступна. Открой страницу релизов GitHub: там размещаются официальные установщики и архивы игры.';
+      setDownloadLink(releasesUrl, 'ОТКРЫТЬ СТРАНИЦУ РЕЛИЗОВ', false);
+      releaseLink.href = releasesUrl;
     }
   }
 
