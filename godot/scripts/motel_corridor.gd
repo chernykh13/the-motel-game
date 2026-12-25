@@ -919,7 +919,9 @@ func _build_room_light_switch(side: float, room_z: float, number: String, room_l
 
 func _build_doors() -> void:
 	var door_material := _textured_weathered_material(Color(0.36, 0.23, 0.14), WOOD_TEXTURE, 0.72, 0.24, 0.0, 0.84, 6.0)
-	var trim_material := _textured_weathered_material(Color(0.56, 0.40, 0.25), WOOD_TEXTURE, 0.62, 0.16, 0.0, 0.68, 2.0)
+	var trim_material := _textured_weathered_material(Color(0.56, 0.40, 0.25), WOOD_TEXTURE, 0.62, 0.16, 0.0, 0.68, 6.0)
+	var panel_material := _textured_weathered_material(Color(0.24, 0.15, 0.10), WOOD_TEXTURE, 0.78, 0.24, 0.0, 0.82, 5.0)
+	var dark_panel_material := _textured_weathered_material(Color(0.13, 0.085, 0.06), WOOD_TEXTURE, 0.84, 0.22, 0.0, 0.74, 5.0)
 
 	for door_data in DOORS:
 		var side := float(door_data["side"])
@@ -950,13 +952,43 @@ func _build_doors() -> void:
 		collision.position = Vector3(0.0, 1.1, 0.625)
 		door.add_child(collision)
 
-		var inlay := MeshInstance3D.new()
-		var inlay_mesh := BoxMesh.new()
-		inlay_mesh.size = Vector3(0.025, 1.32, 0.58)
-		inlay.mesh = inlay_mesh
-		inlay.material_override = trim_material
-		inlay.position = Vector3(side * 0.058, 1.1, 0.625)
-		door.add_child(inlay)
+		# Two recessed wood panels give each door a proper moulded profile.
+		for panel_spec in [
+			{"y": 1.62, "height": 0.78},
+			{"y": 0.70, "height": 0.58}
+		]:
+			var panel_y: float = panel_spec["y"]
+			var panel_height: float = panel_spec["height"]
+			var panel_face := MeshInstance3D.new()
+			var panel_mesh := BoxMesh.new()
+			panel_mesh.size = Vector3(0.018, panel_height, 0.76)
+			panel_face.mesh = panel_mesh
+			panel_face.material_override = dark_panel_material
+			panel_face.position = Vector3(side * 0.066, panel_y, 0.625)
+			door.add_child(panel_face)
+			for panel_edge in [-1.0, 1.0]:
+				var stile := MeshInstance3D.new()
+				var stile_mesh := BoxMesh.new()
+				stile_mesh.size = Vector3(0.025, panel_height + 0.07, 0.035)
+				stile.mesh = stile_mesh
+				stile.material_override = trim_material
+				stile.position = Vector3(side * 0.073, panel_y, 0.625 + panel_edge * 0.405)
+				door.add_child(stile)
+			for rail_edge in [-1.0, 1.0]:
+				var rail := MeshInstance3D.new()
+				var rail_mesh := BoxMesh.new()
+				rail_mesh.size = Vector3(0.025, 0.035, 0.84)
+				rail.mesh = rail_mesh
+				rail.material_override = trim_material
+				rail.position = Vector3(side * 0.073, panel_y + rail_edge * (panel_height * 0.5 + 0.035), 0.625)
+				door.add_child(rail)
+			var raised_panel := MeshInstance3D.new()
+			var raised_mesh := BoxMesh.new()
+			raised_mesh.size = Vector3(0.012, panel_height * 0.72, 0.66)
+			raised_panel.mesh = raised_mesh
+			raised_panel.material_override = panel_material
+			raised_panel.position = Vector3(side * 0.078, panel_y, 0.625)
+			door.add_child(raised_panel)
 
 		_visual_box(
 			self,
@@ -965,14 +997,36 @@ func _build_doors() -> void:
 			trim_material,
 			"Номерная_Табличка"
 		)
-		var handle := _visual_box(
-			door,
-			Vector3(0.04, 0.09, 0.10),
-			Vector3(side * 0.058, 1.1, 0.44),
-			trim_material,
-			"Дверная_Ручка"
-		)
-		door.set("handle_visual", handle)
+		var handle_pivot := Node3D.new()
+		handle_pivot.name = "Поворотная_Ручка"
+		handle_pivot.position = Vector3(side * 0.062, 1.08, 0.43)
+		door.add_child(handle_pivot)
+		var handle_base := MeshInstance3D.new()
+		var handle_base_mesh := SphereMesh.new()
+		handle_base_mesh.radius = 0.052
+		handle_base_mesh.height = 0.09
+		handle_base.mesh = handle_base_mesh
+		handle_base.material_override = trim_material
+		handle_pivot.add_child(handle_base)
+		var handle_shaft := MeshInstance3D.new()
+		var handle_shaft_mesh := CylinderMesh.new()
+		handle_shaft_mesh.top_radius = 0.022
+		handle_shaft_mesh.bottom_radius = 0.022
+		handle_shaft_mesh.height = 0.16
+		handle_shaft_mesh.radial_segments = 12
+		handle_shaft.mesh = handle_shaft_mesh
+		handle_shaft.material_override = trim_material
+		handle_shaft.rotation_degrees.x = 90.0
+		handle_shaft.position = Vector3(side * 0.012, 0.0, 0.075)
+		handle_pivot.add_child(handle_shaft)
+		var handle_end := MeshInstance3D.new()
+		var handle_end_mesh := SphereMesh.new()
+		handle_end_mesh.radius = 0.038
+		handle_end.mesh = handle_end_mesh
+		handle_end.material_override = trim_material
+		handle_end.position = Vector3(side * 0.012, 0.0, 0.15)
+		handle_pivot.add_child(handle_end)
+		door.set("handle_visual", handle_pivot)
 
 func _build_door_details() -> void:
 	var frame_mat := _material(Color(0.30, 0.19, 0.105))
