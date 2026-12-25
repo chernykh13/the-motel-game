@@ -10,7 +10,7 @@ var land_expanded := false
 var greenhouse_unlocked := false
 var hud: CanvasLayer
 var money := 35
-var inventory := {"carrot":0,"tomato":0,"pumpkin":0,"strawberry":0,"eggs":0,"milk":0,"wool":0,"seeds":8,"grass":0}
+var inventory := {"carrot":0,"tomato":0,"pumpkin":0,"strawberry":0,"corn":0,"wheat":0,"eggs":0,"milk":0,"wool":0,"seeds":8,"grass":0}
 var tool_levels := {"hoe":1,"seed":1,"water":1,"harvest":1,"mower":1}
 var crop_plots: Array[Node] = []
 var selected_tool := "hoe"
@@ -120,7 +120,7 @@ func _tutorial_text() -> String:
     if not tilled: return "НАЧАЛО ФЕРМЫ\n1. Выбери мотыгу (1) и обработай грядку ЛКМ."
     if not planted: return "ПОСАДКА\n2. Выбери семена (2) и посади их на подготовленную грядку."
     if not watered: return "УХОД\n3. Выбери лейку (3) и полей посевы. Дождь тоже помогает."
-    var harvest := int(inventory.carrot)+int(inventory.tomato)+int(inventory.pumpkin)+int(inventory.strawberry)
+    var harvest := int(inventory.carrot)+int(inventory.tomato)+int(inventory.pumpkin)+int(inventory.strawberry)+int(inventory.corn)+int(inventory.wheat)
     if harvest == 0 and not grown: return "РОСТ\n4. Дай растениям время созреть. Пока можешь подстричь траву."
     if harvest == 0: return "СБОР\n5. Выбери инструмент сбора (4) и собери зрелый урожай."
     if money <= 35: return "ПРОДАЖА\n6. Подойди к рыночному прилавку и нажми E, чтобы продать урожай."
@@ -197,13 +197,15 @@ func interact() -> void:
     elif hit.collider.has_method("interact"):
         hit.collider.interact(self)
 func _market_action() -> void:
-    var earned := int(inventory.carrot)*8 + int(inventory.tomato)*12 + int(inventory.pumpkin)*20 + int(inventory.strawberry)*14 + int(inventory.eggs)*5 + int(inventory.milk)*15 + int(inventory.wool)*12
+    var earned := int(inventory.carrot)*8 + int(inventory.tomato)*12 + int(inventory.pumpkin)*20 + int(inventory.strawberry)*14 + int(inventory.corn)*10 + int(inventory.wheat)*6 + int(inventory.eggs)*5 + int(inventory.milk)*15 + int(inventory.wool)*12
     if earned > 0:
         money += earned
         inventory.carrot = 0
         inventory.tomato = 0
         inventory.pumpkin = 0
         inventory.strawberry = 0
+        inventory.corn = 0
+        inventory.wheat = 0
         inventory.eggs = 0
         inventory.milk = 0
         inventory.wool = 0
