@@ -368,7 +368,7 @@ if mesh_objects:
     bpy.ops.object.convert(target="MESH")
 
 for material in list(bpy.data.materials):
-    group = [obj for obj in bpy.data.objects if obj.type == "MESH" and material in obj.data.materials]
+    group = [obj for obj in bpy.data.objects if obj.type == "MESH" and any(slot.material == material for slot in obj.material_slots)]
     if not group:
         continue
     bpy.ops.object.select_all(action="DESELECT")
