@@ -256,3 +256,14 @@ test('both exported games require a short-lived single-use PLAYDECK launch ticke
   assert.match(farmGate, /PLAYDECK_LAUNCH_TICKET/);
   assert.match(fs.readFileSync(path.join(root, '..', 'access-api', 'server.js'), 'utf8'), /used_at IS NULL AND expires_at > now\(\)/);
 });
+
+
+test('PLAYDECK self-updater selects launcher-tagged releases instead of the newest game release', () => {
+  assert.match(mainSource, /async function prepareLauncherUpdateFeed\\(\\)/);
+  assert.match(mainSource, /\\^launcher-/);
+  assert.match(mainSource, /provider: 'generic'/);
+  assert.match(mainSource, /asset.name === 'latest\\.yml'/);
+  assert.match(mainSource, /asset.name === 'THE-MOTEL-Launcher-Setup\\.exe'/);
+  assert.match(mainSource, /async function checkLauncherForUpdates\\(\\)/);
+  assert.equal([...mainSource.matchAll(/autoUpdater\\.checkForUpdates\\(\\)/g)].length, 1);
+});
