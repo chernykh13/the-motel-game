@@ -172,8 +172,12 @@ func _load_model() -> bool:
     var animation_player := model_root.find_child("AnimationPlayer",true,false) as AnimationPlayer
     if animation_player:
         var animations := animation_player.get_animation_list()
+        var played_idle := false
         for animation_name in animations:
             if animation_name.to_lower().contains("idle"):
                 animation_player.play(animation_name)
+                played_idle = true
                 break
+        if not played_idle and animations.size() > 0:
+            animation_player.play(animations[0])
     return true
