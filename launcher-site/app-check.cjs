@@ -19,14 +19,16 @@ function createElement() {
       remove(name) { delete this[name]; }
     },
     setAttribute(name, value) { attributes[name] = value; },
+    removeAttribute(name) { delete attributes[name]; },
     addEventListener(name, callback) { listeners[name] = callback; }
   };
 }
 
-async function runWebsite(releases) {
+async function runWebsite(releases, fetchFailure = null) {
   const ids = [
     'download-launcher',
     'release-status',
+    'launcher-version',
     'latest-version',
     'game-version',
     'release-date',
@@ -46,6 +48,7 @@ async function runWebsite(releases) {
     },
     fetch: async url => {
       requestedUrl = url;
+      if (fetchFailure) throw fetchFailure;
       return { ok: true, status: 200, json: async () => releases };
     }
   };
@@ -101,6 +104,7 @@ test('website chooses the newest game build and the stable PLAYDECK installer in
   assert.match(requestedUrl, /\/releases\?per_page=50$/);
   assert.equal(elements['download-launcher'].href, 'https://example.test/PLAYDECK.exe');
   assert.equal(elements['download-launcher'].textContent, 'СКАЧАТЬ ЛАУНЧЕР');
+  assert.equal(elements['launcher-version'].textContent, 'launcher-0.3.98');
   assert.equal(elements['latest-version'].textContent, 'game-684af90-157');
   assert.equal(elements['game-version'].textContent, '684af90');
   assert.equal(elements['release-link'].href, latestGameRelease.html_url);
@@ -112,7 +116,28 @@ test('website chooses the newest game build and the stable PLAYDECK installer in
 test('website remains usable when only the stable launcher release is available', async () => {
   const { elements } = await runWebsite([launcherRelease]);
   assert.equal(elements['download-launcher'].href, 'https://example.test/PLAYDECK.exe');
-  assert.equal(elements['latest-version'].textContent, 'launcher-0.3.98');
+  assert.equal(elements['launcher-version'].textContent, 'launcher-0.3.98');
+  assert.equal(elements['latest-version'].textContent, 'ЕЩЁ НЕТ СБОРКИ');
   assert.equal(elements['game-version'].textContent, '—');
   assert.equal(elements['release-link'].href, launcherRelease.html_url);
+});
+
+
+test('website falls back to the official releases page when the version API is unavailable', async () => {
+  const { elements } = await runWebsite([], new Error('network unavailable'));
+  const releasesUrl = 'https://github.com/chernykh13/the-motel-game/releases';
+  assert.equal(elements['download-launcher'].href, releasesUrl);
+  assert.equal(elements['download-launcher'].textContent, 'ОТКРЫТЬ СТРАНИЦУ РЕЛИЗОВ');
+  assert.equal(elements['download-launcher'].attributes['aria-disabled'], 'false');
+  assert.equal(elements['download-launcher'].classList.disabled, undefined);
+  assert.equal(elements['download-launcher'].attributes.target, '_blank');
+  assert.equal(elements['release-link'].href, releasesUrl);
+  assert.match(elements['release-status'].textContent, /network unavailable/);
+});
+
+test('website does not label the launcher as a game build when the game release is missing', async () => {
+  const { elements } = await runWebsite([launcherRelease]);
+  assert.equal(elements['launcher-version'].textContent, 'launcher-0.3.98');
+  assert.equal(elements['latest-version'].textContent, 'ЕЩЁ НЕТ СБОРКИ');
+  assert.equal(elements['release-date'].textContent, '24 декабря 2026 г.');
 });
