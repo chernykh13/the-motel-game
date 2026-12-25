@@ -4,9 +4,15 @@ on:
   push:
     branches:
       - feat/launcher-platform
+      - feat/playdeck-access-control
     paths:
       - 'launcher/**'
       - '.github/workflows/launcher-release.yml'
+      - 'access-api/**'
+      - 'godot/scripts/access_gate.gd'
+      - 'godot/project.godot'
+      - 'little-farm/scripts/access_gate.gd'
+      - 'little-farm/project.godot'
   workflow_dispatch:
 
 permissions:
@@ -38,6 +44,7 @@ jobs:
           node --check renderer.js
           node --check qa-check.cjs
           node --test qa-check.cjs
+          node --check ../access-api/server.js
           node -e "const games = require('./games.json'); if (!Array.isArray(games) || !games.length) throw new Error('Game catalog is empty'); const ids = new Set(); for (const game of games) { if (!game.id || ids.has(game.id) || !game.repository || !game.archiveName || !game.executable) throw new Error('Invalid game catalog entry'); ids.add(game.id); }"
       - name: Calculate launcher version
         id: meta
@@ -105,13 +112,14 @@ jobs:
         with:
           tag_name: launcher-${{steps.meta.outputs.version }}
           target_commitish: ${{github.sha }}
-          name: PLAYDECK v${{steps.meta.outputs.version }}
+          name: PLAYDECK v${{steps.meta.outputs.version }}${{ github.ref == 'refs/heads/feat/playdeck-access-control' && ' — access test' || '' }}
           body: |
             PLAYDECK launcher update.
 
             This release contains the launcher only. Game builds are published independently and do not require a launcher update.
+            ${{ github.ref == 'refs/heads/feat/playdeck-access-control' && 'TEST BUILD: access permissions and account approval are being tested.' || '' }}
           draft: false
-          prerelease: false
+          prerelease: ${{ github.ref == 'refs/heads/feat/playdeck-access-control' }}
           overwrite_files: true
           fail_on_unmatched_files: true
           files: |
