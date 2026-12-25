@@ -97,17 +97,18 @@ accent_mats = [
 ]
 
 def bevel(obj, width=0.025, segments=3):
+    if width < 0.012:
+        return obj
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    if width > 0:
-        mod = obj.modifiers.new("Soft_Worn_Edges", "BEVEL")
-        mod.width = width
-        mod.segments = segments
-        mod.limit_method = "ANGLE"
-        mod.angle_limit = math.radians(28)
-        normal = obj.modifiers.new("Weighted_Corner_Normals", "WEIGHTED_NORMAL")
-        normal.keep_sharp = True
+    mod = obj.modifiers.new("Soft_Worn_Edges", "BEVEL")
+    mod.width = width
+    mod.segments = min(segments, 2)
+    mod.limit_method = "ANGLE"
+    mod.angle_limit = math.radians(28)
+    normal = obj.modifiers.new("Weighted_Corner_Normals", "WEIGHTED_NORMAL")
+    normal.keep_sharp = True
     obj.select_set(False)
     return obj
 
@@ -355,6 +356,29 @@ for room_index, (side, room_z) in enumerate(room_doors):
     cube("PROP_Room_Picture_Frame", (side * 7.22, 2.12, room_z + 1.48), (0.075, 0.78, 0.68), wood_dark, 0.025)
     cube("PROP_Room_Picture_Canvas", (side * 7.175, 2.12, room_z + 1.48), (0.025, 0.66, 0.56), canvas, 0.008)
     cube("PROP_Room_Picture_Accent", (side * 7.155, 2.18, room_z + 1.38), (0.018, 0.34, 0.18), accent, 0.004)
+
+# Apply modifiers in one batch, then merge static meshes by their authored material.
+# This keeps the exported scene light enough for mid-range PCs and fast Godot imports.
+bpy.ops.object.select_all(action="DESELECT")
+mesh_objects = [obj for obj in bpy.data.objects if obj.type == "MESH"]
+for obj in mesh_objects:
+    obj.select_set(True)
+if mesh_objects:
+    bpy.context.view_layer.objects.active = mesh_objects[0]
+    bpy.ops.object.convert(target="MESH")
+
+for material in list(bpy.data.materials):
+    group = [obj for obj in bpy.data.objects if obj.type == "MESH" and material in obj.data.materials]
+    if not group:
+        continue
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in group:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = group[0]
+    if len(group) > 1:
+        bpy.ops.object.join()
+    bpy.context.view_layer.objects.active.name = "MAT_" + material.name
+    bpy.context.view_layer.objects.active.select_set(False)
 
 # Convert the Y-up authoring coordinates to Blender Z-up before glTF applies its Y-up export conversion.
 # This preserves the Godot scene coordinates instead of turning the corridor on its side.

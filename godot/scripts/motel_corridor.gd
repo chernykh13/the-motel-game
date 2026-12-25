@@ -534,11 +534,11 @@ func _apply_corridor_art_materials(root: Node) -> void:
 			mesh_instance.material_override = tile
 		elif "plant_canopy" in mesh_name:
 			mesh_instance.material_override = foliage
-		elif "pillow" in mesh_name or "fabric" in mesh_name or "sofa" in mesh_name or "cushion" in mesh_name or "mattress" in mesh_name or "towel" in mesh_name or "seat" in mesh_name:
+		elif "pillow" in mesh_name or "fabric" in mesh_name or "sofa" in mesh_name or "cushion" in mesh_name or "mattress" in mesh_name or "upholstery" in mesh_name or "towel" in mesh_name or "seat" in mesh_name:
 			mesh_instance.material_override = fabric
 		elif "porcelain" in mesh_name or "toilet" in mesh_name or "shower_tray" in mesh_name or "basin" in mesh_name or "air_conditioner" in mesh_name:
 			mesh_instance.material_override = porcelain
-		elif "tv_screen" in mesh_name or "vending_display" in mesh_name or "screen" in mesh_name:
+		elif "tv_screen" in mesh_name or "tv_glass" in mesh_name or "vending_display" in mesh_name or "screen" in mesh_name:
 			mesh_instance.material_override = screen
 		elif "canvas" in mesh_name or "painting" in mesh_name:
 			mesh_instance.material_override = canvas
@@ -552,7 +552,7 @@ func _apply_corridor_art_materials(root: Node) -> void:
 			mesh_instance.material_override = dark_wood
 		elif "metal" in mesh_name or "radiator" in mesh_name or "vending_body" in mesh_name or "tv_frame" in mesh_name:
 			mesh_instance.material_override = metal
-		elif "trim" in mesh_name or "wood" in mesh_name or "frame" in mesh_name or "sconce" in mesh_name or "wainscot" in mesh_name or "desk" in mesh_name:
+		elif "trim" in mesh_name or "wood" in mesh_name or "walnut" in mesh_name or "frame" in mesh_name or "sconce" in mesh_name or "wainscot" in mesh_name or "desk" in mesh_name or "bed_base" in mesh_name or "headboard" in mesh_name or "bedside_table" in mesh_name or "sofa_base" in mesh_name or "armchair_base" in mesh_name:
 			mesh_instance.material_override = wood
 
 
