@@ -2,6 +2,7 @@ extends StaticBody3D
 var state := "empty"
 var crop_type := "carrot"
 var growth := 0.0
+var last_visual_stage := -1
 var visual: Node3D
 var soil: MeshInstance3D
 func _ready() -> void:
@@ -25,6 +26,8 @@ func _process(delta: float) -> void:
     if state=="watered" or state=="growing":
         state = "growing"
         growth += delta
+        var stage := clampi(int(growth/5.5)+1,1,4)
+        if stage != last_visual_stage: _refresh()
         if growth>=float(get_meta("growth_duration",22.0)):
             state = "grown"
             _refresh()
@@ -74,9 +77,21 @@ func use_tool(tool: String,game: Node) -> String:
             return "Нужен другой инструмент"
 func _refresh() -> void:
     for child in visual.get_children(): child.queue_free()
+    last_visual_stage = -1
+    var prefix := "Carrot"
+    if crop_type=="tomato": prefix="Tomato"
+    elif crop_type=="pumpkin": prefix="Pumpkin"
+    elif crop_type=="strawberry": prefix="BushBerries"
     if state=="seeded" or state=="watered" or state=="growing":
+        var stage := clampi(int(growth/5.5)+1,1,4)
+        if _add_crop_model("%s_%d.glb" % [prefix,stage],0.7):
+            last_visual_stage=stage
+            return
         _stem()
     elif state=="grown":
+        if _add_crop_model("%s_Crop.glb" % prefix,0.7):
+            last_visual_stage=4
+            return
         for i in range(5):
             var leaf := MeshInstance3D.new()
             var mesh := SphereMesh.new()
@@ -99,6 +114,17 @@ func _refresh() -> void:
         elif crop_type=="strawberry": fruit_color=Color(0.85,0.13,0.24)
         fruit.material_override=_mat(fruit_color)
         visual.add_child(fruit)
+
+func _add_crop_model(file_name: String,model_scale: float) -> bool:
+    var path="res://assets/crops/"+file_name
+    if not ResourceLoader.exists(path): return false
+    var packed=load(path) as PackedScene
+    if packed==null: return false
+    var model=packed.instantiate() as Node3D
+    if model==null: return false
+    model.scale=Vector3.ONE*model_scale
+    visual.add_child(model)
+    return true
 func _stem() -> void:
     var stem := MeshInstance3D.new()
     var mesh := CylinderMesh.new()
