@@ -141,6 +141,7 @@ func _build_tutorial() -> void:
     hide_tutorial.text = "Скрыть подсказки"
     hide_tutorial.custom_minimum_size.y = 30
     hide_tutorial.pressed.connect(func(): tutorial_panel.visible = false)
+    _style_button(hide_tutorial)
     tutorial_column.add_child(hide_tutorial)
     add_child(tutorial_panel)
 
@@ -187,16 +188,19 @@ func _build_pause() -> void:
     resume.text = "Продолжить"
     resume.custom_minimum_size = Vector2(280,44)
     resume.pressed.connect(_resume_game)
+    _style_button(resume)
     column.add_child(resume)
     var save := Button.new()
     save.text = "Сохранить игру"
     save.custom_minimum_size = Vector2(280,44)
     save.pressed.connect(_save_game)
+    _style_button(save)
     column.add_child(save)
     var exit := Button.new()
     exit.text = "Выйти из игры"
     exit.custom_minimum_size = Vector2(280,44)
     exit.pressed.connect(_exit_game)
+    _style_button(exit)
     column.add_child(exit)
 
 func _build_market() -> void:
@@ -231,6 +235,7 @@ func _build_market() -> void:
     close.text = "Закрыть"
     close.custom_minimum_size = Vector2(380,40)
     close.pressed.connect(_close_market)
+    _style_button(close)
     column.add_child(close)
 
 func _add_market_button(parent: VBoxContainer, caption: String, callback: Callable) -> Button:
@@ -238,6 +243,7 @@ func _add_market_button(parent: VBoxContainer, caption: String, callback: Callab
     button.text = caption
     button.custom_minimum_size = Vector2(380,42)
     button.pressed.connect(callback)
+    _style_button(button)
     parent.add_child(button)
     return button
 
@@ -438,3 +444,28 @@ func hide_main_menu() -> void:
         info.visible = true
     if tutorial_panel:
         tutorial_panel.visible = true
+
+
+func _style_button(button: Button) -> void:
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.22,0.31,0.22,0.96)
+    normal.border_color = Color(0.62,0.68,0.48,0.72)
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(9)
+    normal.content_margin_left = 12
+    normal.content_margin_right = 12
+    normal.content_margin_top = 8
+    normal.content_margin_bottom = 8
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color(0.31,0.43,0.28,1.0)
+    hover.border_color = Color(0.91,0.81,0.57,0.95)
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color(0.15,0.22,0.16,1.0)
+    button.add_theme_stylebox_override("normal",normal)
+    button.add_theme_stylebox_override("hover",hover)
+    button.add_theme_stylebox_override("pressed",pressed)
+    button.add_theme_stylebox_override("focus",hover)
+    button.add_theme_color_override("font_color",Color(0.96,0.93,0.82))
+    button.add_theme_color_override("font_hover_color",Color(1.0,0.96,0.8))
+    button.add_theme_color_override("font_pressed_color",Color(0.88,0.9,0.78))
+    button.add_theme_color_override("font_disabled_color",Color(0.55,0.59,0.52))
