@@ -16,7 +16,6 @@ func _ready() -> void:
     collider.shape = shape
     collider.position.y = 0.88
     add_child(collider)
-
     var head := Node3D.new()
     head.name = "Head"
     head.position.y = 1.58
@@ -27,7 +26,6 @@ func _ready() -> void:
     camera.fov = 78.0
     camera.near = 0.08
     head.add_child(camera)
-
     hands = Node3D.new()
     hands.position = Vector3(0.34,-0.31,-0.48)
     camera.add_child(hands)
@@ -42,7 +40,6 @@ func _make_hands() -> void:
     var left_hand := _sphere(0.09,Color(0.83,0.61,0.43))
     left_hand.position = Vector3(-0.31,-0.22,-0.14)
     hands.add_child(left_hand)
-
     var sleeve := _box(Vector3(0.18,0.22,0.42),Color(0.82,0.78,0.61))
     sleeve.position = Vector3(0.03,-0.06,0.08)
     sleeve.rotation.z = -0.12
@@ -55,7 +52,6 @@ func _make_tool(tool: String) -> void:
     for child in hands.get_children():
         if child.name.begins_with("Tool"):
             child.queue_free()
-
     var shaft_node := MeshInstance3D.new()
     shaft_node.name = "ToolShaft"
     var shaft_mesh := CylinderMesh.new()
@@ -67,7 +63,6 @@ func _make_tool(tool: String) -> void:
     shaft_node.position = Vector3(-0.02,-0.04,-0.46)
     shaft_node.material_override = _mat(Color(0.46,0.28,0.14))
     hands.add_child(shaft_node)
-
     match tool:
         "water":
             var can := _box(Vector3(0.28,0.19,0.24),Color(0.55,0.72,0.76))
@@ -107,6 +102,9 @@ func _make_tool(tool: String) -> void:
             hands.add_child(blade)
 
 func _physics_process(delta: float) -> void:
+    if game and (game.is_paused or (game.hud and game.hud.is_market_open())):
+        velocity = Vector3.ZERO
+        return
     if not is_on_floor():
         velocity.y -= 19.0 * delta
     else:
@@ -120,7 +118,6 @@ func _physics_process(delta: float) -> void:
     velocity.x = move_toward(velocity.x,direction.x*speed,18.0*delta)
     velocity.z = move_toward(velocity.z,direction.z*speed,18.0*delta)
     move_and_slide()
-
     var walking := input_dir.length() > 0.1 and is_on_floor()
     bob += delta * (12.0 if walking else 3.0)
     hands.position.y = -0.31 + sin(bob) * (0.012 if walking else 0.003)
@@ -132,7 +129,6 @@ func _physics_process(delta: float) -> void:
             step_timer = 0.48 if sprinting else 0.62
     else:
         step_timer = 0.0
-
     if swing_time > 0.0:
         swing_time -= delta
         hands.rotation.x = sin((0.25-swing_time)/0.25*PI) * 0.48
@@ -140,7 +136,7 @@ func _physics_process(delta: float) -> void:
         hands.rotation.x = 0.0
 
 func _unhandled_input(event: InputEvent) -> void:
-    if game and game.is_paused:
+    if game and (game.is_paused or (game.hud and game.hud.is_market_open())):
         return
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         rotate_y(-event.relative.x * 0.0022)
