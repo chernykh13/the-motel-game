@@ -3,55 +3,87 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="THE MOTEL — страница загрузки Windows-лаунчера, игры и обновлений.">
-  <meta name="theme-color" content="#111311">
-  <title>THE MOTEL — Launcher</title>
+  <meta name="description" content="PLAYDECK — игровой лаунчер для Windows. Установка игр, обновления и запуск в одном приложении.">
+  <meta name="theme-color" content="#101522">
+  <title>PLAYDECK — игровой лаунчер для Windows</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="noise"></div>
-  <header class="site-header">
-    <a class="brand" href="#"><span class="brand-symbol">M</span><span><b>THE MOTEL</b><small>ROUTE 09 · PENNSYLVANIA</small></span></a>
-    <nav aria-label="Основная навигация"><a href="#launcher">Лаунчер</a><a href="#install">Установка</a><a href="#updates">Обновления</a><a href="#about">О проекте</a></nav>
-    <span class="platform-label">WINDOWS 10 / 11</span>
+  <header class="topbar">
+    <a class="wordmark" href="#" aria-label="PLAYDECK — главная"><span class="brand-mark"><i></i><i></i><i></i></span><span>PLAYDECK</span></a>
+    <nav aria-label="Основная навигация"><a href="#features">Возможности</a><a href="#library">Библиотека</a><a href="#install">Установка</a><a href="#updates">Версии</a></nav>
+    <a class="top-download" href="#download-launcher">Скачать для Windows <span>↗</span></a>
   </header>
+
   <main>
     <section class="hero">
-      <div class="hero-art" aria-hidden="true"><div class="stars"></div><div class="moon"></div><div class="power-line"></div><div class="road"></div><div class="motel"><div class="roof"></div><div class="sign"><b>THE MOTEL</b><small>VACANCY</small></div><div class="rooms"><i></i><i></i><i></i><i></i><span></span></div></div><div class="road-mark"></div><div class="art-caption">ROUTE 09 · AFTER MIDNIGHT</div></div>
-      <div class="hero-content">
-        <div class="eyebrow"><i></i> НОВАЯ СМЕНА УЖЕ БЛИЗКО</div>
-        <h1>THE<br><em>MOTEL</em></h1>
-        <p class="hero-lead">Ты не просто запускаешь игру. Ты возвращаешься в мотель — и лаунчер следит, чтобы всё было готово к следующей смене.</p>
-        <div class="hero-buttons"><a id="download-launcher" class="button button-primary disabled" href="https://github.com/chernykh13/the-motel-game/releases" aria-disabled="true">ПОДГОТОВКА ЗАГРУЗКИ</a><a class="button button-quiet" href="#about">УЗНАТЬ БОЛЬШЕ</a></div>
-        <div class="release-status" role="status" aria-live="polite"><span class="status-dot"></span><span id="release-status">Проверяем последнюю версию…</span></div>
+      <div class="hero-copy">
+        <div class="availability"><span class="pulse"></span> ДЛЯ WINDOWS 10 И 11</div>
+        <h1>Твои игры.<br><span>В одном месте.</span></h1>
+        <p class="hero-description">PLAYDECK — игровой лаунчер, который берёт на себя установку, обновления и запуск. Без ручного поиска файлов и лишних действий.</p>
+        <div class="hero-actions">
+          <a id="download-launcher" class="button button-primary disabled" href="https://github.com/chernykh13/the-motel-game/releases" aria-disabled="true"><span class="download-icon">↓</span><span><b>Скачать PLAYDECK</b><small>Windows · 64-bit</small></span></a>
+          <a class="text-link" href="#features">Узнать о возможностях <span>→</span></a>
+        </div>
+        <div class="release-status"><span class="status-check">✓</span><span id="release-status" role="status" aria-live="polite">Проверяем последнюю версию…</span></div>
       </div>
-      <div class="hero-bottom"><span>AN INTERACTIVE HORROR EXPERIENCE</span><span>01 — 09</span></div>
+      <div class="product-visual" aria-label="Предпросмотр интерфейса PLAYDECK">
+        <div class="app-window">
+          <div class="window-top"><div class="window-brand"><span class="mini-mark">P</span> PLAYDECK</div><div class="window-controls"><i></i><i></i><i></i></div></div>
+          <div class="window-body">
+            <aside class="app-sidebar"><span class="side-active">▦</span><span>◷</span><span>⚙</span><div class="side-avatar">P</div></aside>
+            <div class="app-main">
+              <div class="app-greeting"><small>ТВОЯ БИБЛИОТЕКА</small><b>С возвращением</b></div>
+              <div class="game-tile">
+                <div class="game-art"><div class="art-glow"></div><span class="art-title">THE<br>MOTEL</span><span class="art-subtitle">A HORROR EXPERIENCE</span></div>
+                <div class="game-info"><div><small>ТВОЯ ИГРА</small><b>THE MOTEL</b><span class="installed"><i></i> Готова к запуску</span></div><button type="button" tabindex="-1">▶ Запустить</button></div>
+              </div>
+              <div class="app-bottom"><span>БИБЛИОТЕКА <b>01</b></span><span>PLAYDECK UP TO DATE <i></i></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="float-chip chip-update"><span>↻</span><div><b>Обновления</b><small>Всегда актуальная версия</small></div></div>
+        <div class="float-chip chip-ready"><span>✓</span><div><b>Всё готово</b><small>Можно играть</small></div></div>
+      </div>
+      <div class="hero-foot"><span>ИГРОВАЯ БИБЛИОТЕКА ДЛЯ ПК</span><span>01 / PLAYDECK</span></div>
     </section>
-    <section class="launcher-section" id="launcher">
-      <div class="section-intro"><span class="eyebrow">ОДИН ФАЙЛ — ВСЯ ИГРА</span><h2>Встречай<br><em>лаунчер THE MOTEL</em></h2><p>Установи приложение один раз. Дальше оно само проверит версии, скачает нужные файлы и предложит обновление, когда выйдет новая сборка.</p></div>
-      <div class="feature-list">
-        <article><span>01</span><div><h3>Установка игры</h3><p>Не нужно искать архивы и вручную переносить файлы. Лаунчер скачает и подготовит игру.</p></div></article>
-        <article><span>02</span><div><h3>Обновления</h3><p>Проверка новой версии, загрузка и установка обновлений — в одном окне.</p></div></article>
-        <article><span>03</span><div><h3>Запуск</h3><p>Кнопка запуска всегда под рукой. Игра хранится отдельно от лаунчера.</p></div></article>
+
+    <section class="features section-wrap" id="features">
+      <div class="section-heading"><span class="kicker">МЕНЬШЕ РУТИНЫ — БОЛЬШЕ ИГРЫ</span><h2>Всё необходимое.<br><span>Ничего лишнего.</span></h2><p>Один понятный инструмент для всего цикла: от первой установки до следующего обновления.</p></div>
+      <div class="feature-grid">
+        <article class="feature-card"><div class="feature-icon icon-library">▦</div><span class="feature-number">01</span><h3>Единая библиотека</h3><p>Все доступные игры собраны в одном месте. Не нужно искать, где что установлено.</p></article>
+        <article class="feature-card"><div class="feature-icon icon-update">↻</div><span class="feature-number">02</span><h3>Обновления автоматически</h3><p>PLAYDECK проверяет новые версии и помогает установить их без ручной распаковки архивов.</p></article>
+        <article class="feature-card"><div class="feature-icon icon-play">▶</div><span class="feature-number">03</span><h3>Запуск в один клик</h3><p>Установка, проверка файлов и запуск игры — прямо из библиотеки лаунчера.</p></article>
       </div>
     </section>
-    <section class="install-section" id="install">
-      <div class="section-title"><span class="eyebrow">ПЕРВЫЙ ЗАПУСК</span><h2>Установка за три шага</h2><p>Сначала устанавливается PLAYDECK. Саму игру затем загружает лаунчер — архив вручную распаковывать не нужно.</p></div>
-      <div class="install-grid">
-        <article class="install-step"><span>01</span><div><h3>Скачай установщик</h3><p>Нажми «Скачать PLAYDECK» выше и дождись загрузки файла <b>THE-MOTEL-Launcher-Setup.exe</b>.</p></div></article>
-        <article class="install-step"><span>02</span><div><h3>Установи PLAYDECK</h3><p>Открой скачанный файл и пройди шаги установщика Windows. После завершения запусти PLAYDECK.</p></div></article>
-        <article class="install-step"><span>03</span><div><h3>Загрузи THE MOTEL</h3><p>В лаунчере выбери THE MOTEL и нажми установку. PLAYDECK загрузит игру, проверит файлы и будет показывать доступные обновления.</p></div></article>
+
+    <section class="library-section" id="library">
+      <div class="library-copy"><span class="kicker">ТВОЯ БИБЛИОТЕКА</span><h2>Начни с одной.<br><span>Добавляй новые.</span></h2><p>Сейчас в PLAYDECK доступна THE MOTEL. Игра устанавливается отдельно, а лаунчер хранит информацию о версии и помогает поддерживать файлы в актуальном состоянии.</p><div class="library-meta"><span><i></i> Windows x64</span><span><i></i> Автообновления</span><span><i></i> Проверка файлов</span></div></div>
+      <div class="library-card"><div class="library-card-top"><span>PLAYDECK LIBRARY</span><span class="library-count">01 ИГРА</span></div><div class="library-game"><div class="game-cover"><div class="cover-shape"></div><span>THE<br>MOTEL</span></div><div class="library-game-info"><span class="game-label">ДОСТУПНА</span><h3>THE MOTEL</h3><p>Атмосферный инди-хоррор</p><div class="game-progress"><span></span></div><small>Готова к установке или запуску</small></div><div class="game-menu">•••</div></div><div class="library-card-foot"><span>ВЕРСИЯ ИГРЫ <b id="game-version">—</b></span><span>УПРАВЛЯЕТСЯ PLAYDECK <b>✓</b></span></div></div>
+    </section>
+
+    <section class="install-section section-wrap" id="install">
+      <div class="section-heading"><span class="kicker">БЫСТРЫЙ СТАРТ</span><h2>От загрузки до игры<br><span>за несколько минут.</span></h2><p>Установи PLAYDECK один раз. Дальше лаунчер поможет со всем остальным.</p></div>
+      <div class="steps-grid">
+        <article class="step"><span class="step-index">01</span><div class="step-symbol">↓</div><h3>Скачай лаунчер</h3><p>Загрузи установщик PLAYDECK для Windows 10 или 11 (64-bit).</p></article>
+        <article class="step"><span class="step-index">02</span><div class="step-symbol">⌁</div><h3>Установи приложение</h3><p>Открой файл установщика и следуй инструкциям Windows.</p></article>
+        <article class="step"><span class="step-index">03</span><div class="step-symbol">▶</div><h3>Выбери игру</h3><p>Открой PLAYDECK, установи THE MOTEL и запускай её из библиотеки.</p></article>
       </div>
-      <div class="install-note"><b>Нужно подключение к интернету.</b> Не удаляй папку игры во время обновления и закрывай PLAYDECK только после завершения загрузки.<br><br><b>Важно о Windows SmartScreen.</b> Установщик пока без цифровой подписи, поэтому Windows может показать предупреждение. Оно не означает автоматически, что файл опасен: продолжай только если скачал именно THE-MOTEL-Launcher-Setup.exe по ссылке на этой странице или из официальных релизов GitHub. Не отключай защиту Windows целиком.</div>
+      <div class="security-note"><span class="security-icon">i</span><div><b>О предупреждении Windows SmartScreen</b><p>Установщик пока без цифровой подписи, поэтому Windows может показать предупреждение. Скачивай файл только по ссылке на этой странице или из официальных релизов GitHub. Не отключай защиту Windows целиком.</p></div></div>
     </section>
-    <section class="version-section" id="updates">
-      <div class="version-card"><div class="version-heading"><span class="eyebrow">КАНАЛЫ ОБНОВЛЕНИЙ</span><span class="version-badge">WINDOWS x64</span></div><div class="version-number" id="latest-version">Проверяем…</div><div class="version-meta"><span>Версия PLAYDECK</span><b id="launcher-version">—</b></div><div class="version-meta"><span>Сборка THE MOTEL</span><b id="game-version">—</b></div><div class="version-meta"><span>Опубликовано</span><b id="release-date">—</b></div><div class="version-meta"><span>Размер установщика</span><b id="launcher-size">—</b></div><a id="release-link" href="https://github.com/chernykh13/the-motel-game/releases" target="_blank" rel="noopener noreferrer">ВСЕ РЕЛИЗЫ ↗</a></div>
-      <div class="version-copy"><span class="eyebrow">НЕ ПРОПУСТИ СМЕНУ</span><h2>Игра меняется.<br><em>Лаунчер тоже.</em></h2><p>Версии PLAYDECK и самой игры публикуются отдельно. Это позволяет обновлять лаунчер независимо от игровых сборок.</p><p class="fine-print">Требуется Windows 10 или Windows 11 (64-bit) и подключение к интернету. Для установки игры оставь свободное место на диске.</p></div>
+
+    <section class="updates-section" id="updates">
+      <div class="updates-copy"><span class="kicker">АКТУАЛЬНЫЕ ВЕРСИИ</span><h2>Всегда знаешь,<br><span>что установлено.</span></h2><p>Лаунчер и игровые сборки обновляются независимо. Здесь можно проверить опубликованные версии и перейти к подробностям релиза.</p><p class="requirements">Требуется Windows 10/11 (64-bit) и подключение к интернету.</p></div>
+      <div class="version-panel"><div class="version-panel-head"><span class="panel-logo">P</span><div><b>PLAYDECK</b><small>OFFICIAL RELEASE CHANNEL</small></div><span class="stable-pill">STABLE</span></div><div class="version-main"><small>ПОСЛЕДНЯЯ ВЕРСИЯ ЛАУНЧЕРА</small><b id="launcher-version">Проверяем…</b></div><div class="version-row"><span>Сборка игры</span><b id="latest-version">Проверяем…</b></div><div class="version-row"><span>Опубликовано</span><b id="release-date">—</b></div><div class="version-row"><span>Размер установщика</span><b id="launcher-size">—</b></div><a id="release-link" href="https://github.com/chernykh13/the-motel-game/releases" target="_blank" rel="noopener noreferrer">Открыть страницу релизов <span>↗</span></a></div>
     </section>
-    <section class="notes-section"><div class="section-title"><span class="eyebrow">ИЗ ЖУРНАЛА РАЗРАБОТКИ</span><h2>Последние изменения</h2></div><div id="release-notes" class="notes-box" aria-live="polite">Пока нет опубликованных заметок.</div></section>
-    <section class="about-section" id="about"><div><span class="eyebrow">НЕ ЗАДЕРЖИВАЙСЯ НА ТРАССЕ</span><h2>В мотеле всегда<br><em>есть свободный номер.</em></h2></div><p>THE MOTEL — атмосферный инди-хоррор о работе в придорожном мотеле. Принимай дневные заявки, поддерживай номера в порядке и выходи на ночной обход территории. Игра продолжает развиваться: новые механики и улучшения приходят вместе с обновлениями.</p></section>
+
+    <section class="release-notes section-wrap"><div><span class="kicker">ИСТОРИЯ ОБНОВЛЕНИЙ</span><h2>Что нового</h2></div><div id="release-notes" class="notes-content" aria-live="polite">Пока нет опубликованных заметок.</div></section>
   </main>
-  <footer><a class="brand footer-brand" href="#"><span class="brand-symbol">M</span><span><b>THE MOTEL</b><small>ROUTE 09 · PENNSYLVANIA</small></span></a><span>ONE ROAD. ONE MOTEL. TOO MANY GUESTS.</span><a href="https://github.com/chernykh13/the-motel-game" target="_blank" rel="noreferrer">GITHUB ↗</a></footer>
+
+  <footer class="footer"><a class="wordmark" href="#"><span class="brand-mark"><i></i><i></i><i></i></span><span>PLAYDECK</span></a><span>Игровая библиотека для Windows</span><a href="https://github.com/chernykh13/the-motel-game" target="_blank" rel="noreferrer">GitHub <span>↗</span></a><small>© 2026 PLAYDECK</small></footer>
   <script src="app.js"></script>
 </body>
 </html>
