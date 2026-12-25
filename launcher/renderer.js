@@ -463,7 +463,8 @@ function setUpdaterStatus(next, version) {
   updateDot.hidden = next !== 'available' && next !== 'downloaded';
   updateLabel.textContent = next === 'available'
     ? 'Скачать обновление ' + (version || '')
-    : next === 'downloaded' ? 'Перезапустить' : 'Обновить лаунчер';
+    : next === 'downloading' ? 'Загрузка обновления…'
+      : next === 'downloaded' ? 'Перезапустить и обновить' : 'Обновить лаунчер';
   if (typeof render === 'function') render();
 }
 
@@ -471,8 +472,13 @@ async function checkUpdater() {
   updateButton.disabled = true;
   try {
     if (updaterState === 'available') {
+      setUpdaterStatus('downloading', updaterVersion);
       await window.launcher.downloadLauncherUpdate();
-      toast('Началась загрузка обновления PLAYDECK.');
+      toast('Началась загрузка обновления PLAYDECK. Игры и сохранения не затрагиваются.');
+      return;
+    }
+    if (updaterState === 'downloading') {
+      toast('Обновление PLAYDECK уже загружается.');
       return;
     }
     if (updaterState === 'downloaded') {
@@ -632,6 +638,8 @@ window.launcher.onUpdater(payload => {
   if (payload.state === 'available') {
     setUpdaterStatus('available', payload.version);
     toast('Доступно обновление PLAYDECK: ' + payload.version + '. Его установка не затрагивает игры.', 'success');
+  } else if (payload.state === 'downloading') {
+    setUpdaterStatus('downloading', payload.version);
   } else if (payload.state === 'downloaded') {
     setUpdaterStatus('downloaded', payload.version);
     toast('Обновление скачано. Перезапусти PLAYDECK для установки.', 'success');
@@ -639,7 +647,8 @@ window.launcher.onUpdater(payload => {
   else if (payload.state === 'error') toast('Обновление PLAYDECK: ' + payload.message, 'error');
 });
 window.launcher.onUpdaterProgress(payload => {
-  updateLabel.textContent = 'Загрузка ' + Math.round(payload.percent || 0) + '%';
+  const percent = Math.max(0, Math.min(100, Math.round(payload.percent || 0)));
+  updateLabel.textContent = 'Загрузка ' + percent + '%';
 });
 
 refresh();
