@@ -14,6 +14,9 @@ let query = '';
 let updaterState = 'unknown';
 let updaterVersion = null;
 let refreshing = false;
+let accountState = null;
+let adminUsers = [];
+let adminAuthenticated = false;
 const announcedGameUpdates = new Map();
 const downloads = new Map();
 const recent = [];
@@ -25,7 +28,8 @@ const pageTitles = {
   downloads: 'Загрузки',
   updates: 'Обновления',
   settings: 'Настройки',
-  detail: 'Об игре'
+  detail: 'Об игре',
+  access: 'Доступ и аккаунт'
 };
 
 function esc(value) {
@@ -74,6 +78,7 @@ function busy(id) {
 }
 
 function actionLabel(item) {
+  if (!item.accessGranted) return 'Получить доступ';
   if (busy(item.id)) return 'Загрузка…';
   if (!item.online && !item.installed) return 'Проверить';
   if (item.installed && item.updateAvailable) return 'Обновить';
@@ -81,6 +86,7 @@ function actionLabel(item) {
 }
 
 function status(item) {
+  if (!item.accessGranted) return { text: item.accessStatus === 'pending' ? 'Ожидает доступа' : 'Доступ закрыт', cls: 'offline' };
   if (!item.online && !item.installed) return { text: 'Нет связи', cls: 'offline' };
   if (item.installed && item.updateAvailable) return { text: 'Обновление', cls: 'update' };
   if (item.installed) return { text: 'Установлена', cls: 'installed' };
@@ -109,7 +115,7 @@ function art(item, extra = '') {
 
 function primaryAction(item, extra = '') {
   const label = actionLabel(item);
-  const icon = label === 'Играть' ? 'play-outline.svg' : 'download.svg';
+  const icon = !item.accessGranted ? 'key.svg' : (label === 'Играть' ? 'play-outline.svg' : 'download.svg');
   return '<button class="primary-button ' + esc(extra) + '" type="button" data-game-action="' + esc(item.id) +
     '" ' + (busy(item.id) ? 'disabled' : '') + '><img src="assets/icons/' + icon +
     '" alt=""><span>' + esc(label) + '</span></button>';
@@ -328,6 +334,114 @@ function detail() {
     '</div></section></div></div>';
 }
 
+
+function accessStatusLabel() {
+  const status = accountState && accountState.access ? accountState.access.status : 'login_required';
+  return ({
+    granted: 'Доступ открыт',
+    pending: 'Заявка ожидает рассмотрения',
+    denied: 'Заявка отклонена',
+    revoked: 'Доступ отозван',
+    login_required: 'Войди или создай аккаунт',
+    offline: 'Сервис доступа недоступен',
+    none: 'Доступ ещё не запрошен'
+  })[status] || 'Проверяем доступ';
+}
+
+function adminUserCard(user) {
+  const selected = new Set(user.gameIds || []);
+  const statusText = user.requestStatus === 'pending' ? 'Ожидает решения' :
+    (selected.size ? 'Доступ выдан' : user.requestStatus === 'revoked' ? 'Отозван' : 'Без доступа');
+  return '<article class="access-user-card" data-admin-user-card="' + esc(user.id) + '">' +
+    '<div class="access-user-head"><div><strong>' + esc(user.displayName || user.username) +
+    '</strong><span>@' + esc(user.username) + ' · ' + esc(statusText) + '</span></div>' +
+    '<small>' + esc(date(user.createdAt)) + '</small></div>' +
+    '<div class="access-game-options">' +
+    '<label><input type="checkbox" data-grant-game="the-motel" ' + (selected.has('the-motel') ? 'checked' : '') +
+    '> THE MOTEL</label><label><input type="checkbox" data-grant-game="little-farm" ' +
+    (selected.has('little-farm') ? 'checked' : '') + '> LITTLE FARM</label></div>' +
+    '<div class="access-user-actions"><button class="primary-button" type="button" data-admin-save="' + esc(user.id) +
+    '">Сохранить права</button><button class="secondary-button" type="button" data-admin-revoke="' + esc(user.id) +
+    '">Отозвать все</button></div></article>';
+}
+
+function accessView() {
+  const signedIn = Boolean(accountState && accountState.user);
+  const granted = new Set(accountState?.access?.gameIds || []);
+  const profile = signedIn
+    ? '<section class="access-panel"><div class="access-panel-head"><div><span class="access-eyebrow">АККАУНТ PLAYDECK</span>' +
+      '<h2>' + esc(accountState.user.displayName || accountState.user.username) + '</h2>' +
+      '<p>@' + esc(accountState.user.username) + '</p></div><span class="access-pill ' +
+      (granted.size ? 'is-granted' : accountState.access?.status === 'pending' ? 'is-pending' : '') + '">' +
+      esc(accessStatusLabel()) + '</span></div><div class="access-entitlements">' +
+      games.map(item => '<div class="access-entitlement"><span>' + esc(item.title) + '</span><strong class="' +
+        (granted.has(item.id) ? 'allowed' : 'locked') + '">' +
+        (granted.has(item.id) ? 'Разрешено' : 'Нет разрешения') + '</strong></div>').join('') +
+      '</div>' +
+      (granted.size ? '<p class="access-note">Разрешённые игры появятся доступными в каталоге и библиотеке.</p>' :
+        accountState.access?.status === 'pending'
+          ? '<p class="access-note">Заявка отправлена. Когда администратор откроет доступ, PLAYDECK покажет уведомление. Приложение можно не перезапускать.</p>'
+          : '<p class="access-note">Создай заявку. Администратор увидит твой логин и сможет отдельно разрешить каждую игру.</p>' +
+            '<button class="primary-button" type="button" data-request-access>Запросить доступ</button>') +
+      '<div class="access-panel-foot"><button class="secondary-button" type="button" data-account-logout>Выйти из аккаунта</button></div>' +
+      '</section>'
+    : '<div class="access-grid"><section class="access-panel"><span class="access-eyebrow">УЖЕ ЕСТЬ АККАУНТ?</span>' +
+      '<h2>Войти</h2><p>Используй свой логин PLAYDECK.</p><form class="access-form" data-auth-form="login">' +
+      '<label>Логин<input name="username" autocomplete="username" minlength="3" maxlength="24" required></label>' +
+      '<label>Пароль<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>' +
+      '<button class="primary-button" type="submit">Войти</button></form></section>' +
+      '<section class="access-panel"><span class="access-eyebrow">НОВЫЙ ПОЛЬЗОВАТЕЛЬ?</span><h2>Создать аккаунт</h2>' +
+      '<p>После регистрации нужно дождаться разрешения администратора.</p><form class="access-form" data-auth-form="register">' +
+      '<label>Как тебя называть<input name="displayName" autocomplete="nickname" maxlength="48" required></label>' +
+      '<label>Логин<input name="username" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" required></label>' +
+      '<label>Пароль<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>' +
+      '<button class="primary-button" type="submit">Создать аккаунт</button></form></section></div>';
+
+  const adminPanel = adminAuthenticated
+    ? '<section class="access-panel access-admin"><div class="access-panel-head"><div><span class="access-eyebrow">ПАНЕЛЬ ВЛАДЕЛЬЦА</span>' +
+      '<h2>Управление доступом</h2><p>Выдавай разрешения отдельно для каждой игры.</p></div>' +
+      '<div class="access-panel-tools"><button class="secondary-button" type="button" data-admin-refresh>Обновить</button>' +
+      '<button class="secondary-button" type="button" data-admin-logout>Выйти из режима</button></div></div>' +
+      (adminUsers.length ? '<div class="access-user-list">' + adminUsers.map(adminUserCard).join('') + '</div>' :
+        '<div class="access-empty">Пока нет зарегистрированных пользователей.</div>') +
+      '</section>'
+    : '<section class="access-panel access-admin"><span class="access-eyebrow">ТОЛЬКО ДЛЯ ВЛАДЕЛЬЦА</span>' +
+      '<h2>Администрирование</h2><p>Введи личный ключ администратора, чтобы видеть заявки и выдавать разрешения.</p>' +
+      '<div class="access-admin-login"><input id="admin-token" type="password" autocomplete="off" placeholder="Ключ администратора">' +
+      '<button class="secondary-button" type="button" data-admin-login>Открыть панель</button></div></section>';
+
+  return '<div class="page-inner"><div class="page-intro"><div><h2>Аккаунт и разрешения</h2>' +
+    '<p>Доступ к играм открывается только после одобрения владельцем PLAYDECK.</p></div>' +
+    '<span class="connection-pill ' + (accountState?.access?.status === 'offline' ? 'offline' : '') +
+    '"><span class="platform-dot"></span>' + (accountState?.access?.status === 'offline' ? 'Нет связи' : 'Защищённый доступ') +
+    '</span></div>' + (accountState?.error ? '<div class="access-warning">' + esc(accountState.error) + '</div>' : '') +
+    profile + adminPanel + '</div>';
+}
+
+async function loadAccessPage() {
+  try {
+    accountState = await window.launcher.getAccountState();
+    try {
+      const result = await window.launcher.adminListUsers();
+      adminUsers = result.users || [];
+      adminAuthenticated = true;
+    } catch {
+      adminAuthenticated = false;
+      adminUsers = [];
+    }
+    if (view === 'access') render();
+  } catch (error) {
+    toast(error.message || 'Не удалось загрузить доступ.', 'error');
+  }
+}
+
+async function refreshAdminUsers() {
+  const result = await window.launcher.adminListUsers();
+  adminUsers = result.users || [];
+  adminAuthenticated = true;
+  if (view === 'access') render();
+}
+
 function render() {
   document.getElementById('page-title').textContent = pageTitles[view] || 'PLAYDECK';
   document.getElementById('breadcrumb-current').textContent = view === 'detail'
@@ -357,6 +471,7 @@ function render() {
   else if (view === 'downloads') page.innerHTML = downloadView();
   else if (view === 'updates') page.innerHTML = updatesView();
   else if (view === 'settings') page.innerHTML = settings();
+  else if (view === 'access') page.innerHTML = accessView();
   else if (view === 'detail') page.innerHTML = detail();
   else page.innerHTML = home();
 }
@@ -368,6 +483,7 @@ function setView(next) {
   search.value = '';
   render();
   page.scrollTop = 0;
+  if (view === 'access') loadAccessPage();
 }
 
 function openDetail(id) {
@@ -384,11 +500,13 @@ async function refresh() {
   if (refreshing) return;
   refreshing = true;
   try {
-    const result = await Promise.all([window.launcher.getState(), window.launcher.getCatalog()]);
+    const result = await Promise.all([window.launcher.getState(), window.launcher.getCatalog(), window.launcher.getAccountState()]);
     state = result[0];
     games = Array.isArray(result[1]) ? result[1] : [];
+    accountState = result[2];
     document.getElementById('sidebar-version').textContent = state.launcherVersion || '—';
     document.getElementById('connection-label').textContent =
+      accountState?.access?.status === 'offline' ? 'Сервис доступа недоступен — запуск заблокирован' :
       games.length && games.every(item => !item.online)
         ? 'Офлайн — установленные игры доступны'
         : 'Библиотека синхронизирована';
@@ -419,6 +537,11 @@ async function refreshGame(id) {
 async function runAction(id) {
   const item = game(id);
   if (!item || busy(id)) return;
+  if (!item.accessGranted) {
+    setView('access');
+    toast('Для этой игры нужно разрешение. Войди в аккаунт и запроси доступ.', 'info');
+    return;
+  }
   if (!item.online && !item.installed) {
     await refreshGame(id);
     return;
