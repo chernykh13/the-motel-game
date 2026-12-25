@@ -27,7 +27,6 @@ func _run() -> void:
     var plot = crop_script.new()
     world.add_child(plot)
     game.crop_plots.append(plot)
-    await process_frame
 
     assert(plot.use_tool("hoe",game) == "Почва подготовлена")
     assert(plot.state == "tilled")
@@ -49,7 +48,6 @@ func _run() -> void:
     var grass_script = load("res://scripts/grass_patch.gd")
     var grass = grass_script.new()
     world.add_child(grass)
-    await process_frame
     grass.use_tool("mower",game)
     assert(game.inventory.grass == 1)
 
@@ -57,7 +55,6 @@ func _run() -> void:
     var cow = animal_script.new()
     cow.animal_type = "cow"
     world.add_child(cow)
-    await process_frame
     cow.interact(game)
     assert(game.inventory.grass == 0)
     assert(game.inventory.milk == 1)
