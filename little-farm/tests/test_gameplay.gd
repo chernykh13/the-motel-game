@@ -12,8 +12,11 @@ class MockGame extends Node:
     var tool_levels := {"hoe":1,"seed":1,"water":1,"harvest":1,"mower":1}
     var crop_plots: Array[Node] = []
     var hud := MockHUD.new()
+    var played_sounds: Array[String] = []
     func add_crop(kind: String, amount: int = 1) -> void:
         inventory[kind] = int(inventory.get(kind,0)) + amount
+    func play_sound(effect: String) -> void:
+        played_sounds.append(effect)
 
 func _ready() -> void:
     print("LITTLE FARM gameplay tests started")
@@ -38,16 +41,18 @@ func _run() -> void:
 
     if not _expect(plot.use_tool("hoe",game) == "Почва подготовлена","hoe prepares soil"): return
     if not _expect(plot.state == "tilled","soil state"): return
-    if not _expect(plot.use_tool("seed",game) == "Семена посажены","planting"): return
+    if not _expect(plot.use_tool("seed",game).begins_with("Посажено:"),"planting"): return
     if not _expect(game.inventory.seeds == 7,"seed inventory"): return
     if not _expect(plot.use_tool("water",game) == "Растение полито","watering"): return
     plot.growth = 22.0
     plot._process(0.01)
     if not _expect(plot.state == "grown","crop growth"): return
-    plot.use_tool("harvest",game)
+    var harvest_result: String = plot.use_tool("harvest",game)
+    if not _expect(harvest_result.begins_with("Урожай собран:"),"harvest reports actual yield"): return
     if not _expect(plot.state == "tilled","harvest resets plot"): return
     var harvested := int(game.inventory.carrot)+int(game.inventory.tomato)+int(game.inventory.pumpkin)+int(game.inventory.strawberry)+int(game.inventory.corn)+int(game.inventory.wheat)
     if not _expect(harvested == 1,"harvest yield"): return
+    if not _expect(game.played_sounds.size() >= 4,"crop actions play sound feedback"): return
 
     var saved: Dictionary = plot.get_save_data()
     plot.state = "empty"
@@ -59,6 +64,14 @@ func _run() -> void:
     world.add_child(grass)
     grass.use_tool("mower",game)
     if not _expect(game.inventory.grass == 1,"mowing yields grass"): return
+    if not _expect(grass.cut,"grass enters cut state"): return
+    var grass_saved: Dictionary = grass.get_save_data()
+    var grass_copy = grass_script.new()
+    world.add_child(grass_copy)
+    grass_copy.apply_save_data(grass_saved)
+    if not _expect(grass_copy.cut,"cut grass restores from save"): return
+    grass._process(91.0)
+    if not _expect(not grass.cut,"grass regrows over time"): return
 
     var animal_script = load("res://scripts/animal.gd")
     var cow = animal_script.new()
@@ -67,6 +80,19 @@ func _run() -> void:
     cow.interact(game)
     if not _expect(game.inventory.grass == 0,"livestock consumes feed"): return
     if not _expect(game.inventory.milk == 1,"cow produces milk"): return
+    game.inventory.grass = 1
+    cow.interact(game)
+    if not _expect(game.inventory.grass == 1,"animal cooldown prevents repeated feeding"): return
+    if not _expect(game.inventory.milk == 1,"animal cooldown prevents instant duplicate products"): return
+    var animal_saved: Dictionary = cow.get_save_data()
+    cow.product_cooldown = 0.0
+    cow.apply_save_data(animal_saved)
+    if not _expect(cow.product_cooldown > 0.0,"animal cooldown persists"): return
+
+    var audio_script = load("res://scripts/audio.gd")
+    var audio = audio_script.new()
+    var sample: AudioStreamWAV = audio._make_stream("water")
+    if not _expect(sample.data.size() > 0,"procedural audio samples are generated"): return
 
     var world_builder = load("res://scripts/world.gd")
     world_builder.add_expansion(world,game)
