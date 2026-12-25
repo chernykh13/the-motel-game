@@ -117,18 +117,18 @@ func _tutorial_text() -> String:
         if plot.state in ["seeded","watered","growing","grown"]: planted = true
         if plot.state in ["watered","growing","grown"]: watered = true
         if plot.state == "grown": grown = true
-    if not tilled: return "НАЧАЛО ФЕРМЫ\\n1. Выбери мотыгу (1) и обработай грядку ЛКМ."
-    if not planted: return "ПОСАДКА\\n2. Выбери семена (2) и посади их на подготовленную грядку."
-    if not watered: return "УХОД\\n3. Выбери лейку (3) и полей посевы. Дождь тоже помогает."
-    if not grown: return "РОСТ\\n4. Дай растениям время созреть. Пока можешь подстричь траву."
+    if not tilled: return "НАЧАЛО ФЕРМЫ\n1. Выбери мотыгу (1) и обработай грядку ЛКМ."
+    if not planted: return "ПОСАДКА\n2. Выбери семена (2) и посади их на подготовленную грядку."
+    if not watered: return "УХОД\n3. Выбери лейку (3) и полей посевы. Дождь тоже помогает."
+    if not grown: return "РОСТ\n4. Дай растениям время созреть. Пока можешь подстричь траву."
     var harvest := int(inventory.carrot)+int(inventory.tomato)+int(inventory.pumpkin)+int(inventory.strawberry)
-    if harvest == 0: return "СБОР\\n5. Выбери инструмент сбора (4) и собери зрелый урожай."
-    if money <= 35: return "ПРОДАЖА\\n6. Подойди к рыночному прилавку и нажми E, чтобы продать урожай."
+    if harvest == 0: return "СБОР\n5. Выбери инструмент сбора (4) и собери зрелый урожай."
+    if money <= 35: return "ПРОДАЖА\n6. Подойди к рыночному прилавку и нажми E, чтобы продать урожай."
     var animal_goods := int(inventory.eggs)+int(inventory.milk)+int(inventory.wool)
-    if animal_goods == 0: return "ЖИВОТНЫЕ\\n7. Подстриги траву (5), затем покорми курицу, корову или овцу клавишей E."
-    if not land_expanded: return "РАЗВИТИЕ\\n8. Накопи $100 и купи расширение земли у торгового прилавка."
-    if not greenhouse_unlocked: return "ТЕПЛИЦА\\n9. Накопи $180 и построй теплицу через рынок."
-    return "ФЕРМА РАСТЁТ\\nОттачивай инструменты, ухаживай за животными и развивай хозяйство."
+    if animal_goods == 0: return "ЖИВОТНЫЕ\n7. Подстриги траву (5), затем покорми курицу, корову или овцу клавишей E."
+    if not land_expanded: return "РАЗВИТИЕ\n8. Накопи $100 и купи расширение земли у торгового прилавка."
+    if not greenhouse_unlocked: return "ТЕПЛИЦА\n9. Накопи $180 и построй теплицу через рынок."
+    return "ФЕРМА РАСТЁТ\nОттачивай инструменты, ухаживай за животными и развивай хозяйство."
 
 func _environment() -> void:
     var node := WorldEnvironment.new()
