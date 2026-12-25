@@ -53,4 +53,9 @@ jobs:
           godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path little-farm --quit-after 300 2>&1 | tee little-farm-godot.log
           ! grep -E "SCRIPT ERROR:|Parse Error:" little-farm-godot.log
       - name: Run gameplay system tests
-        run: godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path little-farm res://tests/test_runner.tscn
+        shell: bash
+        run: |
+          set -o pipefail
+          OUTPUT=$(godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path little-farm res://tests/test_runner.tscn --quit-after 600 2>&1)
+          echo "$OUTPUT"
+          echo "$OUTPUT" | grep -q "LITTLE FARM gameplay tests passed"
