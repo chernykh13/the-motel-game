@@ -16,7 +16,14 @@ class MockGame extends RefCounted:
         inventory[kind] = int(inventory.get(kind,0)) + amount
 
 func _initialize() -> void:
-    _run()
+    call_deferred("_run")
+
+func _expect(condition: bool, message: String) -> bool:
+    if condition:
+        return true
+    push_error("Gameplay test failed: " + message)
+    quit(1)
+    return false
 
 func _run() -> void:
     var world := Node3D.new()
@@ -28,42 +35,43 @@ func _run() -> void:
     world.add_child(plot)
     game.crop_plots.append(plot)
 
-    assert(plot.use_tool("hoe",game) == "Почва подготовлена")
-    assert(plot.state == "tilled")
-    assert(plot.use_tool("seed",game) == "Семена посажены")
-    assert(game.inventory.seeds == 7)
-    assert(plot.use_tool("water",game) == "Растение полито")
+    if not _expect(plot.use_tool("hoe",game) == "Почва подготовлена","hoe prepares soil"): return
+    if not _expect(plot.state == "tilled","soil state"): return
+    if not _expect(plot.use_tool("seed",game) == "Семена посажены","planting"): return
+    if not _expect(game.inventory.seeds == 7,"seed inventory"): return
+    if not _expect(plot.use_tool("water",game) == "Растение полито","watering"): return
     plot.growth = 22.0
     plot._process(0.01)
-    assert(plot.state == "grown")
+    if not _expect(plot.state == "grown","crop growth"): return
     plot.use_tool("harvest",game)
-    assert(plot.state == "tilled")
-    assert(game.inventory.carrot + game.inventory.tomato + game.inventory.pumpkin + game.inventory.strawberry == 1)
+    if not _expect(plot.state == "tilled","harvest resets plot"): return
+    var harvested := int(game.inventory.carrot)+int(game.inventory.tomato)+int(game.inventory.pumpkin)+int(game.inventory.strawberry)
+    if not _expect(harvested == 1,"harvest yield"): return
 
     var saved: Dictionary = plot.get_save_data()
     plot.state = "empty"
     plot.apply_save_data(saved)
-    assert(plot.state == "tilled")
+    if not _expect(plot.state == "tilled","crop save state"): return
 
     var grass_script = load("res://scripts/grass_patch.gd")
     var grass = grass_script.new()
     world.add_child(grass)
     grass.use_tool("mower",game)
-    assert(game.inventory.grass == 1)
+    if not _expect(game.inventory.grass == 1,"mowing yields grass"): return
 
     var animal_script = load("res://scripts/animal.gd")
     var cow = animal_script.new()
     cow.animal_type = "cow"
     world.add_child(cow)
     cow.interact(game)
-    assert(game.inventory.grass == 0)
-    assert(game.inventory.milk == 1)
+    if not _expect(game.inventory.grass == 0,"livestock consumes feed"): return
+    if not _expect(game.inventory.milk == 1,"cow produces milk"): return
 
     var world_builder = load("res://scripts/world.gd")
     world_builder.add_expansion(world,game)
-    assert(game.crop_plots.size() == 9)
+    if not _expect(game.crop_plots.size() == 9,"land expansion adds plots"): return
     world_builder.add_greenhouse(world,game)
-    assert(game.crop_plots.size() == 15)
+    if not _expect(game.crop_plots.size() == 15,"greenhouse adds plots"): return
 
     print("LITTLE FARM gameplay tests passed")
-    quit()
+    quit(0)
