@@ -754,6 +754,42 @@ async function openGameFolder(gameId) {
   return { opened: true };
 }
 
+async function prepareLauncherUpdateFeed() {
+  const apiUrl = 'https://api.github.com/repos/chernykh13/the-motel-game/releases?per_page=100';
+  const response = await fetch(apiUrl, {
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'PLAYDECK-Launcher'
+    }
+  });
+  if (!response.ok) {
+    throw new Error('Не удалось получить список релизов PLAYDECK. Код: ' + response.status);
+  }
+
+  const releases = await response.json();
+  const release = releases
+    .filter(item =>
+      !item.draft &&
+      /^launcher-\\d+\\.\\d+\\.\\d+$/.test(item.tag_name || '') &&
+      Array.isArray(item.assets) &&
+      item.assets.some(asset => asset.name === 'latest.yml') &&
+      item.assets.some(asset => asset.name === 'THE-MOTEL-Launcher-Setup.exe')
+    )
+    .sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0))[0];
+
+  if (!release) throw new Error('Не найден опубликованный релиз PLAYDECK с файлами обновления.');
+  autoUpdater.setFeedURL({
+    provider: 'generic',
+    url: 'https://github.com/chernykh13/the-motel-game/releases/download/' + release.tag_name + '/'
+  });
+  return release;
+}
+
+async function checkLauncherForUpdates() {
+  await prepareLauncherUpdateFeed();
+  return autoUpdater.checkForUpdates();
+}
+
 function configureAutoUpdater() {
   // Download only after the user chooses to update. The installer then replaces
   // PLAYDECK in place; games and userData live outside the application directory.
@@ -815,7 +851,7 @@ function startUpdateMonitors() {
 
   if (app.isPackaged) {
     launcherUpdateTimer = setInterval(() => {
-      autoUpdater.checkForUpdates().catch(error => {
+      checkLauncherForUpdates().catch(error => {
         send('launcher:updater', { state: 'error', message: error.message });
       });
     }, 30 * 60 * 1000);
@@ -852,7 +888,7 @@ app.whenReady().then(async () => {
 
   if (app.isPackaged) {
     setTimeout(() => {
-      autoUpdater.checkForUpdates().catch(error => {
+      checkLauncherForUpdates().catch(error => {
         send('launcher:updater', { state: 'error', message: error.message });
       });
     }, 3500);
@@ -889,7 +925,7 @@ ipcMain.handle('launcher:open-game-folder', (_event, gameId) => openGameFolder(g
 
 ipcMain.handle('launcher:check-launcher-update', async () => {
   if (!app.isPackaged) return { available: false, development: true };
-  const result = await autoUpdater.checkForUpdates();
+  const result = await checkLauncherForUpdates();
   return {
     available: Boolean(result && result.isUpdateAvailable),
     version: result && result.updateInfo ? result.updateInfo.version : null
