@@ -123,9 +123,9 @@ func save_game() -> void:
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file:
         var crop_data: Array[Dictionary] = []
-    for plot in crop_plots:
-        crop_data.append(plot.get_save_data())
-    file.store_string(JSON.stringify({"money":money,"inventory":inventory,"day":day_number,"tool_levels":tool_levels,"crops":crop_data}))
+        for plot in crop_plots:
+            crop_data.append(plot.get_save_data())
+        file.store_string(JSON.stringify({"money":money,"inventory":inventory,"day":day_number,"tool_levels":tool_levels,"crops":crop_data}))
         file.close()
 func _notification(what: int) -> void:
     if what == NOTIFICATION_WM_CLOSE_REQUEST: save_game()
