@@ -266,17 +266,30 @@ async function checkGameWithAccess(gameId) {
 }
 
 function startAccessMonitor() {
+  let lastAccessKey = null;
   const poll = async () => {
     try {
       const snapshot = await fetchAccountState();
       send('launcher:access-state', snapshot);
-      const entries = await getCatalog();
-      send('launcher:catalog-refresh', entries);
+      const accessKey = JSON.stringify({
+        userId: snapshot.user ? snapshot.user.id : null,
+        status: snapshot.access ? snapshot.access.status : 'unknown',
+        gameIds: snapshot.access ? snapshot.access.gameIds : []
+      });
+      if (accessKey !== lastAccessKey) {
+        lastAccessKey = accessKey;
+        send('launcher:catalog-refresh', await getCatalog());
+      }
     } catch (error) {
+      const message = error.message || 'Сервис доступа недоступен.';
       send('launcher:access-state', {
         user: null, access: { status: 'offline', gameIds: [] },
-        notifications: [], error: error.message || 'Сервис доступа недоступен.'
+        notifications: [], error: message
       });
+      if (lastAccessKey !== 'offline') {
+        lastAccessKey = 'offline';
+        send('launcher:catalog-refresh', await getCatalog());
+      }
     }
   };
   setTimeout(poll, 5000);
