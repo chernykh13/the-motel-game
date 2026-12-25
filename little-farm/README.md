@@ -23,4 +23,4 @@ Cozy first-person 3D farming game for Windows, built with Godot 4.3 and the Comp
 - Tool upgrades affect hoeing radius, seed refund chance, crop growth time, harvest yield and grass yield.
 - Inventory, guided first-farm tutorial, pause menu, graphics presets, autosave and persistent user data.
 
-This is an active development build. Final environment art, animation polish, more crops/buildings/animals, balancing, sound, accessibility and performance QA are still required before a 1.0 release.
+The farm uses bundled low-poly Quaternius CC0 models for its buildings, fence and livestock. The build downloads them before import; the installed game runs fully offline. This is still an active development build: final art polish, more crops/buildings/animals, balance, sound, accessibility and real-device performance QA remain before a 1.0 release.
