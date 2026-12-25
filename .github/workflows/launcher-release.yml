@@ -59,7 +59,24 @@ jobs:
       - name: Build Windows launcher installer
         working-directory: launcher
         shell: pwsh
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: npm run dist
+      - name: Verify launcher signature when a publisher certificate is configured
+        shell: pwsh
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = 'launcher/release/THE-MOTEL-Launcher-Setup.exe'
+          $signature = Get-AuthenticodeSignature $installer
+          if ($env:CSC_LINK) {
+            if ($signature.Status -ne 'Valid') { throw "Configured publisher certificate did not produce a valid signature: $($signature.Status)" }
+            Write-Host "Installer signed by $($signature.SignerCertificate.Subject)"
+          } else {
+            Write-Warning 'No Windows publisher certificate configured. Windows SmartScreen warnings may still appear.'
+          }
       - name: Verify launcher release files
         shell: pwsh
         run: |
