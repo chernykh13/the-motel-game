@@ -770,7 +770,7 @@ async function prepareLauncherUpdateFeed() {
   const release = releases
     .filter(item =>
       !item.draft &&
-      /^launcher-\\d+\\.\\d+\\.\\d+$/.test(item.tag_name || '') &&
+      /^launcher-\d+\.\d+\.\d+$/.test(item.tag_name || '') &&
       Array.isArray(item.assets) &&
       item.assets.some(asset => asset.name === 'latest.yml') &&
       item.assets.some(asset => asset.name === 'THE-MOTEL-Launcher-Setup.exe')
