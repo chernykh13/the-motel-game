@@ -116,8 +116,8 @@ func _market_action() -> void:
     else:
         hud.toast("Продай урожай, купи семена или накопи $30 на улучшение")
     hud.refresh()
-func add_crop(kind: String) -> void:
-    inventory[kind] = int(inventory.get(kind,0))+1
+func add_crop(kind: String, amount: int = 1) -> void:
+    inventory[kind] = int(inventory.get(kind,0))+amount
     hud.refresh()
 func save_game() -> void:
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
