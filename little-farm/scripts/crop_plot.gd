@@ -25,7 +25,7 @@ func _process(delta: float) -> void:
     if state=="watered" or state=="growing":
         state = "growing"
         growth += delta
-        if growth>=maxf(8.0,22.0-(int(get_meta("water_level",1))-1)*3):
+        if growth>=float(get_meta("growth_duration",22.0)):
             state = "grown"
             _refresh()
 func use_tool(tool: String,game: Node) -> String:
@@ -41,6 +41,7 @@ func use_tool(tool: String,game: Node) -> String:
                 game.inventory.seeds-=1
                 crop_type=["carrot","tomato","pumpkin","strawberry"][randi()%4]
                 state="seeded"
+                set_meta("growth_duration",maxf(8.0,22.0-(int(game.tool_levels.water)-1)*3))
                 growth=0
                 _refresh()
                 game.hud.refresh()
@@ -53,7 +54,7 @@ func use_tool(tool: String,game: Node) -> String:
             return "Поливать пока нечего"
         "harvest":
             if state=="grown":
-                game.add_crop(crop_type)
+                game.add_crop(crop_type,1+int((int(game.tool_levels.harvest)-1)/2))
                 state="tilled"
                 growth=0
                 _refresh()
@@ -105,10 +106,11 @@ func _mat(color: Color) -> StandardMaterial3D:
     return mat
 
 func get_save_data() -> Dictionary:
-    return {"state":state,"crop_type":crop_type,"growth":growth}
+    return {"state":state,"crop_type":crop_type,"growth":growth,"growth_duration":float(get_meta("growth_duration",22.0))}
 func apply_save_data(data: Dictionary) -> void:
     state = str(data.get("state","empty"))
     crop_type = str(data.get("crop_type","carrot"))
     growth = float(data.get("growth",0.0))
+    set_meta("growth_duration",float(data.get("growth_duration",22.0)))
     soil.material_override = _mat(Color(0.23,0.16,0.1) if state!="empty" else Color(0.34,0.25,0.16))
     _refresh()
