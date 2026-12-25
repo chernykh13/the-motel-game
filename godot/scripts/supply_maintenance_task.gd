@@ -10,6 +10,7 @@ var is_animating: bool = false
 
 func _ready() -> void:
 	add_to_group("interactable")
+	add_to_group("supply_maintenance")
 	call_deferred("_apply_saved_state")
 
 func _apply_saved_state() -> void:
@@ -24,6 +25,10 @@ func _apply_saved_state() -> void:
 func get_interaction_prompt() -> String:
 	if MotelState.is_supply_task_completed(task_id):
 		return "Работа уже выполнена"
+	if task_id.begins_with("room_clean_"):
+		var room_number := task_id.trim_prefix("room_clean_")
+		if bool(MotelState.get_room_state(room_number).get("occupied", false)):
+			return "Номер занят — уборка после выезда"
 	if is_animating:
 		return "Выполняется обслуживание..."
 	var stock := MotelState.get_supply_count(supply_id)
@@ -39,6 +44,11 @@ func get_inspection_text() -> String:
 func interact() -> void:
 	if is_animating or MotelState.is_supply_task_completed(task_id):
 		return
+	if task_id.begins_with("room_clean_"):
+		var room_number := task_id.trim_prefix("room_clean_")
+		if bool(MotelState.get_room_state(room_number).get("occupied", false)):
+			_show_feedback("НОМЕР ЗАНЯТ", "Уборка будет доступна после выезда")
+			return
 	if not MotelState.complete_supply_task(task_id, supply_id):
 		_show_feedback("НЕТ РАСХОДНИКОВ", "Закажи " + _supply_name() + " на компьютере ресепшена")
 		return
@@ -64,6 +74,19 @@ func _finish_visual_state() -> void:
 	set_collision_mask(0)
 	remove_from_group("interactable")
 	is_animating = false
+
+
+func reset_for_next_shift() -> void:
+	is_animating = false
+	visible = true
+	scale = Vector3.ONE
+	set_collision_layer(1)
+	set_collision_mask(1)
+	if not is_in_group("interactable"):
+		add_to_group("interactable")
+	if is_instance_valid(target_light):
+		target_light.visible = false
+		target_light.light_energy = 0.0
 
 func _supply_name() -> String:
 	match supply_id:
