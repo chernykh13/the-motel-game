@@ -41,7 +41,7 @@ func _run() -> void:
     assert(plot.state == "tilled")
     assert(game.inventory.carrot + game.inventory.tomato + game.inventory.pumpkin + game.inventory.strawberry == 1)
 
-    var saved := plot.get_save_data()
+    var saved: Dictionary = plot.get_save_data()
     plot.state = "empty"
     plot.apply_save_data(saved)
     assert(plot.state == "tilled")
