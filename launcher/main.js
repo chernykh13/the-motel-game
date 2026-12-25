@@ -149,15 +149,16 @@ async function fetchLatestRelease(game) {
     Array.isArray(release.assets) &&
     release.assets.some(asset => asset.name === game.archiveName);
 
-  // Game builds use a dedicated prerelease channel (game-*).
-  // Launcher releases remain stable and are consumed only by electron-updater.
+  // Game builds use a dedicated game-* tag namespace. A build may start
+  // as a prerelease candidate and later be published as a stable release.
+  // Select the newest tagged game build regardless of its prerelease flag.
   const gameRelease = releases
-    .filter(release => release.prerelease && /^game-/.test(release.tag_name || '') && hasGameArchive(release))
+    .filter(release => /^game-/.test(release.tag_name || '') && hasGameArchive(release))
     .sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0))[0];
 
-  // Backward-compatible fallback for installations made before the channels were split.
+  // Backward-compatible fallback for installations made before game-* tags existed.
   const legacyRelease = releases
-    .filter(release => !release.prerelease && hasGameArchive(release))
+    .filter(release => !release.prerelease && !/^game-/.test(release.tag_name || '') && hasGameArchive(release))
     .sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0))[0];
 
   const release = gameRelease || legacyRelease;
