@@ -526,6 +526,10 @@ func _apply_corridor_art_materials(root: Node) -> void:
 	for child in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := child as MeshInstance3D
 		var mesh_name := mesh_instance.name.to_lower()
+		if mesh_instance.mesh != null and mesh_instance.mesh.get_surface_count() > 0:
+			var source_material := mesh_instance.mesh.surface_get_material(0)
+			if source_material != null:
+				mesh_name += " " + source_material.resource_name.to_lower()
 		if "carpet" in mesh_name or "rug" in mesh_name or "room_floor" in mesh_name:
 			mesh_instance.material_override = carpet
 		elif "floor" in mesh_name:
