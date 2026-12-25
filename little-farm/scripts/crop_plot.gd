@@ -26,7 +26,8 @@ func _process(delta: float) -> void:
     if state=="watered" or state=="growing":
         state = "growing"
         growth += delta
-        var stage := clampi(int(growth/5.5)+1,1,4)
+        var duration := maxf(0.1,float(get_meta("growth_duration",22.0)))
+        var stage := clampi(int((growth/duration)*4.0)+1,1,4)
         if stage != last_visual_stage: _refresh()
         if growth>=float(get_meta("growth_duration",22.0)):
             state = "grown"
@@ -83,7 +84,8 @@ func _refresh() -> void:
     elif crop_type=="pumpkin": prefix="Pumpkin"
     elif crop_type=="strawberry": prefix="BushBerries"
     if state=="seeded" or state=="watered" or state=="growing":
-        var stage := clampi(int(growth/5.5)+1,1,4)
+        var duration := maxf(0.1,float(get_meta("growth_duration",22.0)))
+        var stage := clampi(int((growth/duration)*4.0)+1,1,4)
         if _add_crop_model("%s_%d.glb" % [prefix,stage],0.7):
             last_visual_stage=stage
             return
