@@ -53,10 +53,60 @@ func _ready() -> void:
 		call_deferred("_run_visual_qa")
 
 
+func _reset_state_for_visual_qa() -> void:
+	MotelState.cash_balance = 500
+	MotelState.day_number = 1
+	MotelState.shift_phase = "day"
+	MotelState.shift_running = false
+	MotelState.shift_elapsed_seconds = 0.0
+	MotelState.next_arrival_at = 14.0
+	MotelState.arrivals_handled = 0
+	MotelState.arrival_pending = false
+	MotelState.day_income = 0
+	MotelState.day_expenses = 0
+	MotelState.total_checkins = 0
+	MotelState.total_revenue = 0
+	MotelState.total_operating_costs = 0
+	MotelState.reputation = 50
+	MotelState.last_day_number = 0
+	MotelState.last_day_income = 0
+	MotelState.last_day_expenses = 0
+	MotelState.last_day_balance = 500
+	MotelState.last_day_checkins = 0
+	MotelState.upgrades = {"battery_efficiency": false, "storage_rack": false}
+	MotelState.supply_inventory = {
+		"flashlight_battery": 1,
+		"cleaning_kit": 1,
+		"light_bulb": 1,
+		"first_aid_kit": 0
+	}
+	MotelState.completed_supply_tasks = {
+		"service_spill": false,
+		"service_light": false,
+		"room_clean_01": true,
+		"room_clean_02": true,
+		"room_clean_03": true,
+		"room_clean_04": true,
+		"room_clean_05": true,
+		"parking_cleanup": false
+	}
+	MotelState.patrol_started = false
+	MotelState.patrol_finished = false
+	MotelState.patrol_index = 0
+	MotelState.rooms.clear()
+	var room_numbers: Array[String] = []
+	for door_data in DOORS:
+		room_numbers.append(str(door_data["number"]))
+	MotelState.initialize_rooms(room_numbers)
+	MotelState.save_game()
+
+
 func _run_visual_qa() -> void:
 	const output_dir := "/tmp/motel-visual"
 	DirAccess.make_dir_recursive_absolute(output_dir)
 	DisplayServer.window_set_size(Vector2i(1280, 720))
+	_reset_state_for_visual_qa()
+	_apply_shift_visuals("day", false)
 	await get_tree().create_timer(0.75, true).timeout
 
 	var player := get_node_or_null("Player")
@@ -93,6 +143,8 @@ func _run_visual_qa() -> void:
 	MotelState.shift_running = false
 	MotelState.arrival_pending = true
 	MotelState.arrivals_handled = 0
+	_apply_shift_visuals("day", false)
+	player.call("_update_patrol_ui")
 	player.call("open_registration_desk")
 	await get_tree().create_timer(0.4, true).timeout
 	await _capture_visual_qa_image(output_dir.path_join(screenshots[3]), failures)
@@ -111,6 +163,8 @@ func _run_visual_qa() -> void:
 	MotelState.patrol_started = false
 	MotelState.patrol_finished = false
 	MotelState.patrol_index = 0
+	_apply_shift_visuals("night", false)
+	player.call("_update_patrol_ui")
 	player.call("open_patrol_tablet")
 	await get_tree().create_timer(0.45, true).timeout
 	await _capture_visual_qa_image(output_dir.path_join(screenshots[5]), failures)
@@ -312,16 +366,16 @@ func _apply_shift_visuals(phase: String, animate: bool) -> void:
 
 	match phase:
 		"day":
-			target_background = Color(0.14, 0.16, 0.16)
-			target_ambient = Color(0.38, 0.39, 0.34)
-			target_ambient_energy = 0.55
-			target_fog = Color(0.18, 0.21, 0.20)
-			target_fog_density = 0.0045
-			target_brightness = 1.02
-			target_contrast = 1.06
-			target_saturation = 0.78
+			target_background = Color(0.16, 0.18, 0.17)
+			target_ambient = Color(0.43, 0.45, 0.40)
+			target_ambient_energy = 0.64
+			target_fog = Color(0.18, 0.21, 0.19)
+			target_fog_density = 0.0035
+			target_brightness = 1.04
+			target_contrast = 1.04
+			target_saturation = 0.80
 			target_moon_energy = 0.0
-			target_sun_energy = 0.72
+			target_sun_energy = 0.86
 		"morning":
 			target_background = Color(0.065, 0.078, 0.078)
 			target_ambient = Color(0.25, 0.29, 0.26)
