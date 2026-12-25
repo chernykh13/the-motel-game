@@ -75,16 +75,16 @@ func _run_visual_qa() -> void:
 		"05-night-patrol-tablet.png"
 	]
 
-	_capture_visual_qa_image(output_dir.path_join(screenshots[0]), failures)
+	await _capture_visual_qa_image(output_dir.path_join(screenshots[0]), failures)
 	player.call("_start_game")
 	await get_tree().create_timer(0.65, true).timeout
-	_capture_visual_qa_image(output_dir.path_join(screenshots[1]), failures)
+	await _capture_visual_qa_image(output_dir.path_join(screenshots[1]), failures)
 
 	player.call("_open_pause_menu")
 	await get_tree().create_timer(0.35, true).timeout
 	player.call("_show_pause_settings", true)
 	await get_tree().create_timer(0.35, true).timeout
-	_capture_visual_qa_image(output_dir.path_join(screenshots[2]), failures)
+	await _capture_visual_qa_image(output_dir.path_join(screenshots[2]), failures)
 	player.call("_show_pause_settings", false)
 	player.call("_resume_game")
 	await get_tree().create_timer(0.3, true).timeout
@@ -95,13 +95,13 @@ func _run_visual_qa() -> void:
 	MotelState.arrivals_handled = 0
 	player.call("open_registration_desk")
 	await get_tree().create_timer(0.4, true).timeout
-	_capture_visual_qa_image(output_dir.path_join(screenshots[3]), failures)
+	await _capture_visual_qa_image(output_dir.path_join(screenshots[3]), failures)
 	player.call("_close_registration_desk")
 	await get_tree().create_timer(0.25, true).timeout
 
 	player.call("open_supply_shop")
 	await get_tree().create_timer(0.4, true).timeout
-	_capture_visual_qa_image(output_dir.path_join(screenshots[4]), failures)
+	await _capture_visual_qa_image(output_dir.path_join(screenshots[4]), failures)
 	player.call("_close_supply_shop")
 	await get_tree().create_timer(0.25, true).timeout
 
@@ -113,7 +113,7 @@ func _run_visual_qa() -> void:
 	MotelState.patrol_index = 0
 	player.call("open_patrol_tablet")
 	await get_tree().create_timer(0.45, true).timeout
-	_capture_visual_qa_image(output_dir.path_join(screenshots[5]), failures)
+	await _capture_visual_qa_image(output_dir.path_join(screenshots[5]), failures)
 
 	var actual_count := 0
 	for file_name in screenshots:
