@@ -70,7 +70,7 @@ func refresh() -> void:
     info.text+="Участок: %s   Теплица: %s" % [("расширен" if game.land_expanded else "стартовый"),("есть" if game.greenhouse_unlocked else "нет")]
     if quality_option and game: quality_option.select(game.quality_level)
     if inventory_info:
-        inventory_info.text = "РЕСУРСЫ И ИНСТРУМЕНТЫ\n\nМорковь: %d\nТоматы: %d\nТыквы: %d\nКлубника: %d\nЯйца: %d\nМолоко: %d\nШерсть: %d\nСемена: %d\nСкошенная трава: %d\n\nМотыга: ур. %d\nСемена: ур. %d\nЛейка: ур. %d\nСбор: ур. %d\nКосилка: ур. %d" % [game.inventory.carrot,game.inventory.tomato,game.inventory.pumpkin,game.inventory.strawberry,game.inventory.eggs,game.inventory.milk,game.inventory.wool,game.inventory.seeds,game.inventory.grass,game.tool_levels.hoe,game.tool_levels.seed,game.tool_levels.water,game.tool_levels.harvest,game.tool_levels.mower]
+        inventory_info.text = "РЕСУРСЫ И ИНСТРУМЕНТЫ\n\nМорковь: %d\nТоматы: %d\nТыквы: %d\nКлубника: %d\nЯйца: %d\nМолоко: %d\nШерсть: %d\nСемена: %d\nСкошенная трава: %d\n\nМотыга: ур. %d\nСемена: ур. %d\nЛейка: ур. %d\nСбор: ур. %d\nКосилка: ур. %d" % [game.inventory.carrot,game.inventory.tomato,game.inventory.pumpkin,game.inventory.strawberry,game.inventory.corn,game.inventory.wheat,game.inventory.eggs,game.inventory.milk,game.inventory.wool,game.inventory.seeds,game.inventory.grass,game.tool_levels.hoe,game.tool_levels.seed,game.tool_levels.water,game.tool_levels.harvest,game.tool_levels.mower]
 func _build_inventory() -> void:
     inventory_panel = PanelContainer.new()
     inventory_panel.position = Vector2(930,20)
