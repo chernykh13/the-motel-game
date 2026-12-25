@@ -117,7 +117,7 @@ jobs:
           body: |
             PLAYDECK launcher update.
 
-            This release contains the launcher only. Game builds are published independently and do not require a launcher update.
+            This release contains the PLAYDECK launcher with account registration, per-game access approvals, owner administration, notifications, and protected game launch. Game builds are published independently and do not require a launcher update.
             ${{ github.ref == 'refs/heads/feat/playdeck-access-control' && 'TEST BUILD: access permissions and account approval are being tested.' || '' }}
           draft: false
           prerelease: ${{ github.ref == 'refs/heads/feat/playdeck-access-control' }}
