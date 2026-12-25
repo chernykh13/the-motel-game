@@ -6,6 +6,9 @@ var toast_time:=0.0
 var inventory_panel: PanelContainer
 var inventory_info: Label
 var pause_overlay: ColorRect
+var tutorial_panel: PanelContainer
+var tutorial_info: Label
+var quality_option: OptionButton
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     var panel=PanelContainer.new()
@@ -48,6 +51,7 @@ func _ready() -> void:
     toast_label.add_theme_color_override("font_color",Color(1,0.92,0.72))
     add_child(toast_label)
     _build_inventory()
+    _build_tutorial()
     _build_pause()
     refresh()
 func _process(delta: float) -> void:
@@ -64,6 +68,7 @@ func refresh() -> void:
     info.text+="Молоко: %d   Шерсть: %d\n" % [game.inventory.milk,game.inventory.wool]
     info.text+="Инструмент: %s · ур. %d   %s" % [names.get(game.selected_tool,game.selected_tool),game.tool_levels.get(game.selected_tool,1),("ДОЖДЬ" if game.is_raining else "ЯСНО")]
     info.text+="Участок: %s   Теплица: %s" % [("расширен" if game.land_expanded else "стартовый"),("есть" if game.greenhouse_unlocked else "нет")]
+    if quality_option and game: quality_option.select(game.quality_level)
     if inventory_info:
         inventory_info.text = "РЕСУРСЫ И ИНСТРУМЕНТЫ\n\nМорковь: %d\nТоматы: %d\nТыквы: %d\nКлубника: %d\nЯйца: %d\nМолоко: %d\nШерсть: %d\nСемена: %d\nСкошенная трава: %d\n\nМотыга: ур. %d\nСемена: ур. %d\nЛейка: ур. %d\nСбор: ур. %d\nКосилка: ур. %d" % [game.inventory.carrot,game.inventory.tomato,game.inventory.pumpkin,game.inventory.strawberry,game.inventory.eggs,game.inventory.milk,game.inventory.wool,game.inventory.seeds,game.inventory.grass,game.tool_levels.hoe,game.tool_levels.seed,game.tool_levels.water,game.tool_levels.harvest,game.tool_levels.mower]
 func _build_inventory() -> void:
@@ -96,8 +101,8 @@ func _build_pause() -> void:
     add_child(pause_overlay)
     var panel := PanelContainer.new()
     panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    panel.position = Vector2(-190,-175)
-    panel.custom_minimum_size = Vector2(380,350)
+    panel.position = Vector2(-190,-215)
+    panel.custom_minimum_size = Vector2(380,430)
     var style := StyleBoxFlat.new()
     style.bg_color = Color(0.12,0.16,0.13,0.98)
     style.border_color = Color(0.78,0.68,0.45,0.9)
@@ -124,6 +129,18 @@ func _build_pause() -> void:
     subtitle.add_theme_font_size_override("font_size",15)
     subtitle.add_theme_color_override("font_color",Color(0.72,0.78,0.67))
     column.add_child(subtitle)
+    var quality_title := Label.new()
+    quality_title.text = "Качество графики"
+    quality_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    quality_title.add_theme_color_override("font_color",Color(0.86,0.88,0.78))
+    column.add_child(quality_title)
+    quality_option = OptionButton.new()
+    quality_option.add_item("Низкое · для слабых ноутбуков",0)
+    quality_option.add_item("Среднее",1)
+    quality_option.add_item("Высокое",2)
+    quality_option.select(1)
+    quality_option.item_selected.connect(_on_quality_selected)
+    column.add_child(quality_option)
     var resume := Button.new()
     resume.text = "Продолжить"
     resume.custom_minimum_size = Vector2(280,44)
@@ -158,6 +175,33 @@ func _save_game() -> void:
 
 func _exit_game() -> void:
     if game: game.exit_game()
+
+func _build_tutorial() -> void:
+    tutorial_panel = PanelContainer.new()
+    tutorial_panel.position = Vector2(920,520)
+    tutorial_panel.custom_minimum_size = Vector2(335,150)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.10,0.14,0.11,0.9)
+    style.border_color = Color(0.73,0.66,0.45,0.75)
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(12)
+    style.content_margin_left = 16
+    style.content_margin_right = 16
+    style.content_margin_top = 12
+    style.content_margin_bottom = 12
+    tutorial_panel.add_theme_stylebox_override("panel",style)
+    tutorial_info = Label.new()
+    tutorial_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    tutorial_info.add_theme_font_size_override("font_size",15)
+    tutorial_info.add_theme_color_override("font_color",Color(0.96,0.91,0.76))
+    tutorial_panel.add_child(tutorial_info)
+    add_child(tutorial_panel)
+
+func set_tutorial(message: String) -> void:
+    if tutorial_info: tutorial_info.text = message
+
+func _on_quality_selected(index: int) -> void:
+    if game: game.set_quality(index)
 
 func toast(message: String) -> void:
     toast_label.text=message
