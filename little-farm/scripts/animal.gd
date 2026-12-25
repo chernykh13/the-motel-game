@@ -1,4 +1,5 @@
 extends StaticBody3D
+var animal_type := "chicken"
 var phase := 0.0
 var origin := Vector3.ZERO
 var body: MeshInstance3D
@@ -7,49 +8,73 @@ func _ready() -> void:
     phase=randf()*TAU
     var collider := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size=Vector3(0.7,0.7,0.7)
+    shape.size=Vector3(1.0,1.0,0.9) if animal_type!="chicken" else Vector3(0.7,0.7,0.7)
     collider.shape=shape
-    collider.position.y=0.35
+    collider.position.y=0.45
     add_child(collider)
     var mesh := SphereMesh.new()
-    mesh.radius=0.28
-    mesh.height=0.42
+    mesh.radius=0.32 if animal_type=="chicken" else 0.48
+    mesh.height=mesh.radius*2.0
     body=MeshInstance3D.new()
     body.mesh=mesh
-    body.scale=Vector3(1.25,0.82,0.9)
-    body.position.y=0.34
-    body.material_override=_mat(Color(0.93,0.91,0.82))
+    body.scale=Vector3(1.2,0.85,0.95) if animal_type=="chicken" else Vector3(1.65,1.15,1.0)
+    body.position.y=0.42 if animal_type=="chicken" else 0.62
+    var body_color := Color(0.93,0.91,0.82)
+    if animal_type=="cow": body_color=Color(0.88,0.86,0.78)
+    elif animal_type=="sheep": body_color=Color(0.9,0.87,0.75)
+    body.material_override=_mat(body_color)
     add_child(body)
     var head_mesh := SphereMesh.new()
-    head_mesh.radius=0.13
-    head_mesh.height=0.24
+    head_mesh.radius=0.14 if animal_type=="chicken" else 0.23
+    head_mesh.height=head_mesh.radius*2.0
     var head := MeshInstance3D.new()
     head.mesh=head_mesh
-    head.position=Vector3(0,0.47,-0.27)
-    head.material_override=_mat(Color(0.95,0.91,0.79))
+    head.position=Vector3(0,0.52,-0.32) if animal_type=="chicken" else Vector3(0,0.85,-0.52)
+    head.material_override=_mat(body_color)
     add_child(head)
-    var beak := MeshInstance3D.new()
-    var bm := BoxMesh.new()
-    bm.size=Vector3(0.09,0.06,0.12)
-    beak.mesh=bm
-    beak.position=Vector3(0,0.43,-0.41)
-    beak.material_override=_mat(Color(0.95,0.55,0.16))
-    add_child(beak)
+    if animal_type=="chicken":
+        var beak := MeshInstance3D.new()
+        var bm := BoxMesh.new()
+        bm.size=Vector3(0.09,0.06,0.12)
+        beak.mesh=bm
+        beak.position=Vector3(0,0.49,-0.44)
+        beak.material_override=_mat(Color(0.95,0.55,0.16))
+        add_child(beak)
+    elif animal_type=="cow":
+        for x in [-0.16,0.16]:
+            var horn := MeshInstance3D.new()
+            var hm := CylinderMesh.new()
+            hm.top_radius=0.0
+            hm.bottom_radius=0.055
+            hm.height=0.24
+            horn.mesh=hm
+            horn.position=Vector3(x,1.08,-0.5)
+            horn.material_override=_mat(Color(0.85,0.78,0.58))
+            add_child(horn)
 func _process(delta: float) -> void:
-    phase+=delta*0.28
-    position.x=origin.x+sin(phase)*0.8
-    position.z=origin.z+cos(phase*0.7)*0.55
-    rotation.y=atan2(cos(phase)*0.8,-sin(phase*0.7)*0.4)
-    body.position.y=0.34+absf(sin(phase*4))*0.025
+    phase+=delta*(0.2 if animal_type=="cow" else 0.28)
+    position.x=origin.x+sin(phase)*0.55
+    position.z=origin.z+cos(phase*0.7)*0.4
+    rotation.y=atan2(cos(phase)*0.6,-sin(phase*0.7)*0.4)
+    if body: body.position.y=(0.42 if animal_type=="chicken" else 0.62)+absf(sin(phase*4))*0.025
 func interact(game: Node) -> void:
-    if int(game.inventory.grass)>0:
-        game.inventory.grass-=1
-        game.inventory.eggs+=1
-        game.hud.toast("Курица накормлена. Она снесла яйцо!")
-    else:
-        game.hud.toast("Курица голодна. Подстриги немного травы.")
+    if int(game.inventory.grass)<=0:
+        game.hud.toast("Животное голодное. Накоси травы.")
+        return
+    game.inventory.grass-=1
+    var product := "eggs"
+    var label := "яйцо"
+    if animal_type=="cow":
+        product="milk"
+        label="молоко"
+    elif animal_type=="sheep":
+        product="wool"
+        label="шерсть"
+    game.inventory[product]=int(game.inventory.get(product,0))+1
+    game.hud.toast("Животное накормлено: получено %s" % label)
     game.hud.refresh()
 func _mat(color: Color) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()
     mat.albedo_color=color
+    mat.roughness=0.94
     return mat
