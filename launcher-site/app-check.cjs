@@ -88,7 +88,7 @@ const stableGameRelease = {
   tag_name: 'game-9444767-174',
   published_at: '2026-12-25T01:04:35Z',
   html_url: 'https://github.com/chernykh13/the-motel-game/releases/tag/game-9444767-174',
-  body: 'Stable Windows x64 release of THE MOTEL.\\n\\nGAME_VERSION=9444767\\n\\nThis release includes the game only.',
+  body: 'Stable Windows x64 release of THE MOTEL.\n\nGAME_VERSION=9444767\n\nThis release includes the game only.',
   assets: [{ name: 'THE_MOTEL-Windows-x64.zip', browser_download_url: 'https://example.test/stable-game.zip', size: 30361732 }]
 };
 
