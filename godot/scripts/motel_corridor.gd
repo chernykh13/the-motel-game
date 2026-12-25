@@ -19,6 +19,9 @@ const WALLPAPER_TEXTURE := preload("res://textures/motel_wallpaper.svg")
 const CARPET_TEXTURE := preload("res://textures/motel_carpet.svg")
 const WOOD_TEXTURE := preload("res://textures/motel_wood.svg")
 const TILE_TEXTURE := preload("res://textures/motel_tile.svg")
+const ASPHALT_TEXTURE := preload("res://textures/motel_asphalt.svg")
+const CONCRETE_TEXTURE := preload("res://textures/motel_concrete.svg")
+const FABRIC_TEXTURE := preload("res://textures/motel_fabric.svg")
 
 const CORRIDOR_HALF_LENGTH: float = 11.0
 const ROOM_HALF_DEPTH: float = 2.55
@@ -564,7 +567,7 @@ func _build_corridor_wall_finish() -> void:
 		light.light_energy = 0.28
 		light.omni_range = 4.4
 		light.omni_attenuation = 1.8
-		light.shadow_enabled = true
+		light.shadow_enabled = false
 		add_child(light)
 		light.add_to_group("ambient_flicker")
 
@@ -602,7 +605,7 @@ func _build_side_wall(side: float, material: Material) -> void:
 		)
 
 func _build_rooms() -> void:
-	var room_floor := _weathered_material(Color(0.13, 0.115, 0.095), 0.94, 0.52, 0.22)
+	var room_floor := _textured_weathered_material(Color(0.46, 0.34, 0.31), CARPET_TEXTURE, 0.98, 0.20, 0.0, 0.82, 8.0)
 	var room_wall := _weathered_material(Color(0.22, 0.19, 0.155), 0.96, 0.34, 0.19, 0.0, 0.32, 12.0)
 	var room_ceiling := _weathered_material(Color(0.09, 0.085, 0.075), 0.98, 0.40, 0.14)
 	var bed_base := _textured_weathered_material(Color(0.27, 0.20, 0.15), WOOD_TEXTURE, 0.84, 0.18, 0.0, 0.62, 6.0)
@@ -1014,12 +1017,12 @@ func _build_ambient_audio() -> void:
 
 
 func _build_service_room() -> void:
-	var floor_mat := _weathered_material(Color(0.105, 0.11, 0.105), 0.94, 0.56, 0.28)
+	var floor_mat := _textured_weathered_material(Color(0.54, 0.50, 0.42), TILE_TEXTURE, 0.76, 0.26, 0.0, 0.84, 5.0)
 	var wall_mat := _weathered_material(Color(0.16, 0.17, 0.16), 0.96, 0.34, 0.20)
 	var metal := _material(Color(0.31, 0.33, 0.32), 0.48)
 	var dark_metal := _material(Color(0.09, 0.105, 0.105), 0.5)
 	var white := _material(Color(0.67, 0.66, 0.60))
-	var wood := _material(Color(0.20, 0.15, 0.10))
+	var wood := _textured_weathered_material(Color(0.40, 0.28, 0.18), WOOD_TEXTURE, 0.76, 0.22, 0.0, 0.78, 7.0)
 
 	_box(self, Vector3(8.0, 0.2, 6.2), Vector3(0.0, -0.1, -14.1), floor_mat, "Служебное_Помещение_Пол")
 	_box(self, Vector3(8.0, 0.2, 6.2), Vector3(0.0, 3.2, -14.1), wall_mat, "Служебное_Помещение_Потолок")
@@ -1141,11 +1144,11 @@ func _build_service_maintenance_tasks(service_light: OmniLight3D) -> void:
 
 
 func _build_lobby() -> void:
-	var floor_mat := _weathered_material(Color(0.20, 0.19, 0.17), 0.92, 0.46, 0.20)
+	var floor_mat := _textured_weathered_material(Color(0.72, 0.67, 0.57), TILE_TEXTURE, 0.48, 0.16, 0.0, 0.72, 3.5)
 	var wall_mat := _weathered_material(Color(0.24, 0.22, 0.19), 0.95, 0.32, 0.16, 0.0, 0.18, 12.0)
-	var trim := _material(Color(0.34, 0.22, 0.12))
-	var wood := _material(Color(0.16, 0.105, 0.07))
-	var upholstery := _material(Color(0.23, 0.12, 0.11))
+	var trim := _textured_weathered_material(Color(0.48, 0.34, 0.22), WOOD_TEXTURE, 0.68, 0.18, 0.0, 0.76, 7.0)
+	var wood := _textured_weathered_material(Color(0.32, 0.21, 0.14), WOOD_TEXTURE, 0.76, 0.22, 0.0, 0.84, 8.0)
+	var upholstery := _textured_weathered_material(Color(0.48, 0.31, 0.30), FABRIC_TEXTURE, 0.96, 0.14, 0.0, 0.86, 5.0)
 	var brass := _material(Color(0.62, 0.43, 0.20), 0.4)
 	var screen := _material(Color(0.035, 0.055, 0.065), 0.25)
 	var vending_glass := _material(Color(0.10, 0.21, 0.23), 0.2)
@@ -1162,8 +1165,8 @@ func _build_lobby() -> void:
 	_box(self, Vector3(15.0, 0.52, 0.2), Vector3(0.0, 2.94, 18.6), wall_mat, "Фасадный_Козырёк")
 
 	# Exterior facade articulation: layered trim, window surrounds and a sheltered entrance.
-	var facade_trim := _material(Color(0.105, 0.085, 0.066), 0.78)
-	var facade_stone := _material(Color(0.31, 0.27, 0.21), 0.88)
+	var facade_trim := _textured_weathered_material(Color(0.25, 0.18, 0.12), WOOD_TEXTURE, 0.82, 0.26, 0.0, 0.78, 7.0)
+	var facade_stone := _textured_weathered_material(Color(0.60, 0.56, 0.48), CONCRETE_TEXTURE, 0.90, 0.18, 0.0, 0.90, 4.0)
 	var facade_glass := StandardMaterial3D.new()
 	facade_glass.albedo_color = Color(0.045, 0.095, 0.105, 0.72)
 	facade_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1376,8 +1379,8 @@ func _build_supply_shop_terminal() -> void:
 	terminal.add_child(screen_label)
 
 func _build_parking_and_exterior() -> void:
-	var asphalt := _weathered_material(Color(0.075, 0.082, 0.087), 0.56, 0.34, 0.28, 0.52)
-	var concrete := _weathered_material(Color(0.29, 0.29, 0.27), 0.92, 0.50, 0.18)
+	var asphalt := _textured_weathered_material(Color(0.52, 0.55, 0.56), ASPHALT_TEXTURE, 0.38, 0.26, 0.46, 0.92, 8.0)
+	var concrete := _textured_weathered_material(Color(0.72, 0.69, 0.61), CONCRETE_TEXTURE, 0.88, 0.18, 0.0, 0.88, 4.0)
 	var line_mat := _material(Color(0.72, 0.68, 0.54))
 	var grass := _material(Color(0.055, 0.095, 0.07))
 	var dark_metal := _material(Color(0.075, 0.085, 0.09), 0.45)
