@@ -259,11 +259,11 @@ test('both exported games require a short-lived single-use PLAYDECK launch ticke
 
 
 test('PLAYDECK self-updater selects launcher-tagged releases instead of the newest game release', () => {
-  assert.match(mainSource, /async function prepareLauncherUpdateFeed\\(\\)/);
-  assert.match(mainSource, /\\^launcher-/);
-  assert.match(mainSource, /provider: 'generic'/);
-  assert.match(mainSource, /asset.name === 'latest\\.yml'/);
-  assert.match(mainSource, /asset.name === 'THE-MOTEL-Launcher-Setup\\.exe'/);
-  assert.match(mainSource, /async function checkLauncherForUpdates\\(\\)/);
+  assert.ok(mainSource.includes('async function prepareLauncherUpdateFeed()'));
+  assert.ok(mainSource.includes('/^launcher-\\\\d+\\\\.\\\\d+\\\\.\\\\d+$/'));
+  assert.ok(mainSource.includes("provider: 'generic'"));
+  assert.ok(mainSource.includes("asset.name === 'latest.yml'"));
+  assert.ok(mainSource.includes("asset.name === 'THE-MOTEL-Launcher-Setup.exe'"));
+  assert.ok(mainSource.includes('async function checkLauncherForUpdates()'));
   assert.equal([...mainSource.matchAll(/autoUpdater\\.checkForUpdates\\(\\)/g)].length, 1);
 });
