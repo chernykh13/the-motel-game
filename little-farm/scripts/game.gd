@@ -1,11 +1,15 @@
 extends Node3D
+
 const WorldBuilder = preload("res://scripts/world.gd")
 const Player = preload("res://scripts/player.gd")
 const HUD = preload("res://scripts/hud.gd")
+const AudioManager = preload("res://scripts/audio.gd")
 const SAVE_PATH = "user://little_farm_save.json"
+
 var is_paused := false
 var player: CharacterBody3D
 var world_root: Node3D
+var audio_manager: Node
 var land_expanded := false
 var greenhouse_unlocked := false
 var hud: CanvasLayer
@@ -22,10 +26,13 @@ var weather_timer := 0.0
 var rain_water_timer := 0.0
 var is_raining := false
 var rain_particles: CPUParticles3D
+
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     _environment()
     _setup_weather()
+    audio_manager = AudioManager.new()
+    add_child(audio_manager)
     world_root = Node3D.new()
     add_child(world_root)
     WorldBuilder.build(world_root,self)
@@ -41,22 +48,26 @@ func _ready() -> void:
     hud.refresh()
     hud.set_tutorial(_tutorial_text())
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 func _process(delta: float) -> void:
-    if is_paused: return
+    if is_paused:
+        return
     clock += delta
     autosave_timer += delta
     if autosave_timer >= 60.0:
         autosave_timer = 0.0
         save_game()
-        if hud: hud.toast("Автосохранение")
-    if clock > 150:
-        clock = 0
+        if hud:
+            hud.toast("Автосохранение")
+    if clock > 150.0:
+        clock = 0.0
         day_number += 1
-        hud.toast("Начался новый день")
+        if hud:
+            hud.toast("Начался новый день")
     var sun := get_node_or_null("Sun") as DirectionalLight3D
     if sun:
-        var t := fposmod(clock / 150.0, 1.0)
-        sun.rotation_degrees.x = lerp(-18.0,-165.0,t)
+        var t := fposmod(clock / 150.0,1.0)
+        sun.rotation_degrees.x = lerpf(-18.0,-165.0,t)
         sun.light_energy = 0.35 + 0.8 * maxf(0.0,sin(t * TAU))
     if rain_particles and player:
         rain_particles.global_position = player.global_position + Vector3(0,9,0)
@@ -64,16 +75,20 @@ func _process(delta: float) -> void:
     if weather_timer >= 55.0:
         weather_timer = 0.0
         is_raining = randf() < 0.42
-        if rain_particles: rain_particles.emitting = is_raining
-        if hud: hud.toast("Пошёл дождь" if is_raining else "Дождь закончился")
+        if rain_particles:
+            rain_particles.emitting = is_raining
+        if hud:
+            hud.toast("Пошёл дождь" if is_raining else "Дождь закончился")
     if is_raining:
         rain_water_timer += delta
         if rain_water_timer >= 5.0:
             rain_water_timer = 0.0
-            for plot in crop_plots: plot.water_from_rain()
+            for plot in crop_plots:
+                plot.water_from_rain()
     if hud and Engine.get_process_frames() % 20 == 0:
         hud.refresh()
         hud.set_tutorial(_tutorial_text())
+
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_F5:
@@ -82,18 +97,28 @@ func _unhandled_input(event: InputEvent) -> void:
         elif event.keycode == KEY_E:
             interact()
         elif event.keycode == KEY_ESCAPE:
-            set_paused(not is_paused)
+            if hud and hud.is_market_open():
+                hud.show_market(false)
+            else:
+                set_paused(not is_paused)
         elif event.keycode == KEY_TAB and not is_paused:
-            if hud: hud.toggle_inventory()
+            if hud:
+                hud.toggle_inventory()
+
 func set_paused(value: bool) -> void:
     is_paused = value
     get_tree().paused = value
-    if hud: hud.show_pause(value)
+    if hud:
+        hud.show_pause(value)
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
 
 func exit_game() -> void:
     save_game()
     get_tree().quit()
+
+func play_sound(effect: String) -> void:
+    if audio_manager:
+        audio_manager.play(effect)
 
 func set_quality(level: int) -> void:
     quality_level = clampi(level,0,2)
@@ -113,22 +138,35 @@ func _tutorial_text() -> String:
     var watered := false
     var grown := false
     for plot in crop_plots:
-        if plot.state != "empty": tilled = true
-        if plot.state in ["seeded","watered","growing","grown"]: planted = true
-        if plot.state in ["watered","growing","grown"]: watered = true
-        if plot.state == "grown": grown = true
-    if not tilled: return "НАЧАЛО ФЕРМЫ\n1. Выбери мотыгу (1) и обработай грядку ЛКМ."
-    if not planted: return "ПОСАДКА\n2. Выбери семена (2) и посади их на подготовленную грядку."
-    if not watered: return "УХОД\n3. Выбери лейку (3) и полей посевы. Дождь тоже помогает."
+        if plot.state != "empty":
+            tilled = true
+        if plot.state in ["seeded","watered","growing","grown"]:
+            planted = true
+        if plot.state in ["watered","growing","grown"]:
+            watered = true
+        if plot.state == "grown":
+            grown = true
+    if not tilled:
+        return "НАЧАЛО ФЕРМЫ\n1. Выбери мотыгу (1) и обработай грядку ЛКМ."
+    if not planted:
+        return "ПОСАДКА\n2. Выбери семена (2) и посади их на подготовленную грядку."
+    if not watered:
+        return "УХОД\n3. Выбери лейку (3) и полей посевы. Дождь тоже помогает."
     var harvest := int(inventory.carrot)+int(inventory.tomato)+int(inventory.pumpkin)+int(inventory.strawberry)+int(inventory.corn)+int(inventory.wheat)
-    if harvest == 0 and not grown: return "РОСТ\n4. Дай растениям время созреть. Пока можешь подстричь траву."
-    if harvest == 0: return "СБОР\n5. Выбери инструмент сбора (4) и собери зрелый урожай."
-    if money <= 35: return "ПРОДАЖА\n6. Подойди к рыночному прилавку и нажми E, чтобы продать урожай."
+    if harvest == 0 and not grown:
+        return "РОСТ\n4. Дай растениям время созреть. Пока можешь подстричь траву."
+    if harvest == 0:
+        return "СБОР\n5. Выбери инструмент сбора (4) и собери зрелый урожай."
+    if money <= 35:
+        return "ПРОДАЖА\n6. Подойди к рыночному прилавку и нажми E, чтобы продать урожай."
     var animal_goods := int(inventory.eggs)+int(inventory.milk)+int(inventory.wool)
-    if animal_goods == 0: return "ЖИВОТНЫЕ\n7. Подстриги траву (5), затем покорми курицу, корову или овцу клавишей E."
-    if not land_expanded: return "РАЗВИТИЕ\n8. Накопи $100 и купи расширение земли у торгового прилавка."
-    if not greenhouse_unlocked: return "ТЕПЛИЦА\n9. Накопи $180 и построй теплицу через рынок."
-    return "ФЕРМА РАСТЁТ\nОттачивай инструменты, ухаживай за животными и развивай хозяйство."
+    if animal_goods == 0:
+        return "ЖИВОТНЫЕ\n7. Подстриги траву (5), затем покорми животных клавишей E."
+    if not land_expanded:
+        return "РАЗВИТИЕ\n8. Накопи $100 и открой расширение земли у торговца."
+    if not greenhouse_unlocked:
+        return "ТЕПЛИЦА\n9. Накопи $180 и построй теплицу через рынок."
+    return "ФЕРМА РАСТЁТ\nРазвивай хозяйство, улучшай инструменты и ухаживай за животными."
 
 func _environment() -> void:
     var node := WorldEnvironment.new()
@@ -154,6 +192,7 @@ func _environment() -> void:
     sun.shadow_enabled = true
     sun.directional_shadow_max_distance = 42
     add_child(sun)
+
 func _setup_weather() -> void:
     rain_particles = CPUParticles3D.new()
     rain_particles.amount = 180
@@ -180,92 +219,181 @@ func _ray():
     var query := PhysicsRayQueryParameters3D.create(camera.global_position,camera.global_position-camera.global_basis.z*4.2)
     query.exclude = [player.get_rid()]
     return get_world_3d().direct_space_state.intersect_ray(query)
+
 func perform_tool_action() -> void:
     var hit = _ray()
     if hit.is_empty():
         hud.toast("Подойди ближе к грядке или траве")
         return
     if hit.collider.has_method("use_tool"):
-        hud.toast(hit.collider.use_tool(selected_tool,self))
+        var result: String = hit.collider.use_tool(selected_tool,self)
+        hud.toast(result)
     else:
         hud.toast("Здесь инструмент не пригодится")
+
 func interact() -> void:
     var hit = _ray()
-    if hit.is_empty(): return
+    if hit.is_empty():
+        return
     if hit.collider.is_in_group("market"):
-        _market_action()
+        play_sound("market")
+        hud.show_market(true)
     elif hit.collider.has_method("interact"):
         hit.collider.interact(self)
-func _market_action() -> void:
+
+func sell_all_products() -> void:
     var earned := int(inventory.carrot)*8 + int(inventory.tomato)*12 + int(inventory.pumpkin)*20 + int(inventory.strawberry)*14 + int(inventory.corn)*10 + int(inventory.wheat)*6 + int(inventory.eggs)*5 + int(inventory.milk)*15 + int(inventory.wool)*12
-    if earned > 0:
-        money += earned
-        inventory.carrot = 0
-        inventory.tomato = 0
-        inventory.pumpkin = 0
-        inventory.strawberry = 0
-        inventory.corn = 0
-        inventory.wheat = 0
-        inventory.eggs = 0
-        inventory.milk = 0
-        inventory.wool = 0
-        hud.toast("Продано на рынке: +$%d" % earned)
-    elif int(inventory.seeds) < 8 and money >= 6:
-        money -= 6
-        inventory.seeds += 5
-        hud.toast("Куплено 5 семян за $6")
-    elif not land_expanded and money >= 100:
-        money -= 100
-        land_expanded = true
-        WorldBuilder.add_expansion(world_root,self)
-        hud.toast("Земля расширена! Открыты новые грядки.")
-    elif land_expanded and not greenhouse_unlocked and money >= 180:
-        money -= 180
-        greenhouse_unlocked = true
-        WorldBuilder.add_greenhouse(world_root,self)
-        hud.toast("Теплица построена! Теперь можно выращивать больше культур.")
-    elif money >= 30:
-        money -= 30
-        if selected_tool == "seed":
-            tool_levels.seed = int(tool_levels.seed) + 1
-            inventory.seeds += 5
-            hud.toast("Семенной набор улучшен до уровня %d · +5 семян" % tool_levels.seed)
-        else:
-            tool_levels[selected_tool] = int(tool_levels.get(selected_tool,1)) + 1
-            hud.toast("Инструмент улучшен: уровень %d" % tool_levels[selected_tool])
-    else:
-        hud.toast("Продай урожай, купи семена или накопи $30 на улучшение")
+    if earned <= 0:
+        hud.toast("Пока нечего продавать")
+        return
+    money += earned
+    for key in ["carrot","tomato","pumpkin","strawberry","corn","wheat","eggs","milk","wool"]:
+        inventory[key] = 0
+    play_sound("market")
+    hud.toast("Продано на рынке: +$%d" % earned)
     hud.refresh()
-func add_crop(kind: String, amount: int = 1) -> void:
-    inventory[kind] = int(inventory.get(kind,0))+amount
+
+func buy_seed_pack() -> void:
+    if money < 6:
+        hud.toast("Не хватает денег на семена")
+        return
+    money -= 6
+    inventory.seeds += 5
+    play_sound("market")
+    hud.toast("Куплено 5 семян за $6")
     hud.refresh()
+
+func upgrade_selected_tool() -> void:
+    var current := int(tool_levels[selected_tool])
+    if current >= 5:
+        hud.toast("Этот инструмент уже улучшен до максимума")
+        return
+    if money < 30:
+        hud.toast("Для улучшения нужно $30")
+        return
+    money -= 30
+    tool_levels[selected_tool] = current + 1
+    play_sound("market")
+    hud.toast("Инструмент улучшен: уровень %d" % tool_levels[selected_tool])
+    hud.refresh()
+
+func unlock_expansion() -> void:
+    if land_expanded:
+        hud.toast("Эта территория уже открыта")
+        return
+    if money < 100:
+        hud.toast("Для расширения нужно $100")
+        return
+    money -= 100
+    land_expanded = true
+    WorldBuilder.add_expansion(world_root,self)
+    play_sound("market")
+    hud.toast("Открыта новая территория и дополнительные грядки")
+    hud.refresh()
+
+func unlock_greenhouse() -> void:
+    if not land_expanded:
+        hud.toast("Сначала открой расширение земли")
+        return
+    if greenhouse_unlocked:
+        hud.toast("Теплица уже построена")
+        return
+    if money < 180:
+        hud.toast("Для теплицы нужно $180")
+        return
+    money -= 180
+    greenhouse_unlocked = true
+    WorldBuilder.add_greenhouse(world_root,self)
+    play_sound("market")
+    hud.toast("Теплица построена: доступны новые грядки")
+    hud.refresh()
+
+func _save_world_data() -> Dictionary:
+    var grass_data: Array[Dictionary] = []
+    var animal_data: Array[Dictionary] = []
+    if world_root:
+        for node in world_root.get_children():
+            if node.is_in_group("grass_patch"):
+                grass_data.append(node.get_save_data())
+            elif node.is_in_group("livestock"):
+                animal_data.append(node.get_save_data())
+    return {"grass":grass_data,"animals":animal_data}
+
 func save_game() -> void:
     var file := FileAccess.open(SAVE_PATH,FileAccess.WRITE)
-    if file:
-        var crop_data: Array[Dictionary] = []
-        for plot in crop_plots:
-            crop_data.append(plot.get_save_data())
-        file.store_string(JSON.stringify({"money":money,"inventory":inventory,"day":day_number,"tool_levels":tool_levels,"crops":crop_data,"land_expanded":land_expanded,"greenhouse_unlocked":greenhouse_unlocked,"quality":quality_level}))
-        file.close()
+    if not file:
+        push_warning("Unable to save LITTLE FARM data")
+        return
+    var crop_data: Array[Dictionary] = []
+    for plot in crop_plots:
+        crop_data.append(plot.get_save_data())
+    var world_data := _save_world_data()
+    var data := {
+        "version":2,
+        "money":money,
+        "inventory":inventory,
+        "day":day_number,
+        "clock":clock,
+        "weather_timer":weather_timer,
+        "is_raining":is_raining,
+        "tool_levels":tool_levels,
+        "crops":crop_data,
+        "grass":world_data.grass,
+        "animals":world_data.animals,
+        "land_expanded":land_expanded,
+        "greenhouse_unlocked":greenhouse_unlocked,
+        "quality":quality_level
+    }
+    file.store_string(JSON.stringify(data))
+    file.close()
+
 func _notification(what: int) -> void:
-    if what == NOTIFICATION_WM_CLOSE_REQUEST: save_game()
+    if what == NOTIFICATION_WM_CLOSE_REQUEST:
+        save_game()
+
 func _load_game() -> void:
-    if not FileAccess.file_exists(SAVE_PATH): return
+    if not FileAccess.file_exists(SAVE_PATH):
+        return
     var file := FileAccess.open(SAVE_PATH,FileAccess.READ)
-    if not file: return
+    if not file:
+        return
     var data = JSON.parse_string(file.get_as_text())
     file.close()
-    if typeof(data) != TYPE_DICTIONARY: return
-    money = int(data.get("money",money))
-    day_number = int(data.get("day",day_number))
-    for key in inventory.keys(): inventory[key] = int(data.get("inventory",{}).get(key,inventory[key]))
-    quality_level = int(data.get("quality",quality_level))
+    if typeof(data) != TYPE_DICTIONARY:
+        return
+    money = maxi(0,int(data.get("money",money)))
+    day_number = maxi(1,int(data.get("day",day_number)))
+    clock = maxf(0.0,float(data.get("clock",clock)))
+    weather_timer = maxf(0.0,float(data.get("weather_timer",weather_timer)))
+    is_raining = bool(data.get("is_raining",false))
+    if rain_particles:
+        rain_particles.emitting = is_raining
+    var saved_inventory = data.get("inventory",{})
+    for key in inventory.keys():
+        inventory[key] = maxi(0,int(saved_inventory.get(key,inventory[key])))
+    quality_level = clampi(int(data.get("quality",quality_level)),0,2)
     land_expanded = bool(data.get("land_expanded",false))
     greenhouse_unlocked = bool(data.get("greenhouse_unlocked",false))
-    if land_expanded: WorldBuilder.add_expansion(world_root,self)
-    if greenhouse_unlocked: WorldBuilder.add_greenhouse(world_root,self)
+    if land_expanded:
+        WorldBuilder.add_expansion(world_root,self)
+    if greenhouse_unlocked:
+        WorldBuilder.add_greenhouse(world_root,self)
     var saved_levels = data.get("tool_levels",{})
-    for key in tool_levels.keys(): tool_levels[key] = int(saved_levels.get(key,tool_levels[key]))
+    for key in tool_levels.keys():
+        tool_levels[key] = clampi(int(saved_levels.get(key,tool_levels[key])),1,5)
     var saved_crops = data.get("crops",[])
     for i in range(mini(saved_crops.size(),crop_plots.size())):
         crop_plots[i].apply_save_data(saved_crops[i])
+    var saved_grass = data.get("grass",[])
+    var grass_index := 0
+    var saved_animals = data.get("animals",[])
+    var animal_index := 0
+    for node in world_root.get_children():
+        if node.is_in_group("grass_patch"):
+            if grass_index < saved_grass.size():
+                node.apply_save_data(saved_grass[grass_index])
+            grass_index += 1
+        elif node.is_in_group("livestock"):
+            if animal_index < saved_animals.size():
+                node.apply_save_data(saved_animals[animal_index])
+            animal_index += 1
