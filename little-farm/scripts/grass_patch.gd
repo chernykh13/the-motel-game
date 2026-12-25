@@ -24,7 +24,7 @@ func use_tool(tool: String,game: Node) -> String:
     for child in get_children():
         if child is MeshInstance3D:
             tween.parallel().tween_property(child,"scale:y",0.12,0.22)
-    game.add_crop("grass")
+    game.add_crop("grass",int(game.tool_levels.mower))
     return "Трава подстрижена: +1"
 func _mat(color: Color) -> StandardMaterial3D:
     var mat := StandardMaterial3D.new()
