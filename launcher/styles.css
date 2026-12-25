@@ -4,3 +4,18 @@
 @media(max-width:1100px){.app-shell{grid-template-columns:210px minmax(0,1fr)}.sidebar{padding-left:13px;padding-right:13px}.workspace-header{padding-left:26px;padding-right:26px}.page-inner{padding-left:26px;padding-right:26px}.hero-copy{padding:28px 24px}.hero-copy h2{font-size:24px}.workspace-footer{padding:0 26px}.search-box{width:190px}}
 @media(max-width:920px){.app-shell{grid-template-columns:185px minmax(0,1fr)}.sidebar{padding:20px 10px 14px}.workspace-header{align-items:flex-start;flex-direction:column;padding-top:18px;padding-bottom:16px;gap:13px}.header-actions{width:100%}.search-box{flex:1}.hero-card{grid-template-columns:1fr .7fr}.hero-art{min-height:260px}.hero-copy{padding:23px 20px}.detail-hero{grid-template-columns:220px minmax(0,1fr)}.detail-info{padding:20px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* LITTLE FARM artwork */
+.art-farm{background:linear-gradient(180deg,#9ac8d0 0%,#d4d7a4 54%,#66844d 100%)}
+.farm-sun{position:absolute;top:12%;right:18%;width:42px;height:42px;border-radius:50%;background:#ffe5a0;box-shadow:0 0 34px #fff0b977}
+.farm-hills{position:absolute;left:-8%;right:-8%;bottom:23%;height:44%;background:linear-gradient(145deg,#86a96b,#527b4a);clip-path:polygon(0 56%,18% 24%,34% 50%,55% 8%,74% 44%,100% 18%,100% 100%,0 100%)}
+.farm-house{position:absolute;left:16%;bottom:31%;width:34%;height:28%;background:#ead2a4;box-shadow:0 8px 18px #263b2755}
+.farm-house:before{content:'';position:absolute;left:-8%;top:-35%;width:116%;height:45%;background:#9b5940;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.farm-house i{position:absolute;left:13%;bottom:0;width:19%;height:48%;background:#80583b}
+.farm-house b{position:absolute;right:13%;top:20%;width:24%;height:28%;background:#8fc4c9;border:3px solid #fff0cf}
+.farm-field{position:absolute;right:8%;bottom:0;width:55%;height:37%;transform:skewY(-9deg);background:#8d6943;border-top:4px solid #c5a36d}
+.farm-field i{position:relative;display:inline-block;width:12%;height:75%;margin:4% 2%;border-radius:50% 50% 0 0;background:#83a958;box-shadow:0 -8px 0 -3px #d5bd68}
+.farm-tree{position:absolute;right:15%;bottom:29%;width:12px;height:62px;background:#76523a}
+.farm-tree:before,.farm-tree i{content:'';position:absolute;left:-24px;top:-35px;width:62px;height:62px;border-radius:50%;background:#47744b;box-shadow:14px 8px 0 -5px #5f8c50,-10px 12px 0 -8px #729b5b}
+.farm-art-title{position:absolute;left:7%;top:8%;color:#fff7d9;font:900 19px Manrope,Arial;letter-spacing:2px;text-shadow:0 3px 12px #29442d99}
