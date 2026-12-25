@@ -7,7 +7,7 @@ download() {
   local name="$1"
   local url="$2"
   echo "Downloading $name"
-  curl --fail --location --retry 3 --silent --show-error "$url" --output "$DEST/$name"
+  curl --fail --location --retry 3 --silent --show-error --user-agent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36" --referer "https://poly.pizza/" "$url" --output "$DEST/$name"
   test -s "$DEST/$name"
 }
 download farmhouse.glb https://static.poly.pizza/507be572-66bd-419e-bf29-265cce2cf724.glb
