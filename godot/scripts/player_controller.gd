@@ -670,8 +670,8 @@ func _create_supply_shop_ui() -> void:
 	supply_shop_panel.name = "SupplyShopPanel"
 	supply_shop_panel.visible = false
 	supply_shop_panel.set_anchors_preset(Control.PRESET_CENTER)
-	supply_shop_panel.position = Vector2(-330.0, -290.0)
-	supply_shop_panel.size = Vector2(660.0, 580.0)
+	supply_shop_panel.position = Vector2(-330.0, -340.0)
+	supply_shop_panel.size = Vector2(660.0, 680.0)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.035, 0.045, 0.048, 0.98)
 	style.border_color = Color(0.43, 0.34, 0.22, 1.0)
@@ -771,10 +771,42 @@ func _refresh_supply_shop() -> void:
 		var buy_button := Button.new()
 		buy_button.text = "КУПИТЬ  •  %d ₽" % int(item["price"])
 		buy_button.custom_minimum_size = Vector2(154.0, 44.0)
-		buy_button.disabled = MotelState.cash_balance < int(item["price"])
+		buy_button.disabled = not MotelState.can_purchase_supply(item_id)
 		buy_button.pressed.connect(func() -> void: _purchase_supply(item_id))
 		row.add_child(buy_button)
 		supply_shop_items.add_child(row)
+
+	var upgrade_separator := HSeparator.new()
+	supply_shop_items.add_child(upgrade_separator)
+	var upgrades_heading := Label.new()
+	upgrades_heading.text = "УЛУЧШЕНИЯ МОТЕЛЯ"
+	upgrades_heading.add_theme_font_size_override("font_size", 12)
+	upgrades_heading.add_theme_color_override("font_color", Color(0.68, 0.76, 0.70))
+	supply_shop_items.add_child(upgrades_heading)
+	for upgrade in MotelState.get_upgrade_catalog():
+		var upgrade_id := str(upgrade["id"])
+		var upgrade_row := HBoxContainer.new()
+		upgrade_row.add_theme_constant_override("separation", 12)
+		var upgrade_details := VBoxContainer.new()
+		upgrade_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var upgrade_name := Label.new()
+		upgrade_name.text = str(upgrade["name"]) + ("  •  УСТАНОВЛЕНО" if bool(upgrade["owned"]) else "")
+		upgrade_name.add_theme_font_size_override("font_size", 14)
+		upgrade_name.add_theme_color_override("font_color", Color(0.88, 0.89, 0.84))
+		upgrade_details.add_child(upgrade_name)
+		var upgrade_description := Label.new()
+		upgrade_description.text = str(upgrade["description"])
+		upgrade_description.add_theme_font_size_override("font_size", 10)
+		upgrade_description.add_theme_color_override("font_color", Color(0.58, 0.64, 0.61))
+		upgrade_details.add_child(upgrade_description)
+		upgrade_row.add_child(upgrade_details)
+		var upgrade_button := Button.new()
+		upgrade_button.text = "УСТАНОВЛЕНО" if bool(upgrade["owned"]) else "УСТАНОВИТЬ  •  %d ₽" % int(upgrade["price"])
+		upgrade_button.custom_minimum_size = Vector2(154.0, 44.0)
+		upgrade_button.disabled = bool(upgrade["owned"]) or MotelState.cash_balance < int(upgrade["price"])
+		upgrade_button.pressed.connect(func() -> void: _purchase_upgrade(upgrade_id))
+		upgrade_row.add_child(upgrade_button)
+		supply_shop_items.add_child(upgrade_row)
 	supply_shop_inventory_label.text = MotelState.get_supply_inventory_report() + "\n\n" + MotelState.get_maintenance_report()
 	_update_flashlight_battery_hud()
 
@@ -783,7 +815,15 @@ func _purchase_supply(item_id: String) -> void:
 		_refresh_supply_shop()
 		_show_patrol_feedback("ЗАКАЗ ОФОРМЛЕН", "Материал добавлен на склад мотеля")
 	else:
-		_show_patrol_feedback("НЕ ХВАТАЕТ СРЕДСТВ", "Проверь баланс мотеля")
+		_show_patrol_feedback("ПОКУПКА НЕДОСТУПНА", "Проверь баланс и вместимость склада")
+
+
+func _purchase_upgrade(upgrade_id: String) -> void:
+	if MotelState.purchase_upgrade(upgrade_id):
+		_refresh_supply_shop()
+		_show_patrol_feedback("УЛУЧШЕНИЕ УСТАНОВЛЕНО", "Новая возможность сохранена в профиле мотеля")
+	else:
+		_show_patrol_feedback("УЛУЧШЕНИЕ НЕДОСТУПНО", "Проверь баланс или статус установки")
 
 func _update_hint(delta: float) -> void:
 	ray.force_raycast_update()
@@ -814,8 +854,10 @@ func _update_hint(delta: float) -> void:
 	hint.text = "WASD — движение   •   мышь — осмотр   •   E — действие   •   F — фонарик (" + flashlight_state + ")   •   J — журнал"
 	if not current_room_number.is_empty():
 		hint.text += "   •   R — отчёт комнаты"
-	if not patrol_tablet_taken:
-		hint.text += "   •   Планшет — на стойке ресепшена"
+	if MotelState.shift_phase == "day":
+		hint.text += "   •   Журнал регистрации — на стойке"
+	elif not patrol_tablet_taken:
+		hint.text += "   •   Планшет обхода — на стойке"
 	elif patrol_map_open:
 		hint.text += "   •   M — закрыть карту"
 	else:
@@ -846,6 +888,140 @@ func _interact() -> void:
 func _on_motel_status_changed(summary: String) -> void:
 	status_label.text = summary
 
+func _create_registration_ui() -> void:
+	registration_panel = PanelContainer.new()
+	registration_panel.name = "RegistrationDeskPanel"
+	registration_panel.visible = false
+	registration_panel.set_anchors_preset(Control.PRESET_CENTER)
+	registration_panel.position = Vector2(-310.0, -245.0)
+	registration_panel.size = Vector2(620.0, 490.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.025, 0.034, 0.038, 0.98)
+	style.border_color = Color(0.42, 0.34, 0.23, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 26.0
+	style.content_margin_right = 26.0
+	style.content_margin_top = 22.0
+	style.content_margin_bottom = 20.0
+	registration_panel.add_theme_stylebox_override("panel", style)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 14)
+	registration_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "GUEST REGISTER  /  ЖУРНАЛ РЕГИСТРАЦИИ"
+	heading.add_theme_font_size_override("font_size", 18)
+	heading.add_theme_color_override("font_color", Color(0.84, 0.72, 0.53))
+	layout.add_child(heading)
+	var subheading := Label.new()
+	subheading.text = "ВЫБЕРИ ПОДГОТОВЛЕННЫЙ НОМЕР ИЛИ ОТКЛОНИ ЗАЯВКУ"
+	subheading.add_theme_font_size_override("font_size", 10)
+	subheading.add_theme_color_override("font_color", Color(0.52, 0.62, 0.59))
+	layout.add_child(subheading)
+	var divider := HSeparator.new()
+	layout.add_child(divider)
+	registration_summary_label = Label.new()
+	registration_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	registration_summary_label.custom_minimum_size = Vector2(0.0, 86.0)
+	registration_summary_label.add_theme_font_size_override("font_size", 14)
+	registration_summary_label.add_theme_color_override("font_color", Color(0.83, 0.84, 0.78))
+	layout.add_child(registration_summary_label)
+	registration_room_list = VBoxContainer.new()
+	registration_room_list.add_theme_constant_override("separation", 8)
+	registration_room_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(registration_room_list)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	layout.add_child(footer)
+	registration_reject_button = Button.new()
+	registration_reject_button.text = "ОТКЛОНИТЬ ЗАЯВКУ"
+	registration_reject_button.custom_minimum_size = Vector2(230.0, 46.0)
+	registration_reject_button.pressed.connect(func() -> void: _resolve_registration(false, ""))
+	footer.add_child(registration_reject_button)
+	var close_button := Button.new()
+	close_button.text = "ЗАКРЫТЬ  •  ESC"
+	close_button.custom_minimum_size = Vector2(170.0, 46.0)
+	close_button.pressed.connect(_close_registration_desk)
+	footer.add_child(close_button)
+	$HUD.add_child(registration_panel)
+
+
+func open_registration_desk() -> void:
+	if MotelState.shift_phase != "day" or not MotelState.arrival_pending:
+		_show_patrol_feedback("ЗАЯВОК ПОКА НЕТ", "Новые заявки появляются постепенно в течение дневной смены")
+		return
+	registration_open = true
+	registration_panel.visible = true
+	registration_panel.modulate.a = 0.0
+	registration_panel.scale = Vector2(0.97, 0.97)
+	_set_mouse_captured(false)
+	_refresh_registration_desk()
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(registration_panel, "modulate:a", 1.0, 0.18)
+	tween.parallel().tween_property(registration_panel, "scale", Vector2.ONE, 0.22)
+
+
+func _close_registration_desk() -> void:
+	registration_open = false
+	if is_instance_valid(registration_panel):
+		registration_panel.visible = false
+		registration_panel.scale = Vector2.ONE
+	_set_mouse_captured(true)
+
+
+func _refresh_registration_desk() -> void:
+	if not is_instance_valid(registration_panel):
+		return
+	registration_summary_label.text = MotelState.get_registration_summary()
+	for child in registration_room_list.get_children():
+		registration_room_list.remove_child(child)
+		child.queue_free()
+	var available_rooms := MotelState.get_available_rooms()
+	for room_number in available_rooms:
+		var row := HBoxContainer.new()
+		var details := Label.new()
+		details.text = "НОМЕР " + room_number + "  •  ГОТОВ К ЗАСЕЛЕНИЮ"
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		details.add_theme_font_size_override("font_size", 13)
+		details.add_theme_color_override("font_color", Color(0.78, 0.84, 0.78))
+		row.add_child(details)
+		var accept_button := Button.new()
+		accept_button.text = "ЗАСЕЛИТЬ  •  +90 ₽"
+		accept_button.custom_minimum_size = Vector2(190.0, 42.0)
+		accept_button.pressed.connect(func() -> void: _resolve_registration(true, room_number))
+		row.add_child(accept_button)
+		registration_room_list.add_child(row)
+	if available_rooms.is_empty():
+		var empty_label := Label.new()
+		empty_label.text = "Нет свободных подготовленных номеров. Можно отклонить заявку или закрыть журнал."
+		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_label.add_theme_font_size_override("font_size", 13)
+		empty_label.add_theme_color_override("font_color", Color(0.80, 0.67, 0.56))
+		registration_room_list.add_child(empty_label)
+	registration_reject_button.disabled = not MotelState.arrival_pending
+
+
+func _resolve_registration(accept: bool, room_number: String) -> void:
+	if not MotelState.resolve_arrival(accept, room_number):
+		_refresh_registration_desk()
+		_show_patrol_feedback("НЕ УДАЛОСЬ ОБРАБОТАТЬ ЗАЯВКУ", "Проверь состояние выбранного номера")
+		return
+	_close_registration_desk()
+	if accept:
+		_show_patrol_feedback("ЗАСЕЛЕНИЕ ОФОРМЛЕНО", "Номер " + room_number + "  •  +90 ₽")
+	else:
+		_show_patrol_feedback("ЗАЯВКА ОТКЛОНЕНА", "Ожидай следующую заявку")
+	_update_patrol_ui()
+
+
+func _finish_night_transition() -> void:
+	await get_tree().create_timer(4.0).timeout
+	if MotelState.shift_phase == "morning":
+		MotelState.advance_to_next_day()
+	day_transition_running = false
+
+
 func _get_patrol_zone() -> String:
 	var px := global_position.x
 	var pz := global_position.z
@@ -865,6 +1041,9 @@ func _get_patrol_zone() -> String:
 
 func open_patrol_tablet() -> void:
 	if patrol_tablet_taken:
+		return
+	if MotelState.shift_phase != "night":
+		_show_patrol_feedback("ПЛАНШЕТ НЕДОСТУПЕН", "Сначала заверши дневную смену")
 		return
 	patrol_tablet_taken = true
 	if not MotelState.patrol_started and not MotelState.patrol_finished:
@@ -1039,7 +1218,7 @@ func _toggle_patrol_map() -> void:
 func _refresh_patrol_map() -> void:
 	if not is_instance_valid(patrol_map_text):
 		return
-	patrol_map_text.text = MotelState.get_patrol_tablet_report()
+	patrol_map_text.text = "ДЕНЬ %02d\n%s" % [MotelState.day_number, MotelState.get_patrol_tablet_report()]
 	if is_instance_valid(patrol_map_view):
 		patrol_map_view.call("set_route_progress", MotelState.patrol_index, MotelState.patrol_started, MotelState.patrol_finished)
 
@@ -1056,21 +1235,40 @@ func _update_patrol_checkpoint_automatically() -> void:
 	if completed_stop:
 		if MotelState.patrol_finished:
 			_show_patrol_feedback("ОБХОД ЗАВЕРШЁН", "Все контрольные точки проверены")
+			if not day_transition_running:
+				day_transition_running = true
+				_finish_night_transition()
 		else:
 			var next_stop := MotelState.get_patrol_current_stop()
 			_show_patrol_feedback("ТОЧКА ПРОВЕРЕНА", "Далее: " + str(next_stop.get("name", "следующая зона")))
 	_update_patrol_ui()
 	_refresh_patrol_map()
 
+
+func _finish_night_transition() -> void:
+	await get_tree().create_timer(4.0).timeout
+	if MotelState.shift_phase == "morning":
+		MotelState.advance_to_next_day()
+	day_transition_running = false
+
 func _update_patrol_ui() -> void:
 	patrol_label.text = MotelState.get_patrol_summary()
-	if MotelState.patrol_finished:
-		objective_label.text = "ОБХОД ЗАВЕРШЁН  •  МОТЕЛЬ ПРОВЕРЕН"
-	elif MotelState.patrol_started:
-		var stop := MotelState.get_patrol_current_stop()
-		objective_label.text = "НОЧНОЕ ДЕЖУРСТВО  •  " + str(stop.get("name", "ОБХОД"))
-	else:
-		objective_label.text = "НОЧНОЕ ДЕЖУРСТВО  •  НАЧАТЬ У РЕСЕПШЕНА"
+	match MotelState.shift_phase:
+		"day":
+			if MotelState.arrival_pending:
+				objective_label.text = "ДЕНЬ %02d  •  НОВАЯ ЗАЯВКА — ЖУРНАЛ НА РЕСЕПШЕНЕ" % MotelState.day_number
+			else:
+				objective_label.text = "ДЕНЬ %02d  •  ПРИЁМ ЗАЯВОК И ОБСЛУЖИВАНИЕ МОТЕЛЯ" % MotelState.day_number
+		"morning":
+			objective_label.text = "РАССВЕТ  •  СВЕРКА ИТОГОВ СМЕНЫ"
+		"night":
+			if MotelState.patrol_finished:
+				objective_label.text = "ОБХОД ЗАВЕРШЁН  •  МОТЕЛЬ ПРОВЕРЕН"
+			elif MotelState.patrol_started:
+				var stop := MotelState.get_patrol_current_stop()
+				objective_label.text = "НОЧНОЕ ДЕЖУРСТВО  •  " + str(stop.get("name", "ОБХОД"))
+			else:
+				objective_label.text = "НОЧНОЕ ДЕЖУРСТВО  •  ВОЗЬМИ ПЛАНШЕТ НА РЕСЕПШЕНЕ"
 
 func _update_room_report_context() -> void:
 	var detected_room := ""
