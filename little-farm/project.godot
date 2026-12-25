@@ -3,6 +3,9 @@ config_version=5
 config/name="LITTLE FARM"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
+[autoload]
+AccessGate="*res://scripts/access_gate.gd"
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
