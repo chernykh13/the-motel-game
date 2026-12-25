@@ -120,8 +120,8 @@ func _tutorial_text() -> String:
     if not tilled: return "НАЧАЛО ФЕРМЫ\n1. Выбери мотыгу (1) и обработай грядку ЛКМ."
     if not planted: return "ПОСАДКА\n2. Выбери семена (2) и посади их на подготовленную грядку."
     if not watered: return "УХОД\n3. Выбери лейку (3) и полей посевы. Дождь тоже помогает."
-    if not grown: return "РОСТ\n4. Дай растениям время созреть. Пока можешь подстричь траву."
     var harvest := int(inventory.carrot)+int(inventory.tomato)+int(inventory.pumpkin)+int(inventory.strawberry)
+    if harvest == 0 and not grown: return "РОСТ\n4. Дай растениям время созреть. Пока можешь подстричь траву."
     if harvest == 0: return "СБОР\n5. Выбери инструмент сбора (4) и собери зрелый урожай."
     if money <= 35: return "ПРОДАЖА\n6. Подойди к рыночному прилавку и нажми E, чтобы продать урожай."
     var animal_goods := int(inventory.eggs)+int(inventory.milk)+int(inventory.wool)
@@ -132,6 +132,7 @@ func _tutorial_text() -> String:
 
 func _environment() -> void:
     var node := WorldEnvironment.new()
+    node.name = "WorldEnvironment"
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     var sky := Sky.new()
