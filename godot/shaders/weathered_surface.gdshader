@@ -55,12 +55,19 @@ void fragment() {
 	float mottling = (fine - 0.5) * wear_strength * 0.30;
 	float grain = (fine - 0.5) * 0.035;
 	float variation = clamp(weathering + mottling + grain, 0.58, 1.22);
+	float micro_noise = noise_3d(world_position * 31.0);
+	float speckle = hash_3d(floor(world_position * 47.0));
 
 	vec3 worn_color = base_color.rgb * variation;
 	vec4 pattern_sample = texture(surface_pattern, wallpaper_uv * pattern_scale);
 	vec3 patterned_color = mix(worn_color, pattern_sample.rgb, pattern_sample.a * pattern_strength);
+	patterned_color *= 0.965 + micro_noise * 0.075 + (speckle - 0.5) * 0.025;
+
+	// Old motel finishes collect darker grime near skirting, seams and floor level.
+	float lower_dirt = 1.0 - smoothstep(0.0, 1.15, world_position.y);
+	patterned_color *= 1.0 - lower_dirt * wear_strength * 0.10;
 	ALBEDO = patterned_color;
-	ROUGHNESS = clamp(surface_roughness - wetness * (0.25 + broad * 0.12) + (fine - 0.5) * 0.045, 0.08, 1.0);
+	ROUGHNESS = clamp(surface_roughness - wetness * (0.25 + broad * 0.12) + (fine - 0.5) * 0.045 + (micro_noise - 0.5) * 0.05, 0.08, 1.0);
 	METALLIC = wetness * 0.10;
 	SPECULAR = mix(0.12, 0.28, wetness);
 }

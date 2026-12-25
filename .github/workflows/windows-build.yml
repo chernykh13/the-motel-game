@@ -3,7 +3,7 @@ run-name: THE MOTEL Windows x64 export
 
 on:
   push:
-    branches: ['feat/3d-godot-rebuild']
+    branches: ['feat/3d-godot-rebuild', 'feat/first-person-art-overhaul']
     paths:
       - 'godot/**'
       - '.github/workflows/windows-build.yml'
@@ -60,6 +60,15 @@ jobs:
           echo "GODOT_EXE=$GODOT_DIR/bin/Godot_v${VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
           "$GODOT_DIR/bin/Godot_v${VERSION}-stable_linux.x86_64" --version
 
+      - name: Generate authored corridor environment with Blender
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+          blender --background --python godot/tools/generate_corridor_art.py 2>&1 | tee blender-corridor.log
+          test -s godot/assets/motel_corridor_art.glb
+          file godot/assets/motel_corridor_art.glb
       - name: Validate Godot project
         shell: bash
         run: |
@@ -180,6 +189,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Publish stable game release
+        if: github.ref_name == 'feat/3d-godot-rebuild'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
