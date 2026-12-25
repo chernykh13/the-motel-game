@@ -2,7 +2,7 @@ extends RefCounted
 const CropPlot=preload("res://scripts/crop_plot.gd")
 const GrassPatch=preload("res://scripts/grass_patch.gd")
 const Animal=preload("res://scripts/animal.gd")
-static func build(root: Node3D) -> void:
+static func build(root: Node3D, game: Node) -> void:
     var ground := StaticBody3D.new()
     ground.position.y=-0.12
     root.add_child(ground)
@@ -26,11 +26,13 @@ static func build(root: Node3D) -> void:
             var plot=CropPlot.new()
             plot.position=Vector3(-2.2+col*1.55,0,-5.8+row*1.55)
             root.add_child(plot)
+            game.crop_plots.append(plot)
     for i in range(24):
         var grass=GrassPatch.new()
         grass.position=Vector3(-7+(i%6),0,-4+int(i/6)*1.2)
         root.add_child(grass)
     _market(root)
+    _decor(root)
     for i in range(3):
         var chicken=Animal.new()
         chicken.position=Vector3(4+i*0.8,0,-4+i*0.7)
@@ -117,3 +119,35 @@ static func _mat(color: Color) -> StandardMaterial3D:
     mat.albedo_color=color
     mat.roughness=0.92
     return mat
+
+static func _decor(root: Node3D) -> void:
+    # A small pond and stepping stones make the yard feel lived in.
+    var water := MeshInstance3D.new()
+    var water_mesh := CylinderMesh.new()
+    water_mesh.top_radius=2.3
+    water_mesh.bottom_radius=2.3
+    water_mesh.height=0.08
+    water.mesh=water_mesh
+    water.position=Vector3(12,-0.01,10)
+    water.material_override=_mat(Color(0.34,0.62,0.67,0.82))
+    root.add_child(water)
+    for i in range(8):
+        var stone := MeshInstance3D.new()
+        var sm := CylinderMesh.new()
+        sm.top_radius=0.35
+        sm.bottom_radius=0.4
+        sm.height=0.16
+        stone.mesh=sm
+        stone.position=Vector3(-1.7+i*0.55,-0.01,7.5+sin(i*0.7)*0.25)
+        stone.material_override=_mat(Color(0.58,0.57,0.49))
+        root.add_child(stone)
+    # Flower beds beside the porch.
+    for i in range(7):
+        _sphere(root,0.13,Vector3(-10.2+i*0.42,0.18,-2.5),Color(0.86,0.56+0.04*(i%2),0.62))
+        _sphere(root,0.08,Vector3(-10.2+i*0.42,0.28,-2.5),Color(0.95,0.78,0.38))
+    # Crates, barrels and a small tool shed.
+    _box(root,Vector3(0.9,0.65,0.75),Vector3(7.6,0.32,-1.2),Color(0.55,0.34,0.19))
+    _box(root,Vector3(0.9,0.65,0.75),Vector3(8.5,0.32,-1.2),Color(0.66,0.43,0.24))
+    _cylinder(root,0.35,0.38,0.9,Vector3(6.8,0.45,-2.0),Color(0.48,0.31,0.2))
+    _box(root,Vector3(3.2,2.4,2.8),Vector3(10,1.2,-8),Color(0.63,0.48,0.32))
+    _box(root,Vector3(3.5,0.2,3.0),Vector3(10,2.45,-8),Color(0.43,0.24,0.17))
