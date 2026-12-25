@@ -60,6 +60,15 @@ jobs:
           echo "GODOT_EXE=$GODOT_DIR/bin/Godot_v${VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
           "$GODOT_DIR/bin/Godot_v${VERSION}-stable_linux.x86_64" --version
 
+      - name: Generate authored corridor environment with Blender
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --background --python godot/tools/generate_corridor_art.py 2>&1 | tee blender-corridor.log
+          test -s godot/assets/motel_corridor_art.glb
+          file godot/assets/motel_corridor_art.glb
       - name: Validate Godot project
         shell: bash
         run: |

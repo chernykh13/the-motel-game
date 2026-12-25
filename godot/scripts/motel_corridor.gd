@@ -4,6 +4,8 @@ var motel_environment: WorldEnvironment
 var night_light: DirectionalLight3D
 var day_light: DirectionalLight3D
 var shift_visual_tween: Tween
+var corridor_art_scene: PackedScene
+var corridor_art_available: bool = false
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
@@ -440,13 +442,17 @@ func _apply_shift_visuals(phase: String, animate: bool) -> void:
 
 
 func _build_corridor() -> void:
+	corridor_art_scene = load("res://assets/motel_corridor_art.glb") as PackedScene if ResourceLoader.exists("res://assets/motel_corridor_art.glb") else null
+	corridor_art_available = corridor_art_scene != null
 	var floor_mat := _weathered_material(Color(0.105, 0.095, 0.083), 0.94, 0.48, 0.25)
 	var wall_mat := _weathered_material(Color(0.19, 0.17, 0.145), 0.96, 0.30, 0.22, 0.0, 0.28, 12.0)
 	var ceiling_mat := _weathered_material(Color(0.075, 0.073, 0.068), 0.98, 0.36, 0.16)
 	var trim_mat := _textured_weathered_material(Color(0.54, 0.39, 0.26), WOOD_TEXTURE, 0.72, 0.18, 0.0, 0.72, 7.0)
 
-	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, -0.1, 0.0), floor_mat, "Коридор_Пол")
-	_box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, 3.2, 0.0), ceiling_mat, "Коридор_Потолок")
+	var floor_visual := _box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, -0.1, 0.0), floor_mat, "Коридор_Пол")
+	var ceiling_visual := _box(self, Vector3(4.4, 0.2, CORRIDOR_HALF_LENGTH * 2.0), Vector3(0.0, 3.2, 0.0), ceiling_mat, "Коридор_Потолок")
+	floor_visual.visible = not corridor_art_available
+	ceiling_visual.visible = not corridor_art_available
 
 	_build_side_wall(-1.0, wall_mat)
 	_build_side_wall(1.0, wall_mat)
@@ -461,9 +467,17 @@ func _build_corridor() -> void:
 		lamp.shadow_enabled = false
 		add_child(lamp)
 		lamp.add_to_group("ambient_flicker")
-		_box(self, Vector3(0.48, 0.06, 0.22), Vector3(0.0, 2.94, z), trim_mat, "Плафон")
+		var ceiling_fixture := _box(self, Vector3(0.48, 0.06, 0.22), Vector3(0.0, 2.94, z), trim_mat, "Плафон")
+		ceiling_fixture.visible = not corridor_art_available
 
 func _build_corridor_details() -> void:
+	if corridor_art_available and is_instance_valid(corridor_art_scene):
+		var corridor_art := corridor_art_scene.instantiate()
+		corridor_art.name = "Corridor_Authored_Art"
+		add_child(corridor_art)
+		_apply_corridor_art_materials(corridor_art)
+		return
+
 	var carpet_mat := _textured_weathered_material(Color(0.62, 0.48, 0.43), CARPET_TEXTURE, 0.98, 0.18, 0.0, 0.92, 18.0)
 	var carpet_border := _textured_weathered_material(Color(0.62, 0.48, 0.32), WOOD_TEXTURE, 0.82, 0.16, 0.0, 0.75, 8.0)
 	var baseboard_mat := _textured_weathered_material(Color(0.48, 0.34, 0.23), WOOD_TEXTURE, 0.78, 0.22, 0.0, 0.82, 9.0)
@@ -488,6 +502,37 @@ func _build_corridor_details() -> void:
 
 
 	_build_corridor_wall_finish()
+
+
+func _apply_corridor_art_materials(root: Node) -> void:
+	var plaster := _weathered_material(Color(0.25, 0.235, 0.205), 0.96, 0.34, 0.20, 0.0, 0.30, 12.0)
+	var wood := _textured_weathered_material(Color(0.40, 0.27, 0.17), WOOD_TEXTURE, 0.78, 0.22, 0.0, 0.82, 7.0)
+	var dark_wood := _textured_weathered_material(Color(0.22, 0.14, 0.095), WOOD_TEXTURE, 0.84, 0.24, 0.0, 0.78, 6.0)
+	var carpet := _textured_weathered_material(Color(0.48, 0.34, 0.32), CARPET_TEXTURE, 0.98, 0.18, 0.0, 0.90, 8.0)
+	var brass := _material(Color(0.48, 0.34, 0.18), 0.38)
+	var canvas := _textured_weathered_material(Color(0.38, 0.34, 0.27), WALLPAPER_TEXTURE, 0.96, 0.28, 0.0, 0.38, 2.0)
+	var glass := _material(Color(0.76, 0.62, 0.42), 0.32)
+	glass.emission_enabled = true
+	glass.emission = Color(0.42, 0.20, 0.08)
+	glass.emission_energy_multiplier = 0.20
+
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := child as MeshInstance3D
+		var mesh_name := mesh_instance.name.to_lower()
+		if "carpet" in mesh_name:
+			mesh_instance.material_override = carpet
+		elif "canvas" in mesh_name or "painting" in mesh_name:
+			mesh_instance.material_override = canvas
+		elif "glass" in mesh_name or "diffuser" in mesh_name or "globe" in mesh_name:
+			mesh_instance.material_override = glass
+		elif "brass" in mesh_name or "bead" in mesh_name or "vent_slat" in mesh_name:
+			mesh_instance.material_override = brass
+		elif "wall" in mesh_name or "ceiling" in mesh_name or "plaster" in mesh_name:
+			mesh_instance.material_override = plaster
+		elif "dark" in mesh_name or "inset" in mesh_name:
+			mesh_instance.material_override = dark_wood
+		elif "trim" in mesh_name or "wood" in mesh_name or "frame" in mesh_name or "sconce" in mesh_name or "wainscot" in mesh_name:
+			mesh_instance.material_override = wood
 
 
 func _build_corridor_wall_finish() -> void:
@@ -585,24 +630,26 @@ func _build_side_wall(side: float, material: Material) -> void:
 		var gap_end := center + DOOR_GAP_HALF
 		if gap_start > cursor:
 			var segment_length := gap_start - cursor
-			_box(
+			var wall_visual := _box(
 				self,
 				Vector3(0.2, 3.2, segment_length),
 				Vector3(side * 2.2, 1.5, cursor + segment_length * 0.5),
 				material,
 				"Боковая_Стена"
 			)
+			wall_visual.visible = not corridor_art_available
 		cursor = gap_end
 
 	if cursor < CORRIDOR_HALF_LENGTH:
 		var segment_length := CORRIDOR_HALF_LENGTH - cursor
-		_box(
+		var wall_visual := _box(
 			self,
 			Vector3(0.2, 3.2, segment_length),
 			Vector3(side * 2.2, 1.5, cursor + segment_length * 0.5),
 			material,
 			"Боковая_Стена"
 		)
+		wall_visual.visible = not corridor_art_available
 
 func _build_rooms() -> void:
 	var room_floor := _textured_weathered_material(Color(0.46, 0.34, 0.31), CARPET_TEXTURE, 0.98, 0.20, 0.0, 0.82, 8.0)
@@ -1037,10 +1084,11 @@ func _build_door_details() -> void:
 		var room_z := float(door_data["z"])
 		var number := str(door_data["number"])
 
-		_visual_box(self, Vector3(0.12, 2.32, 0.10), Vector3(side * 2.075, 1.16, room_z - 0.80), frame_mat, "Дверная_Обналичка")
-		_visual_box(self, Vector3(0.12, 2.32, 0.10), Vector3(side * 2.075, 1.16, room_z + 0.80), frame_mat, "Дверная_Обналичка")
-		_visual_box(self, Vector3(0.12, 0.12, 1.72), Vector3(side * 2.075, 2.32, room_z), frame_mat, "Верхняя_Перемычка")
-		_visual_box(self, Vector3(0.06, 0.34, 0.52), Vector3(side * 1.99, 2.57, room_z), plaque_mat, "Табличка_Номера")
+		if not corridor_art_available:
+			_visual_box(self, Vector3(0.12, 2.32, 0.10), Vector3(side * 2.075, 1.16, room_z - 0.80), frame_mat, "Дверная_Обналичка")
+			_visual_box(self, Vector3(0.12, 2.32, 0.10), Vector3(side * 2.075, 1.16, room_z + 0.80), frame_mat, "Дверная_Обналичка")
+			_visual_box(self, Vector3(0.12, 0.12, 1.72), Vector3(side * 2.075, 2.32, room_z), frame_mat, "Верхняя_Перемычка")
+			_visual_box(self, Vector3(0.06, 0.34, 0.52), Vector3(side * 1.99, 2.57, room_z), plaque_mat, "Табличка_Номера")
 
 		var room_label := Label3D.new()
 		room_label.name = "Номер_На_Табличке_" + number
