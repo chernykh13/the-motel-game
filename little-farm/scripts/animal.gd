@@ -84,14 +84,9 @@ func _mat(color: Color) -> StandardMaterial3D:
     return mat
 
 func _load_model() -> bool:
-    var file_name := "chicken.glb"
-    var model_scale := 0.72
-    if animal_type=="cow":
-        file_name="cow.glb"
-        model_scale=0.78
-    elif animal_type=="sheep":
-        file_name="sheep.glb"
-        model_scale=0.78
+    if animal_type!="cow": return false
+    var file_name := "animals/cow.glb"
+    var model_scale := 0.78
     var path="res://assets/"+file_name
     if not ResourceLoader.exists(path): return false
     var packed=load(path) as PackedScene
