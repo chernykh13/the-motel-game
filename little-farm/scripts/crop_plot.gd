@@ -53,7 +53,7 @@ func use_tool(tool: String,game: Node) -> String:
                 var seed_bonus_chance := mini(45,(int(game.tool_levels.seed)-1)*12)
                 if randi_range(1,100)<=seed_bonus_chance:
                     game.inventory.seeds+=1
-                crop_type=["carrot","tomato","pumpkin","strawberry"][randi()%4]
+                crop_type=["carrot","tomato","pumpkin","strawberry","corn","wheat"][randi()%6]
                 state="seeded"
                 set_meta("growth_duration",maxf(8.0,22.0-(int(game.tool_levels.water)-1)*3))
                 growth=0
@@ -83,6 +83,8 @@ func _refresh() -> void:
     if crop_type=="tomato": prefix="Tomato"
     elif crop_type=="pumpkin": prefix="Pumpkin"
     elif crop_type=="strawberry": prefix="BushBerries"
+    elif crop_type=="corn": prefix="Corn"
+    elif crop_type=="wheat": prefix="Wheat"
     if state=="seeded" or state=="watered" or state=="growing":
         var duration := maxf(0.1,float(get_meta("growth_duration",22.0)))
         var stage := clampi(int((growth/duration)*4.0)+1,1,4)
