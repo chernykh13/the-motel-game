@@ -3,6 +3,7 @@ const WorldBuilder = preload("res://scripts/world.gd")
 const Player = preload("res://scripts/player.gd")
 const HUD = preload("res://scripts/hud.gd")
 const SAVE_PATH = "user://little_farm_save.json"
+var is_paused := false
 var player: CharacterBody3D
 var world_root: Node3D
 var land_expanded := false
@@ -20,6 +21,7 @@ var rain_water_timer := 0.0
 var is_raining := false
 var rain_particles: CPUParticles3D
 func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
     _environment()
     _setup_weather()
     world_root = Node3D.new()
@@ -36,6 +38,7 @@ func _ready() -> void:
     hud.refresh()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _process(delta: float) -> void:
+    if is_paused: return
     clock += delta
     if clock > 150:
         clock = 0
@@ -68,7 +71,19 @@ func _unhandled_input(event: InputEvent) -> void:
         elif event.keycode == KEY_E:
             interact()
         elif event.keycode == KEY_ESCAPE:
-            Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+            set_paused(not is_paused)
+        elif event.keycode == KEY_TAB and not is_paused:
+            if hud: hud.toggle_inventory()
+func set_paused(value: bool) -> void:
+    is_paused = value
+    get_tree().paused = value
+    if hud: hud.show_pause(value)
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
+
+func exit_game() -> void:
+    save_game()
+    get_tree().quit()
+
 func _environment() -> void:
     var node := WorldEnvironment.new()
     var env := Environment.new()
