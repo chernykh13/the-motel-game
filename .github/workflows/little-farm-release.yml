@@ -17,6 +17,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Download CC0 farm art assets
+        shell: pwsh
+        run: ./tools/download_assets.ps1
       - name: Install Godot 4.3
         shell: pwsh
         run: |
