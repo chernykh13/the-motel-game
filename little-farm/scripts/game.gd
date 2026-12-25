@@ -7,6 +7,8 @@ const AudioManager = preload("res://scripts/audio.gd")
 const SAVE_PATH = "user://little_farm_save.json"
 
 var is_paused := false
+var has_started := false
+var tutorial_enabled := true
 var player: CharacterBody3D
 var world_root: Node3D
 var audio_manager: Node
@@ -49,10 +51,12 @@ func _ready() -> void:
     set_quality(quality_level)
     hud.refresh()
     hud.set_tutorial(_tutorial_text())
-    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    hud.show_main_menu()
+    has_started = false
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(delta: float) -> void:
-    if is_paused:
+    if is_paused or not has_started:
         return
     clock += delta
     autosave_timer += delta
@@ -89,9 +93,12 @@ func _process(delta: float) -> void:
                 plot.water_from_rain()
     if hud and Engine.get_process_frames() % 20 == 0:
         hud.refresh()
-        hud.set_tutorial(_tutorial_text())
+        if tutorial_enabled:
+            hud.set_tutorial(_tutorial_text())
 
 func _unhandled_input(event: InputEvent) -> void:
+    if not has_started:
+        return
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_F5:
             save_game()
@@ -106,6 +113,17 @@ func _unhandled_input(event: InputEvent) -> void:
         elif event.keycode == KEY_TAB and not is_paused:
             if hud:
                 hud.toggle_inventory()
+
+func begin_play(show_tutorial: bool) -> void:
+    has_started = true
+    tutorial_enabled = show_tutorial
+    if hud:
+        hud.hide_main_menu()
+        hud.set_tutorial(_tutorial_text())
+        hud.tutorial_panel.visible = show_tutorial
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    if show_tutorial:
+        hud.toast("Добро пожаловать! Начнём с первой грядки.")
 
 func set_paused(value: bool) -> void:
     is_paused = value
@@ -135,6 +153,8 @@ func set_quality(level: int) -> void:
         env_node.environment.ambient_light_energy = [0.58,0.7,0.82][quality_level]
 
 func _tutorial_text() -> String:
+    if not tutorial_enabled:
+        return ""
     var tilled := false
     var planted := false
     var watered := false
@@ -231,8 +251,47 @@ func perform_tool_action() -> void:
     if hit.collider.has_method("use_tool"):
         var result: String = hit.collider.use_tool(selected_tool,self)
         hud.toast(result)
+        _spawn_action_feedback(hit.position,selected_tool,result)
     else:
         hud.toast("Здесь инструмент не пригодится")
+
+func _spawn_action_feedback(at: Vector3, tool: String, message: String) -> void:
+    var burst := CPUParticles3D.new()
+    burst.one_shot = true
+    burst.explosiveness = 0.92
+    burst.amount = 10 if quality_level == 0 else 18
+    burst.lifetime = 0.42
+    burst.direction = Vector3.UP
+    burst.spread = 48.0
+    burst.initial_velocity_min = 0.6
+    burst.initial_velocity_max = 2.0
+    burst.gravity = Vector3(0,-3.8,0)
+    var particle_mesh := SphereMesh.new()
+    particle_mesh.radius = 0.035
+    particle_mesh.height = 0.07
+    burst.mesh = particle_mesh
+    var particle_mat := StandardMaterial3D.new()
+    particle_mat.albedo_color = Color(0.66,0.82,0.47) if tool == "seed" else (Color(0.54,0.78,0.91) if tool == "water" else Color(0.82,0.67,0.43))
+    particle_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    burst.material_override = particle_mat
+    world_root.add_child(burst)
+    burst.global_position = at + Vector3(0,0.12,0)
+    burst.emitting = true
+    var cleanup := get_tree().create_timer(0.9)
+    cleanup.timeout.connect(func(): if is_instance_valid(burst): burst.queue_free())
+    var marker := Label3D.new()
+    marker.text = "+" if message.contains("+%d") else "✦"
+    marker.font_size = 30
+    marker.modulate = particle_mat.albedo_color
+    marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    marker.no_depth_test = true
+    world_root.add_child(marker)
+    marker.global_position = at + Vector3(0,0.65,0)
+    var tween := create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(marker,"position:y",marker.position.y+0.65,0.65)
+    tween.tween_property(marker,"modulate:a",0.0,0.65)
+    tween.chain().tween_callback(marker.queue_free)
 
 func interact() -> void:
     var hit = _ray()
