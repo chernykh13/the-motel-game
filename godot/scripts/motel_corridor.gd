@@ -367,15 +367,15 @@ func _apply_shift_visuals(phase: String, animate: bool) -> void:
 	match phase:
 		"day":
 			target_background = Color(0.16, 0.18, 0.17)
-			target_ambient = Color(0.43, 0.45, 0.40)
-			target_ambient_energy = 0.64
+			target_ambient = Color(0.54, 0.56, 0.51)
+			target_ambient_energy = 1.05
 			target_fog = Color(0.18, 0.21, 0.19)
 			target_fog_density = 0.0035
-			target_brightness = 1.04
-			target_contrast = 1.04
-			target_saturation = 0.80
+			target_brightness = 1.06
+			target_contrast = 1.02
+			target_saturation = 0.82
 			target_moon_energy = 0.0
-			target_sun_energy = 0.86
+			target_sun_energy = 1.05
 		"morning":
 			target_background = Color(0.065, 0.078, 0.078)
 			target_ambient = Color(0.25, 0.29, 0.26)
@@ -433,9 +433,9 @@ func _build_corridor() -> void:
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0.0, 2.72, z)
 		lamp.light_color = Color(1.0, 0.56, 0.27)
-		lamp.light_energy = 0.58
-		lamp.omni_range = 4.8
-		lamp.omni_attenuation = 2.0
+		lamp.light_energy = 0.88
+		lamp.omni_range = 5.4
+		lamp.omni_attenuation = 1.8
 		lamp.shadow_enabled = false
 		add_child(lamp)
 		lamp.add_to_group("ambient_flicker")
