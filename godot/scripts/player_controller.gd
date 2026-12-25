@@ -566,6 +566,7 @@ func _open_pause_menu() -> void:
 	pause_menu_panel.modulate.a = 0.0
 	pause_menu_panel.scale = Vector2(0.96, 0.96)
 	pause_tween = create_tween()
+	pause_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	pause_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pause_tween.tween_property(pause_menu_panel, "modulate:a", 1.0, 0.20)
 	pause_tween.parallel().tween_property(pause_menu_panel, "scale", Vector2.ONE, 0.24)
@@ -596,6 +597,7 @@ func _open_main_menu() -> void:
 	main_menu_panel.modulate.a = 0.0
 	main_menu_panel.scale = Vector2(0.96, 0.96)
 	pause_tween = create_tween()
+	pause_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	pause_tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	pause_tween.tween_property(main_menu_panel, "modulate:a", 1.0, 0.24)
 	pause_tween.parallel().tween_property(main_menu_panel, "scale", Vector2.ONE, 0.28)
