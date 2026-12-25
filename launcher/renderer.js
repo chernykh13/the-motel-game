@@ -841,8 +841,20 @@ function announcePendingGameUpdates() {
 
 window.launcher.onAccessState(payload => {
   if (!payload) return;
+  const previousKey = JSON.stringify({
+    userId: accountState && accountState.user ? accountState.user.id : null,
+    status: accountState && accountState.access ? accountState.access.status : 'unknown',
+    gameIds: accountState && accountState.access ? accountState.access.gameIds : [],
+    error: accountState ? accountState.error || null : null
+  });
+  const nextKey = JSON.stringify({
+    userId: payload.user ? payload.user.id : null,
+    status: payload.access ? payload.access.status : 'unknown',
+    gameIds: payload.access ? payload.access.gameIds : [],
+    error: payload.error || null
+  });
   accountState = payload;
-  if (view === 'access') render();
+  if (view === 'access' && previousKey !== nextKey) render();
 });
 window.launcher.onAccessNotification(payload => {
   if (!payload) return;
