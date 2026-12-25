@@ -49,6 +49,103 @@ func _ready() -> void:
 	_spawn_player()
 	_build_ambient_audio()
 	_start_ambient_animations()
+	if OS.get_cmdline_user_args().has("--visual-qa"):
+		call_deferred("_run_visual_qa")
+
+
+func _run_visual_qa() -> void:
+	const output_dir := "/tmp/motel-visual"
+	DirAccess.make_dir_recursive_absolute(output_dir)
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	await get_tree().create_timer(0.75, true).timeout
+
+	var player := get_node_or_null("Player")
+	if not is_instance_valid(player):
+		push_error("Visual QA: Player node was not created.")
+		get_tree().quit(1)
+		return
+
+	var failures: Array[String] = []
+	var screenshots := [
+		"00-main-menu.png",
+		"01-live-motel.png",
+		"02-settings.png",
+		"03-registration.png",
+		"04-supplies.png",
+		"05-night-patrol-tablet.png"
+	]
+
+	_capture_visual_qa_image(output_dir.path_join(screenshots[0]), failures)
+	player.call("_start_game")
+	await get_tree().create_timer(0.65, true).timeout
+	_capture_visual_qa_image(output_dir.path_join(screenshots[1]), failures)
+
+	player.call("_open_pause_menu")
+	await get_tree().create_timer(0.35, true).timeout
+	player.call("_show_pause_settings", true)
+	await get_tree().create_timer(0.35, true).timeout
+	_capture_visual_qa_image(output_dir.path_join(screenshots[2]), failures)
+	player.call("_show_pause_settings", false)
+	player.call("_resume_game")
+	await get_tree().create_timer(0.3, true).timeout
+
+	MotelState.shift_phase = "day"
+	MotelState.shift_running = false
+	MotelState.arrival_pending = true
+	MotelState.arrivals_handled = 0
+	player.call("open_registration_desk")
+	await get_tree().create_timer(0.4, true).timeout
+	_capture_visual_qa_image(output_dir.path_join(screenshots[3]), failures)
+	player.call("_close_registration_desk")
+	await get_tree().create_timer(0.25, true).timeout
+
+	player.call("open_supply_shop")
+	await get_tree().create_timer(0.4, true).timeout
+	_capture_visual_qa_image(output_dir.path_join(screenshots[4]), failures)
+	player.call("_close_supply_shop")
+	await get_tree().create_timer(0.25, true).timeout
+
+	MotelState.shift_phase = "night"
+	MotelState.shift_running = false
+	MotelState.arrival_pending = false
+	MotelState.patrol_started = false
+	MotelState.patrol_finished = false
+	MotelState.patrol_index = 0
+	player.call("open_patrol_tablet")
+	await get_tree().create_timer(0.45, true).timeout
+	_capture_visual_qa_image(output_dir.path_join(screenshots[5]), failures)
+
+	var actual_count := 0
+	for file_name in screenshots:
+		if FileAccess.file_exists(output_dir.path_join(file_name)):
+			actual_count += 1
+	if actual_count != screenshots.size():
+		failures.append("Expected %d screenshots, found %d." % [screenshots.size(), actual_count])
+
+	if failures.is_empty():
+		print("Visual QA passed: six desktop screenshots saved to " + output_dir)
+		get_tree().quit(0)
+	else:
+		for failure in failures:
+			push_error("Visual QA: " + failure)
+		get_tree().quit(1)
+
+
+func _capture_visual_qa_image(output_path: String, failures: Array[String]) -> void:
+	await RenderingServer.frame_post_draw
+	var viewport_image: Image = get_viewport().get_texture().get_image()
+	if viewport_image.is_empty():
+		failures.append("Screenshot is empty: " + output_path.get_file())
+		return
+	if viewport_image.get_width() < 1200 or viewport_image.get_height() < 650:
+		failures.append("Screenshot is below 1200x650: " + output_path.get_file())
+		return
+	var error := viewport_image.save_png(output_path)
+	if error != OK:
+		failures.append("Could not save " + output_path.get_file() + ": " + error_string(error))
+		return
+	print("VISUAL_QA_SCREENSHOT " + output_path + " %dx%d" % [viewport_image.get_width(), viewport_image.get_height()])
+
 
 func _build_dust_particles() -> void:
 	var dust_mesh := SphereMesh.new()
