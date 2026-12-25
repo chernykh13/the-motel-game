@@ -1263,7 +1263,17 @@ func _toggle_patrol_map() -> void:
 func _refresh_patrol_map() -> void:
 	if not is_instance_valid(patrol_map_text):
 		return
-	patrol_map_text.text = "ДЕНЬ %02d\n%s" % [MotelState.day_number, MotelState.get_patrol_tablet_report()]
+	var next_name := "ОБХОД ЗАВЕРШЁН"
+	if not MotelState.patrol_finished:
+		var next_stop := MotelState.get_patrol_current_stop()
+		next_name = str(next_stop.get("name", "ПЛАНШЕТ НЕ АКТИВЕН"))
+	var completed := mini(MotelState.patrol_index, MotelState.PATROL_STOPS.size())
+	patrol_map_text.text = "ДЕНЬ %02d  •  НОЧНОЙ ОБХОД\nСЛЕДУЮЩАЯ ТОЧКА: %s\nПРОГРЕСС: %d / %d" % [
+		MotelState.day_number,
+		next_name,
+		completed,
+		MotelState.PATROL_STOPS.size()
+	]
 	if is_instance_valid(patrol_map_view):
 		patrol_map_view.call("set_route_progress", MotelState.patrol_index, MotelState.patrol_started, MotelState.patrol_finished)
 
