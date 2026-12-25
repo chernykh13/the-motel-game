@@ -509,6 +509,7 @@ func _apply_corridor_art_materials(root: Node) -> void:
 	var wood := _textured_weathered_material(Color(0.40, 0.27, 0.17), WOOD_TEXTURE, 0.78, 0.22, 0.0, 0.82, 7.0)
 	var dark_wood := _textured_weathered_material(Color(0.22, 0.14, 0.095), WOOD_TEXTURE, 0.84, 0.24, 0.0, 0.78, 6.0)
 	var carpet := _textured_weathered_material(Color(0.48, 0.34, 0.32), CARPET_TEXTURE, 0.98, 0.18, 0.0, 0.90, 8.0)
+	var floor := _textured_weathered_material(Color(0.38, 0.35, 0.30), CONCRETE_TEXTURE, 0.88, 0.22, 0.0, 0.72, 4.0)
 	var brass := _material(Color(0.48, 0.34, 0.18), 0.38)
 	var canvas := _textured_weathered_material(Color(0.38, 0.34, 0.27), WALLPAPER_TEXTURE, 0.96, 0.28, 0.0, 0.38, 2.0)
 	var glass := _material(Color(0.76, 0.62, 0.42), 0.32)
@@ -521,6 +522,8 @@ func _apply_corridor_art_materials(root: Node) -> void:
 		var mesh_name := mesh_instance.name.to_lower()
 		if "carpet" in mesh_name:
 			mesh_instance.material_override = carpet
+		elif "floor" in mesh_name:
+			mesh_instance.material_override = floor
 		elif "canvas" in mesh_name or "painting" in mesh_name:
 			mesh_instance.material_override = canvas
 		elif "glass" in mesh_name or "diffuser" in mesh_name or "globe" in mesh_name:
