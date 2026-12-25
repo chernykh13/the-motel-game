@@ -34,9 +34,11 @@ func _ready() -> void:
     audio_manager = AudioManager.new()
     add_child(audio_manager)
     world_root = Node3D.new()
+    world_root.process_mode = Node.PROCESS_MODE_PAUSABLE
     add_child(world_root)
     WorldBuilder.build(world_root,self)
     player = Player.new()
+    player.process_mode = Node.PROCESS_MODE_PAUSABLE
     add_child(player)
     player.position = Vector3(0,0.1,7)
     player.game = self
@@ -195,6 +197,7 @@ func _environment() -> void:
 
 func _setup_weather() -> void:
     rain_particles = CPUParticles3D.new()
+    rain_particles.process_mode = Node.PROCESS_MODE_PAUSABLE
     rain_particles.amount = 180
     rain_particles.lifetime = 0.8
     rain_particles.emitting = false
