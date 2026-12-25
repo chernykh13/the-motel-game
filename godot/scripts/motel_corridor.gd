@@ -752,6 +752,8 @@ func _build_ambient_audio() -> void:
 	ambience.set_script(AMBIENT_AUDIO_SCRIPT)
 	ambience.set("listener", get_node_or_null("Player"))
 	add_child(ambience)
+	MotelState.shift_changed.connect(Callable(ambience, "set_shift_phase"))
+	ambience.call_deferred("set_shift_phase", MotelState.shift_phase, MotelState.day_number)
 
 
 func _build_service_room() -> void:
