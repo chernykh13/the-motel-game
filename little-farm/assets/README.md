@@ -1,18 +1,14 @@
 # Third-party art assets
 
-The game uses selected low-poly 3D models by **Quaternius**, distributed through Poly Pizza. The model pages identify them as Public Domain / CC0.
+LITTLE FARM uses selected low-poly 3D models by Quaternius, mirrored as GLB files in the public GitHub repository https://github.com/trebeljahr/quaternius-showcase.
 
-- Farm: https://poly.pizza/m/91wMLb9kKo
-- Barn: https://poly.pizza/m/vSqQNA7ez6
-- ChickenCoop: https://poly.pizza/m/DM0F8siLam
-- Fence: https://poly.pizza/m/U7g0Wxpt63
-- Silo: https://poly.pizza/m/5GhLrv5Ce3
-- Tower Windmill: https://poly.pizza/m/52yaPyaAAG
-- Cow: https://poly.pizza/m/5XSc2Fka3F
-- Sheep: https://poly.pizza/m/C39AUXUUes
-- Chicken: https://poly.pizza/m/Z3RCoCYss4
-- Crops: https://poly.pizza/m/Ro6K0Yg7mx
+The upstream repository's LICENSES.md identifies the source packs used here as CC0-1.0. The official Quaternius FAQ states that the assets are handmade and contain no AI-generated content. The full upstream pack-license table is preserved in Quaternius-LICENSES.md.
 
-License: CC0 1.0 Universal / Public Domain dedication as stated on the model pages. No attribution is required by CC0; creator and source are credited here.
+Selected packs:
+- Buildings Pack / Ultimate Buildings Pack
+- Ultimate Fantasy RTS (farm and windmill)
+- Ultimate Animated Animal Pack (cow)
+- Ultimate Crops Pack (four growth stages and harvest models for carrots, tomatoes, pumpkins and berries)
+- Ultimate Nature Pack (trees, bushes, flowers and grass)
 
-The binary GLB files are downloaded into little-farm/assets by the provided shell or PowerShell script before import/build. They are intentionally excluded from Git to keep the repository lightweight. The built Windows package contains the downloaded models and does not need a network connection at runtime.
+Assets are downloaded before Godot import by tools/download_assets.sh or tools/download_assets.ps1. The GLB files are excluded from Git to keep the repository lightweight. The packaged Windows game contains the models and works offline.
