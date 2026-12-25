@@ -102,7 +102,7 @@ func _make_tool(tool: String) -> void:
             hands.add_child(blade)
 
 func _physics_process(delta: float) -> void:
-    if game and (game.is_paused or (game.hud and game.hud.is_market_open())):
+    if game and (not game.has_started or game.is_paused or (game.hud and game.hud.is_market_open())):
         velocity = Vector3.ZERO
         return
     if not is_on_floor():
@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
         hands.rotation.x = 0.0
 
 func _unhandled_input(event: InputEvent) -> void:
-    if game and (game.is_paused or (game.hud and game.hud.is_market_open())):
+    if game and (not game.has_started or game.is_paused or (game.hud and game.hud.is_market_open())):
         return
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         rotate_y(-event.relative.x * 0.0022)
