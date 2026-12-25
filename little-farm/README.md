@@ -13,7 +13,13 @@ Cozy first-person 3D farming game for Windows, built with Godot 4.3 and the Comp
 - Esc — pause menu and graphics settings
 - F5 — save
 
-## Playable systems in the current development build
+## Game flow and presentation
+- Animated title screen with Continue, guided start, graphics quality selection and exit.
+- Russian onboarding card that advances through preparing soil, planting, watering, growth, harvesting, market sales, livestock and expansion.
+- Action feedback: tool swing, floating feedback markers, lightweight particle bursts and crop-stage pop animations.
+- The world simulation stays paused behind menus; pause and market screens release mouse capture.
+
+## Playable systems
 - First-person controller, visible hands and tool-swing animation.
 - Farmhouse, market, fenced fields, orchard trees, pond, shed, flower beds, paths and unlockable greenhouse.
 - Four crop types with soil preparation, planting, watering, growth, harvesting and persistent crop state.
@@ -23,4 +29,4 @@ Cozy first-person 3D farming game for Windows, built with Godot 4.3 and the Comp
 - Tool upgrades affect hoeing radius, seed refund chance, crop growth time, harvest yield and grass yield.
 - Inventory, guided first-farm tutorial, pause menu, graphics presets, autosave and persistent user data.
 
-The farm uses bundled low-poly Quaternius CC0 models for its buildings, fence and livestock. The build downloads them before import; the installed game runs fully offline. This is still an active development build: final art polish, more crops/buildings/animals, balance, sound, accessibility and real-device performance QA remain before a 1.0 release.
+The farm uses bundled low-poly Quaternius CC0 models for its buildings, fence and livestock. The build downloads them before import; the installed game runs fully offline. The current build still needs hands-on validation on target Windows hardware for frame rate, control feel, display scaling and longer save/load sessions before a public 1.0 release.
