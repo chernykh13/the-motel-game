@@ -107,8 +107,12 @@ func _market_action() -> void:
         hud.toast("Куплено 5 семян за $6")
     elif money >= 30:
         money -= 30
-        tool_levels[selected_tool] = int(tool_levels.get(selected_tool,1)) + 1
-        hud.toast("Инструмент улучшен: уровень %d" % tool_levels[selected_tool])
+        if selected_tool == "seed":
+            inventory.seeds += 15
+            hud.toast("Куплен запас семян: +15")
+        else:
+            tool_levels[selected_tool] = int(tool_levels.get(selected_tool,1)) + 1
+            hud.toast("Инструмент улучшен: уровень %d" % tool_levels[selected_tool])
     else:
         hud.toast("Продай урожай, купи семена или накопи $30 на улучшение")
     hud.refresh()
