@@ -2,6 +2,7 @@ extends CharacterBody3D
 var game: Node
 var pitch := 0.0
 var bob := 0.0
+var swing_time := 0.0
 var hands: Node3D
 func _ready() -> void:
     var shape := CapsuleShape3D.new()
@@ -62,13 +63,20 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
     bob += delta*(12 if input_dir.length()>0.1 else 3)
     hands.position.y = -0.31+sin(bob)*(0.012 if input_dir.length()>0.1 else 0.003)
+    if swing_time > 0:
+        swing_time -= delta
+        hands.rotation.x = sin((0.25-swing_time)/0.25*PI)*0.48
+    else:
+        hands.rotation.x = 0
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         rotate_y(-event.relative.x*0.0022)
         pitch = clampf(pitch-event.relative.y*0.0022,-1.35,1.35)
         $Head.rotation.x = pitch
     if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-        if game: game.perform_tool_action()
+        if game:
+            swing_time = 0.25
+            game.perform_tool_action()
     if event is InputEventKey and event.pressed and not event.echo and event.keycode>=KEY_1 and event.keycode<=KEY_5:
         var tools := ["hoe","seed","water","harvest","mower"]
         game.selected_tool = tools[event.keycode-KEY_1]
