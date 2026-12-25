@@ -34,11 +34,21 @@ func use_tool(tool: String,game: Node) -> String:
             if state=="empty":
                 state="tilled"
                 soil.material_override=_mat(Color(0.23,0.16,0.1))
-                return "Почва подготовлена"
+                var tilled := 0
+                var radius := 1.55 + maxf(0,int(game.tool_levels.hoe)-1)*0.45
+                for other in game.crop_plots:
+                    if other != self and other.state=="empty" and global_position.distance_to(other.global_position)<=radius:
+                        other.state="tilled"
+                        other.soil.material_override=other._mat(Color(0.23,0.16,0.1))
+                        tilled += 1
+                return "Почва подготовлена" if tilled==0 else "Подготовлено грядок: %d" % (tilled+1)
             return "Грядка уже обработана"
         "seed":
             if state=="tilled" and int(game.inventory.seeds)>0:
                 game.inventory.seeds-=1
+                var seed_bonus_chance := mini(45,(int(game.tool_levels.seed)-1)*12)
+                if randi_range(1,100)<=seed_bonus_chance:
+                    game.inventory.seeds+=1
                 crop_type=["carrot","tomato","pumpkin","strawberry"][randi()%4]
                 state="seeded"
                 set_meta("growth_duration",maxf(8.0,22.0-(int(game.tool_levels.water)-1)*3))
