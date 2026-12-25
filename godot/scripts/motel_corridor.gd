@@ -1,5 +1,10 @@
 extends Node3D
 
+var motel_environment: WorldEnvironment
+var night_light: DirectionalLight3D
+var day_light: DirectionalLight3D
+var shift_visual_tween: Tween
+
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const DOOR_SCRIPT := preload("res://scripts/interactable_door.gd")
 const LIGHT_SWITCH_SCRIPT := preload("res://scripts/room_light_switch.gd")
@@ -30,6 +35,8 @@ func _ready() -> void:
 		room_numbers.append(str(door_data["number"]))
 	MotelState.initialize_rooms(room_numbers)
 	_build_environment()
+	MotelState.shift_changed.connect(_on_motel_shift_changed)
+	_apply_shift_visuals(MotelState.shift_phase, false)
 	_build_corridor()
 	_build_corridor_details()
 	_build_rooms()
@@ -144,6 +151,7 @@ func _visual_box(parent: Node3D, size: Vector3, pos: Vector3, material: Material
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
+	motel_environment = world
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color(0.012, 0.014, 0.018)
@@ -174,6 +182,89 @@ func _build_environment() -> void:
 	moon.light_energy = 0.20
 	moon.shadow_enabled = false
 	add_child(moon)
+	night_light = moon
+
+	var sun := DirectionalLight3D.new()
+	sun.name = "Дневной_Свет"
+	sun.rotation_degrees = Vector3(-48.0, 28.0, 0.0)
+	sun.light_color = Color(0.80, 0.78, 0.68)
+	sun.light_energy = 0.0
+	sun.shadow_enabled = true
+	add_child(sun)
+	day_light = sun
+
+
+func _on_motel_shift_changed(phase: String, _day_number: int) -> void:
+	_apply_shift_visuals(phase, true)
+
+
+func _apply_shift_visuals(phase: String, animate: bool) -> void:
+	if not is_instance_valid(motel_environment) or motel_environment.environment == null:
+		return
+	var environment := motel_environment.environment
+	var target_background := Color(0.012, 0.014, 0.018)
+	var target_ambient := Color(0.12, 0.17, 0.15)
+	var target_ambient_energy := 0.23
+	var target_fog := Color(0.055, 0.085, 0.075)
+	var target_fog_density := 0.012
+	var target_brightness := 0.94
+	var target_contrast := 1.12
+	var target_saturation := 0.72
+	var target_moon_energy := 0.20
+	var target_sun_energy := 0.0
+
+	match phase:
+		"day":
+			target_background = Color(0.14, 0.16, 0.16)
+			target_ambient = Color(0.38, 0.39, 0.34)
+			target_ambient_energy = 0.55
+			target_fog = Color(0.18, 0.21, 0.20)
+			target_fog_density = 0.0045
+			target_brightness = 1.02
+			target_contrast = 1.06
+			target_saturation = 0.78
+			target_moon_energy = 0.0
+			target_sun_energy = 0.72
+		"morning":
+			target_background = Color(0.065, 0.078, 0.078)
+			target_ambient = Color(0.25, 0.29, 0.26)
+			target_ambient_energy = 0.38
+			target_fog = Color(0.10, 0.13, 0.12)
+			target_fog_density = 0.008
+			target_brightness = 0.98
+			target_contrast = 1.09
+			target_saturation = 0.76
+			target_moon_energy = 0.04
+			target_sun_energy = 0.30
+
+	if is_instance_valid(shift_visual_tween):
+		shift_visual_tween.kill()
+	if not animate:
+		environment.background_color = target_background
+		environment.ambient_light_color = target_ambient
+		environment.ambient_light_energy = target_ambient_energy
+		environment.fog_light_color = target_fog
+		environment.fog_density = target_fog_density
+		environment.adjustment_brightness = target_brightness
+		environment.adjustment_contrast = target_contrast
+		environment.adjustment_saturation = target_saturation
+		night_light.light_energy = target_moon_energy
+		day_light.light_energy = target_sun_energy
+		return
+
+	shift_visual_tween = create_tween()
+	shift_visual_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	shift_visual_tween.tween_property(environment, "background_color", target_background, 3.2)
+	shift_visual_tween.parallel().tween_property(environment, "ambient_light_color", target_ambient, 3.2)
+	shift_visual_tween.parallel().tween_property(environment, "ambient_light_energy", target_ambient_energy, 3.2)
+	shift_visual_tween.parallel().tween_property(environment, "fog_light_color", target_fog, 3.2)
+	shift_visual_tween.parallel().tween_property(environment, "fog_density", target_fog_density, 3.2)
+	shift_visual_tween.parallel().tween_property(environment, "adjustment_brightness", target_brightness, 3.2)
+	shift_visual_tween.parallel().tween_property(environment, "adjustment_contrast", target_contrast, 3.2)
+	shift_visual_tween.parallel().tween_property(environment, "adjustment_saturation", target_saturation, 3.2)
+	shift_visual_tween.parallel().tween_property(night_light, "light_energy", target_moon_energy, 3.2)
+	shift_visual_tween.parallel().tween_property(day_light, "light_energy", target_sun_energy, 3.2)
+
 
 func _build_corridor() -> void:
 	var floor_mat := _weathered_material(Color(0.105, 0.095, 0.083), 0.94, 0.48, 0.25)
