@@ -34,10 +34,14 @@ jobs:
           const fs = require('node:fs');
           const html = fs.readFileSync('launcher-site/index.html', 'utf8');
           const script = fs.readFileSync('launcher-site/app.js', 'utf8');
-          for (const id of ['download-launcher', 'release-status', 'latest-version', 'game-version', 'release-date', 'launcher-size', 'release-notes', 'release-link']) {
+          for (const id of ['download-launcher', 'release-status', 'launcher-version', 'latest-version', 'game-version', 'release-date', 'launcher-size', 'release-notes', 'release-link']) {
             if (!html.includes('id="' + id + '"')) throw new Error('Missing website element: ' + id);
           }
+          for (const section of ['launcher', 'install', 'updates', 'about']) {
+            if (!html.includes('id="' + section + '"')) throw new Error('Missing website section: ' + section);
+          }
           if (!html.includes('src="app.js"')) throw new Error('Website does not load app.js');
+          if (!html.includes('THE-MOTEL-Launcher-Setup.exe')) throw new Error('Website is missing the installer filename.');
           if (!script.includes('/releases?per_page=50')) throw new Error('Website does not query independent release channels');
           console.log('Website HTML and release feed integration passed.');
           NODE
