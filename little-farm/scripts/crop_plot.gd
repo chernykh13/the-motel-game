@@ -87,6 +87,7 @@ func _refresh() -> void:
         if _add_crop_model("%s_%d.glb" % [prefix,stage],0.7):
             last_visual_stage=stage
             return
+        last_visual_stage=stage
         _stem()
     elif state=="grown":
         if _add_crop_model("%s_Crop.glb" % prefix,0.7):
@@ -114,6 +115,7 @@ func _refresh() -> void:
         elif crop_type=="strawberry": fruit_color=Color(0.85,0.13,0.24)
         fruit.material_override=_mat(fruit_color)
         visual.add_child(fruit)
+        last_visual_stage=4
 
 func _add_crop_model(file_name: String,model_scale: float) -> bool:
     var path="res://assets/crops/"+file_name
