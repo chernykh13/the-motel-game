@@ -417,33 +417,63 @@ async function installGame(gameId) {
       'utf8'
     );
 
-    if (await exists(paths.directory)) {
+    const previousInfo = await fs.readFile(paths.infoPath).catch(() => null);
+    const hadPreviousInstall = await exists(paths.directory);
+    if (hadPreviousInstall) {
       await fs.rename(paths.directory, paths.backupDirectory);
     }
 
     try {
       await fs.rename(paths.stagingDirectory, paths.directory);
+      await fs.writeFile(
+        paths.infoPath,
+        JSON.stringify({
+          gameVersion: release.gameVersion,
+          releaseTag: release.tag,
+          installedAt: new Date().toISOString()
+        }, null, 2),
+        'utf8'
+      );
+
+      const installedState = await getGameLocalState(game);
+      if (!installedState.installed) {
+        throw new Error('Проверка установленной игры не пройдена. Предыдущая версия будет восстановлена.');
+      }
+
+      // Keep the previous install until the new files and install metadata
+      // have both been committed and the required files have been rechecked.
       await fs.rm(paths.backupDirectory, { recursive: true, force: true });
     } catch (error) {
-      if (await exists(paths.backupDirectory) && !(await exists(paths.directory))) {
-        await fs.rename(paths.backupDirectory, paths.directory);
+      await fs.rm(paths.directory, { recursive: true, force: true }).catch(() => {});
+      if (hadPreviousInstall && await exists(paths.backupDirectory)) {
+        await fs.rename(paths.backupDirectory, paths.directory).catch(() => {});
+      }
+      if (previousInfo) {
+        await fs.writeFile(paths.infoPath, previousInfo).catch(() => {});
+      } else {
+        await fs.rm(paths.infoPath, { force: true }).catch(() => {});
       }
       throw error;
     }
 
-    await fs.writeFile(
-      paths.infoPath,
-      JSON.stringify({
-        gameVersion: release.gameVersion,
-        releaseTag: release.tag,
-        installedAt: new Date().toISOString()
-      }, null, 2),
-      'utf8'
-    );
-
     reportProgress(gameId, 'complete', 100, game.title + ' установлена');
     status(game.title + ' готова к запуску.', 'success', gameId);
-    return await checkGameUpdates(gameId);
+    const installedState = await getGameLocalState(game);
+    return {
+      ...installedState,
+      latestGameVersion: release.gameVersion,
+      latestRelease: release.tag,
+      releaseName: release.name,
+      releaseUrl: release.releaseUrl,
+      releaseNotes: release.notes,
+      releasePublishedAt: release.publishedAt,
+      downloadSize: release.asset.size,
+      updateAvailable: false,
+      installAvailable: false,
+      canLaunch: installedState.installed,
+      online: true,
+      error: null
+    };
   } catch (error) {
     reportProgress(gameId, 'error', 0, error && error.message ? error.message : 'Не удалось установить игру.');
     throw error;
