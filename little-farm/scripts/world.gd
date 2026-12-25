@@ -160,3 +160,37 @@ static func _decor(root: Node3D) -> void:
     _cylinder(root,0.35,0.38,0.9,Vector3(6.8,0.45,-2.0),Color(0.48,0.31,0.2))
     _box(root,Vector3(3.2,2.4,2.8),Vector3(10,1.2,-8),Color(0.63,0.48,0.32))
     _box(root,Vector3(3.5,0.2,3.0),Vector3(10,2.45,-8),Color(0.43,0.24,0.17))
+static func add_expansion(root: Node3D, game: Node) -> void:
+    for row in range(2):
+        for col in range(4):
+            var plot=CropPlot.new()
+            plot.position=Vector3(11.0+col*1.55,0,-2.2+row*1.55)
+            root.add_child(plot)
+            game.crop_plots.append(plot)
+    for i in range(5):
+        _box(root,Vector3(0.12,0.72,0.12),Vector3(10.3+i*1.55,0.36,-3.1),Color(0.55,0.37,0.22))
+static func add_greenhouse(root: Node3D, game: Node) -> void:
+    var house=Node3D.new()
+    house.position=Vector3(18,0,-10)
+    root.add_child(house)
+    var glass=StandardMaterial3D.new()
+    glass.albedo_color=Color(0.55,0.77,0.75,0.48)
+    glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+    glass.roughness=0.25
+    var walls=MeshInstance3D.new()
+    var wall_mesh=BoxMesh.new()
+    wall_mesh.size=Vector3(8,3.0,6)
+    walls.mesh=wall_mesh
+    walls.position.y=1.5
+    walls.material_override=glass
+    house.add_child(walls)
+    _box(house,Vector3(8.4,0.18,6.4),Vector3(0,3.15,0),Color(0.48,0.59,0.52))
+    for row in range(2):
+        for col in range(3):
+            var plot=CropPlot.new()
+            plot.position=Vector3(-2.2+col*1.55,0,-1.2+row*1.55)
+            house.add_child(plot)
+            game.crop_plots.append(plot)
+    for x in [-3.8,3.8]:
+        _box(house,Vector3(0.16,3.2,0.16),Vector3(x,1.6,-2.8),Color(0.48,0.39,0.26))
+        _box(house,Vector3(0.16,3.2,0.16),Vector3(x,1.6,2.8),Color(0.48,0.39,0.26))
