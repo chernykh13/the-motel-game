@@ -635,7 +635,98 @@ document.querySelectorAll('.nav-item[data-view]').forEach(button => {
   button.addEventListener('click', () => setView(button.dataset.view));
 });
 
+page.addEventListener('submit', async event => {
+  const form = event.target.closest('[data-auth-form]');
+  if (!form) return;
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(form).entries());
+  const mode = form.dataset.authForm;
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.disabled = true;
+  try {
+    accountState = mode === 'register'
+      ? await window.launcher.register(values)
+      : await window.launcher.login(values);
+    await refresh();
+    setView('access');
+    toast(mode === 'register' ? 'Аккаунт создан. Теперь дождись разрешения владельца.' : 'Вход выполнен.', 'success');
+  } catch (error) {
+    toast(error.message || 'Не удалось выполнить вход.', 'error');
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
+});
+
 page.addEventListener('click', async event => {
+  if (event.target.closest('[data-request-access]')) {
+    try {
+      accountState = await window.launcher.requestAccess();
+      toast('Заявка отправлена. Уведомление придёт, когда доступ откроют.', 'success');
+      render();
+    } catch (error) { toast(error.message || 'Не удалось отправить заявку.', 'error'); }
+    return;
+  }
+  if (event.target.closest('[data-account-logout]')) {
+    try {
+      accountState = await window.launcher.logout();
+      adminAuthenticated = false;
+      adminUsers = [];
+      await refresh();
+      setView('access');
+      toast('Ты вышел из аккаунта.', 'success');
+    } catch (error) { toast(error.message || 'Не удалось выйти.', 'error'); }
+    return;
+  }
+  if (event.target.closest('[data-admin-login]')) {
+    const field = document.getElementById('admin-token');
+    try {
+      await window.launcher.adminLogin(field ? field.value : '');
+      adminAuthenticated = true;
+      if (field) field.value = '';
+      await refreshAdminUsers();
+      toast('Режим администратора включён.', 'success');
+    } catch (error) { toast(error.message || 'Не удалось войти в панель.', 'error'); }
+    return;
+  }
+  if (event.target.closest('[data-admin-refresh]')) {
+    try { await refreshAdminUsers(); toast('Список пользователей обновлён.', 'success'); }
+    catch (error) { toast(error.message || 'Не удалось обновить список.', 'error'); }
+    return;
+  }
+  if (event.target.closest('[data-admin-logout]')) {
+    try {
+      await window.launcher.adminLogout();
+      adminAuthenticated = false;
+      adminUsers = [];
+      render();
+      toast('Режим администратора выключен.', 'success');
+    } catch (error) { toast(error.message || 'Не удалось выйти из режима.', 'error'); }
+    return;
+  }
+  const saveGrantsButton = event.target.closest('[data-admin-save]');
+  if (saveGrantsButton) {
+    const userId = saveGrantsButton.dataset.adminSave;
+    const userCard = [...page.querySelectorAll('[data-admin-user-card]')].find(item => item.dataset.adminUserCard === userId);
+    const gameIds = userCard ? [...userCard.querySelectorAll('[data-grant-game]:checked')].map(input => input.dataset.grantGame) : [];
+    if (!gameIds.length) { toast('Чтобы закрыть весь доступ, используй кнопку «Отозвать все».', 'info'); return; }
+    try {
+      await window.launcher.adminSetGrants(userId, gameIds);
+      await refreshAdminUsers();
+      toast('Разрешения сохранены. Пользователь получит уведомление.', 'success');
+    } catch (error) { toast(error.message || 'Не удалось сохранить разрешения.', 'error'); }
+    return;
+  }
+  const revokeButton = event.target.closest('[data-admin-revoke]');
+  if (revokeButton) {
+    const userId = revokeButton.dataset.adminRevoke;
+    if (!window.confirm('Отозвать у этого пользователя доступ ко всем играм?')) return;
+    try {
+      await window.launcher.adminRevoke(userId);
+      await refreshAdminUsers();
+      toast('Доступ отозван. Пользователь получит уведомление.', 'success');
+    } catch (error) { toast(error.message || 'Не удалось отозвать доступ.', 'error'); }
+    return;
+  }
   const action = event.target.closest('[data-game-action]');
   if (action) {
     event.stopPropagation();
@@ -748,6 +839,16 @@ function announcePendingGameUpdates() {
   }
 }
 
+window.launcher.onAccessState(payload => {
+  if (!payload) return;
+  accountState = payload;
+  if (view === 'access') render();
+});
+window.launcher.onAccessNotification(payload => {
+  if (!payload) return;
+  toast((payload.title || 'PLAYDECK') + ': ' + (payload.body || 'Статус доступа изменился.'), 'success');
+  if (view === 'access') loadAccessPage();
+});
 window.launcher.onGameUpdateFound(payload => handleGameUpdateFound(payload));
 window.launcher.onCatalogRefresh(payload => {
   if (!Array.isArray(payload)) return;
