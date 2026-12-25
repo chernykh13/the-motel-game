@@ -52,8 +52,9 @@ func refresh() -> void:
     var names={"hoe":"Мотыга","seed":"Семена","water":"Лейка","harvest":"Сбор","mower":"Косилка"}
     info.text="LITTLE FARM    ДЕНЬ %d\n" % game.day_number
     info.text+="$%d    Семена: %d\n" % [game.money,game.inventory.seeds]
-    info.text+="Морковь: %d   Томаты: %d   Трава: %d\n" % [game.inventory.carrot,game.inventory.tomato,game.inventory.grass]
-    info.text+="Инструмент: %s" % names.get(game.selected_tool,game.selected_tool)
+    info.text+="Морковь: %d   Томаты: %d   Тыквы: %d\n" % [game.inventory.carrot,game.inventory.tomato,game.inventory.pumpkin]
+    info.text+="Яйца: %d   Трава: %d\n" % [game.inventory.eggs,game.inventory.grass]
+    info.text+="Инструмент: %s · ур. %d" % [names.get(game.selected_tool,game.selected_tool),game.tool_levels.get(game.selected_tool,1)]
 func toast(message: String) -> void:
     toast_label.text=message
     toast_time=2.4
