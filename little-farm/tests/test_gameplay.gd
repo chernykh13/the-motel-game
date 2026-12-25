@@ -8,7 +8,7 @@ class MockHUD extends RefCounted:
         pass
 
 class MockGame extends Node:
-    var inventory := {"carrot":0,"tomato":0,"pumpkin":0,"strawberry":0,"eggs":0,"milk":0,"wool":0,"seeds":8,"grass":0}
+    var inventory := {"carrot":0,"tomato":0,"pumpkin":0,"strawberry":0,"corn":0,"wheat":0,"eggs":0,"milk":0,"wool":0,"seeds":8,"grass":0}
     var tool_levels := {"hoe":1,"seed":1,"water":1,"harvest":1,"mower":1}
     var crop_plots: Array[Node] = []
     var hud := MockHUD.new()
@@ -46,7 +46,7 @@ func _run() -> void:
     if not _expect(plot.state == "grown","crop growth"): return
     plot.use_tool("harvest",game)
     if not _expect(plot.state == "tilled","harvest resets plot"): return
-    var harvested := int(game.inventory.carrot)+int(game.inventory.tomato)+int(game.inventory.pumpkin)+int(game.inventory.strawberry)
+    var harvested := int(game.inventory.carrot)+int(game.inventory.tomato)+int(game.inventory.pumpkin)+int(game.inventory.strawberry)+int(game.inventory.corn)+int(game.inventory.wheat)
     if not _expect(harvested == 1,"harvest yield"): return
 
     var saved: Dictionary = plot.get_save_data()
