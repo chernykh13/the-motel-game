@@ -20,6 +20,11 @@ var total_checkins: int = 0
 var total_revenue: int = 0
 var total_operating_costs: int = 0
 var reputation: int = 50
+var last_day_number: int = 0
+var last_day_income: int = 0
+var last_day_expenses: int = 0
+var last_day_balance: int = 500
+var last_day_checkins: int = 0
 var upgrades: Dictionary = {
 	"battery_efficiency": false,
 	"storage_rack": false
@@ -124,6 +129,11 @@ func load_game() -> void:
 	total_revenue = maxi(0, int(config.get_value("shift", "total_revenue", 0)))
 	total_operating_costs = maxi(0, int(config.get_value("shift", "total_operating_costs", 0)))
 	reputation = clampi(int(config.get_value("shift", "reputation", 50)), 0, 100)
+	last_day_number = maxi(0, int(config.get_value("shift", "last_day_number", 0)))
+	last_day_income = maxi(0, int(config.get_value("shift", "last_day_income", 0)))
+	last_day_expenses = maxi(0, int(config.get_value("shift", "last_day_expenses", 0)))
+	last_day_balance = maxi(0, int(config.get_value("shift", "last_day_balance", cash_balance)))
+	last_day_checkins = maxi(0, int(config.get_value("shift", "last_day_checkins", 0)))
 	var saved_upgrades: Variant = config.get_value("progression", "upgrades", upgrades)
 	if saved_upgrades is Dictionary:
 		for upgrade_id in upgrades.keys():
@@ -155,6 +165,11 @@ func save_game() -> void:
 	config.set_value("shift", "total_revenue", total_revenue)
 	config.set_value("shift", "total_operating_costs", total_operating_costs)
 	config.set_value("shift", "reputation", reputation)
+	config.set_value("shift", "last_day_number", last_day_number)
+	config.set_value("shift", "last_day_income", last_day_income)
+	config.set_value("shift", "last_day_expenses", last_day_expenses)
+	config.set_value("shift", "last_day_balance", last_day_balance)
+	config.set_value("shift", "last_day_checkins", last_day_checkins)
 	config.set_value("progression", "upgrades", upgrades.duplicate(true))
 	var error := config.save(SAVE_PATH)
 	if error != OK:
@@ -173,10 +188,17 @@ func initialize_rooms(room_numbers: Array[String]) -> void:
 			"clean": true
 		}
 		if saved_rooms.has(room_number) and saved_rooms[room_number] is Dictionary:
+			var saved_room: Dictionary = saved_rooms[room_number]
 			for key in room_state.keys():
-				if saved_rooms[room_number].has(key):
-					room_state[key] = saved_rooms[room_number][key]
-		if not bool(completed_supply_tasks.get("room_clean_" + room_number, true)):
+				if saved_room.has(key):
+					room_state[key] = saved_room[key]
+			if not saved_room.has("clean"):
+				# Older saves predate room turnover; preserve their original rooms as ready.
+				room_state["clean"] = true
+				completed_supply_tasks["room_clean_" + room_number] = true
+			elif not bool(completed_supply_tasks.get("room_clean_" + room_number, true)):
+				room_state["clean"] = false
+		elif not bool(completed_supply_tasks.get("room_clean_" + room_number, true)):
 			room_state["clean"] = false
 		rooms[room_number] = room_state
 	_emit_status()
@@ -307,7 +329,7 @@ func get_patrol_tablet_report() -> String:
 	var next_name := "ОБХОД ЗАВЕРШЁН"
 	if not patrol_finished and patrol_started:
 		next_name = str(PATROL_STOPS[patrol_index].get("name", ""))
-	elif not patrol_started:
+	elif not patrol_started and not patrol_finished:
 		next_name = "ВОЗЬМИТЕ ПЛАНШЕТ И НАЧНИТЕ ОБХОД"
 	lines.append("СЛЕДУЮЩАЯ ТОЧКА: " + next_name)
 	lines.append("")
@@ -459,6 +481,11 @@ func advance_to_next_day() -> bool:
 	day_expenses = NIGHT_OPERATING_COST
 	cash_balance = maxi(0, cash_balance - NIGHT_OPERATING_COST)
 	total_operating_costs += NIGHT_OPERATING_COST
+	last_day_number = day_number
+	last_day_income = day_income
+	last_day_expenses = day_expenses
+	last_day_balance = cash_balance
+	last_day_checkins = int(day_income / BASE_ROOM_RATE)
 	day_number += 1
 	shift_phase = "day"
 	shift_running = true
@@ -525,13 +552,19 @@ func purchase_upgrade(upgrade_id: String) -> bool:
 
 
 func get_day_report() -> String:
+	var report_day := last_day_number if last_day_number > 0 else day_number
+	var report_income := last_day_income if last_day_number > 0 else day_income
+	var report_expenses := last_day_expenses if last_day_number > 0 else day_expenses
+	var report_balance := last_day_balance if last_day_number > 0 else cash_balance
+	var report_checkins := last_day_checkins if last_day_number > 0 else int(day_income / BASE_ROOM_RATE)
 	var lines: Array[String] = [
-		"ОТЧЁТ ДНЯ %02d" % day_number,
-		"Выручка за заселения: +%d ₽" % day_income,
-		"Расходы на содержание: -%d ₽" % day_expenses,
-		"Текущий баланс: %d ₽" % cash_balance,
+		"ИТОГИ ДНЯ %02d" % report_day,
+		"Выручка за заселения: +%d ₽" % report_income,
+		"Расходы на содержание: -%d ₽" % report_expenses,
+		"Баланс после расчёта: %d ₽" % report_balance,
 		"Репутация мотеля: %d/100" % reputation,
-		"Всего заселений: %d" % total_checkins
+		"Заселено номеров: %d" % report_checkins,
+		"Всего заселений за историю: %d" % total_checkins
 	]
 	return "\n".join(lines)
 
