@@ -56,6 +56,7 @@ func refresh() -> void:
     info.text+="Клубника: %d   Яйца: %d\n" % [game.inventory.strawberry,game.inventory.eggs]
     info.text+="Молоко: %d   Шерсть: %d\n" % [game.inventory.milk,game.inventory.wool]
     info.text+="Инструмент: %s · ур. %d   %s" % [names.get(game.selected_tool,game.selected_tool),game.tool_levels.get(game.selected_tool,1),("ДОЖДЬ" if game.is_raining else "ЯСНО")]
+    info.text+="Участок: %s   Теплица: %s" % [("расширен" if game.land_expanded else "стартовый"),("есть" if game.greenhouse_unlocked else "нет")]
 func toast(message: String) -> void:
     toast_label.text=message
     toast_time=2.4
