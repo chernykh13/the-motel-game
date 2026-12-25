@@ -178,12 +178,14 @@ test('launcher package uses pinned stable dependencies and preserves the install
 
 test('catalog rejects unsafe file names and game installation remains rollback-capable', () => {
   assert.match(mainSource, /path\.basename\(game\.archiveName\) !== game\.archiveName/);
-  assert.match(mainSource, /file\.split\(\[\\\\\/\]\/\)\.includes\('\.\.'\)/);
+  assert.ok(mainSource.includes("file.split(/[\\\\/]/).includes('..')"), 'Catalog must reject parent-directory paths');
   assert.match(mainSource, /Проверка установленной игры не пройдена/);
-  const backupRemoval = mainSource.indexOf('await fs.rm(paths.backupDirectory');
-  const requiredVerification = mainSource.indexOf('const installedState = await getGameLocalState(game)', backupRemoval - 1200);
-  assert.ok(backupRemoval > 0, 'Previous installation backup should be cleaned after a successful install');
-  assert.ok(requiredVerification > 0, 'New installation must be verified before its backup is removed');
+  const installStart = mainSource.indexOf('const previousInfo = await fs.readFile(paths.infoPath)');
+  const requiredVerification = mainSource.indexOf('const installedState = await getGameLocalState(game)', installStart);
+  const backupRemoval = mainSource.indexOf('await fs.rm(paths.backupDirectory', installStart);
+  assert.ok(installStart >= 0, 'Installer should snapshot previous install metadata');
+  assert.ok(requiredVerification > installStart, 'New installation must be checked before promotion is final');
+  assert.ok(backupRemoval > requiredVerification, 'Previous install backup must remain until the new install verifies');
 });
 
 test('game catalogue points to the exact Windows executable and packed data file', () => {
